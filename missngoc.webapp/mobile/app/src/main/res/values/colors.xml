@@ -1,0 +1,8 @@
+<resources>
+    <color name="brand">#1677FF</color>
+    <color name="brand_dark">#0958D9</color>
+    <color name="status_ok">#389E0D</color>
+    <color name="status_warn">#D48806</color>
+    <color name="status_error">#CF1322</color>
+    <color name="status_neutral">#8C8C8C</color>
+</resources>

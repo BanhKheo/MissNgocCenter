@@ -1,0 +1,11 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+
+# The repo root ignores every data/ folder (runtime photos); the app's source package is named data
+!app/src/**/data/
