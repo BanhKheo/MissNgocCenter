@@ -22,6 +22,34 @@ export async function prepareImage(file: File): Promise<PreparedImage> {
   return { blob, previewUrl: URL.createObjectURL(blob), warnings };
 }
 
+/** Vùng cắt theo tỉ lệ ảnh (0–1), tính từ góc trên bên trái */
+export interface CropRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export const FULL_CROP: CropRect = { x: 0, y: 0, w: 1, h: 1 };
+
+/** Cắt ảnh theo khung người dùng chọn. Khung gần như cả ảnh thì giữ nguyên, không nén lại lần nữa */
+export async function cropImage(blob: Blob, r: CropRect): Promise<Blob> {
+  if (r.w > 0.98 && r.h > 0.98) return blob;
+  const bitmap = await createImageBitmap(blob);
+  const sx = Math.round(r.x * bitmap.width);
+  const sy = Math.round(r.y * bitmap.height);
+  const sw = Math.max(1, Math.round(r.w * bitmap.width));
+  const sh = Math.max(1, Math.round(r.h * bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = sw;
+  canvas.height = sh;
+  canvas.getContext('2d')?.drawImage(bitmap, sx, sy, sw, sh, 0, 0, sw, sh);
+  bitmap.close();
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Không cắt được ảnh'))), 'image/jpeg', 0.9),
+  );
+}
+
 /** Cảnh báo ảnh quá tối hoặc có thể bị mờ: đo độ sáng trung bình và độ nét (phương sai Laplacian) */
 async function checkQuality(blob: Blob): Promise<string[]> {
   const bitmap = await createImageBitmap(blob);

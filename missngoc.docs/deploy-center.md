@@ -94,7 +94,7 @@ docker compose up -d                             # không có --build: dùng ima
 | `PUBLIC_URL` | `http://192.168.1.10` (IP đã đặt cố định ở mục 2). Dùng cho mã QR trên giao diện |
 | `DB_PASSWORD`, `JWT_SECRET` | Chuỗi ngẫu nhiên dài, tạo bằng lệnh bên dưới. Không dùng lại mật khẩu khác |
 | `GRADING_ENGINE` | Xem bảng dưới |
-| `GEMINI_API_KEY` / `ANTHROPIC_API_KEY` | Key của engine đã chọn. Đặt hạn mức chi tiêu tháng trên trang quản trị của hãng |
+| `GEMINI_API_KEY` / `ANTHROPIC_API_KEY` | Key của engine đã chọn. Đặt hạn mức chi tiêu tháng trên trang quản trị của hãng. Ghi nhiều key ngăn bằng dấu phẩy (`key1,key2,key3`) thì bài chia lần lượt cho từng key; key hết lượt hoặc hỏng được nghỉ `FALLBACK_COOLDOWN_MINUTES` phút |
 | `GRADING_MODEL`, `GEMINI_MODEL` | Model, xem [api-pricing.md](api-pricing.md) |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Mật khẩu tạm cho admin đầu tiên; **xoá sau khi đăng nhập lần đầu** |
 

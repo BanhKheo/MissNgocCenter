@@ -90,7 +90,6 @@ export function ExamDetailPage() {
   const manual = e.gradingMode === 'MANUAL';
   // Bài nhập điểm tay: giáo viên có quyền điểm danh cũng sửa được
   const canEditExam = canExam || (manual && canAtt);
-  const weightLabel = `x${e.effectiveWeight}${e.weight === null ? (e.category ? ' (theo loại bài)' : ' (mặc định)') : ' (hệ số riêng)'}`;
 
   return (
     <div>
@@ -110,9 +109,6 @@ export function ExamDetailPage() {
                 Chụp bài
               </Button>
             )}
-            <Button icon={<BookOutlined />} onClick={() => navigate(RoutePaths.classGradebook(e.class.id))}>
-              Sổ điểm lớp
-            </Button>
             {canGrade && needsReview.length > 0 && (
               <Button icon={<FormOutlined />} onClick={() => navigate(RoutePaths.examReview(id))}>
                 Duyệt ({needsReview.length})
@@ -138,16 +134,13 @@ export function ExamDetailPage() {
         <Col xs={24} lg={10}>
           <Card title={manual ? 'Thông tin' : 'Thông tin và đáp án'} size="small">
             <Descriptions size="small" column={1}>
-              <Descriptions.Item label="Cách chấm">{GRADING_MODE_LABEL[e.gradingMode]}</Descriptions.Item>
-              <Descriptions.Item label="Loại bài">{e.category?.name ?? 'Chưa chọn'}</Descriptions.Item>
-              <Descriptions.Item label="Hệ số">{weightLabel}</Descriptions.Item>
+              {manual && <Descriptions.Item label="Cách chấm">{GRADING_MODE_LABEL[e.gradingMode]}</Descriptions.Item>}
               {!manual && (
                 <Descriptions.Item label="Số câu">
                   {e.questionCount} câu · lựa chọn {e.options.split('').join(', ')}
                 </Descriptions.Item>
               )}
               <Descriptions.Item label="Thang điểm">{e.maxScore}</Descriptions.Item>
-              {e.layoutHint && <Descriptions.Item label="Bố cục">{e.layoutHint}</Descriptions.Item>}
               {!manual && <Descriptions.Item label="Đáp án">{keyStatus(e)}</Descriptions.Item>}
             </Descriptions>
             {(keys.data ?? []).map((k) => (
