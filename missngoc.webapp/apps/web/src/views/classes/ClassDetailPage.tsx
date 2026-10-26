@@ -1,5 +1,5 @@
-import { BookOutlined, EditOutlined, SwapOutlined, UserDeleteOutlined } from '@ant-design/icons';
-import { App, Button, Card, Descriptions, Flex, Modal, Select, Space, Table, Tabs, Tag } from 'antd';
+import { EditOutlined, SwapOutlined, UserDeleteOutlined } from '@ant-design/icons';
+import { App, Card, Flex, Modal, Select, Space, Table, Tabs, Tag } from 'antd';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PMS, RoutePaths } from '@missngoc/core';
@@ -11,7 +11,7 @@ import { ImportModal } from '../../components/ImportModal';
 import { PageHeader } from '../../components/PageHeader';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useCan } from '../../store';
-import { formatDate, formatDateRange } from '../../utils/format';
+import { formatDate } from '../../utils/format';
 import { ExamFormModal } from '../exams/ExamFormModal';
 import { ClassFormModal } from './ClassFormModal';
 import { StudentFormModal } from './StudentFormModal';
@@ -79,9 +79,6 @@ export function ClassDetailPage() {
         actions={
           c && (
             <>
-              <Button type="primary" icon={<BookOutlined />} onClick={() => navigate(RoutePaths.classGradebook(id))}>
-                Sổ điểm
-              </Button>
               <EditButton isRender={canEdit} onClick={() => setClassForm(true)} />
               <ArchiveButton
                 isRender={canEdit}
@@ -93,19 +90,6 @@ export function ClassDetailPage() {
           )
         }
       />
-
-      {c && (
-        <Card size="small" style={{ marginBottom: 12 }}>
-          <Descriptions size="small" column={isMobile ? 1 : 4}>
-            <Descriptions.Item label="Trình độ">{c.level ?? '—'}</Descriptions.Item>
-            <Descriptions.Item label="Giáo viên">{c.teacher?.fullName ?? 'Chưa gán'}</Descriptions.Item>
-            <Descriptions.Item label="Học sinh">{c.studentCount}</Descriptions.Item>
-            <Descriptions.Item label="Khoá học">
-              {formatDateRange(c.startDate, c.endDate) || '—'}
-            </Descriptions.Item>
-          </Descriptions>
-        </Card>
-      )}
 
       <Card>
         <Tabs
@@ -185,7 +169,7 @@ export function ClassDetailPage() {
                         dataIndex: 'title',
                         render: (v: string, e) => (
                           <>
-                            {v} <span className="muted">· {e.category?.name ?? 'Chưa chọn loại'} · x{e.effectiveWeight}</span>
+                            {v}
                             {e.gradingMode === 'MANUAL' && <Tag color="purple" style={{ marginLeft: 6 }}>Nhập điểm tay</Tag>}
                           </>
                         ),

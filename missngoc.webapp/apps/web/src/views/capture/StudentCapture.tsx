@@ -7,7 +7,8 @@ import type { ExamRow, SubmissionRow } from '../../api/types';
 import { AuthImage } from '../../components/AuthImage';
 import { RowAction } from '../../components/buttons';
 import { StatusTag } from '../../components/StatusTag';
-import { prepareImage, type PreparedImage } from '../../utils/image';
+import { CropBox } from '../../components/CropBox';
+import { cropImage, FULL_CROP, prepareImage, type CropRect, type PreparedImage } from '../../utils/image';
 
 interface Props {
   exam: ExamRow;
@@ -29,6 +30,7 @@ export function StudentCapture({ exam, row, rows, pending, lastSaved, onBack, on
   const input = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
   const [prepared, setPrepared] = useState<PreparedImage | null>(null);
+  const [crop, setCrop] = useState<CropRect>(FULL_CROP);
   const [preparing, setPreparing] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -46,6 +48,7 @@ export function StudentCapture({ exam, row, rows, pending, lastSaved, onBack, on
     setPreparing(true);
     try {
       setPrepared(await prepareImage(file));
+      setCrop(FULL_CROP);
     } catch {
       message.error('Không đọc được ảnh. Chụp lại giúp mình nhé');
     } finally {
@@ -62,14 +65,16 @@ export function StudentCapture({ exam, row, rows, pending, lastSaved, onBack, on
     if (!prepared) return;
     setUploading(true);
     setProgress(0);
+    let blob = prepared.blob;
     try {
-      await upload(`/exams/${exam.id}/submissions/${row.studentId}/images`, prepared.blob, 'bai.jpg', setProgress);
+      // Chỉ gửi phần phiếu trả lời: ảnh nhỏ hơn, AI đọc ô rõ hơn, tốn ít token hơn
+      blob = await cropImage(prepared.blob, crop);
+      await upload(`/exams/${exam.id}/submissions/${row.studentId}/images`, blob, 'bai.jpg', setProgress);
       message.success(`Đã lưu ảnh cho ${row.fullName}`);
       discard();
       onUploaded();
     } catch (err) {
       if (isNetworkError(err)) {
-        const blob = prepared.blob;
         discard();
         onQueued(blob);
       } else {
@@ -153,7 +158,10 @@ export function StudentCapture({ exam, row, rows, pending, lastSaved, onBack, on
 
       {prepared ? (
         <div>
-          <img src={prepared.previewUrl} alt="Xem trước" className="capture-preview" />
+          <CropBox src={prepared.previewUrl} value={crop} onChange={setCrop} />
+          <p className="muted" style={{ textAlign: 'center', margin: '6px 0 0' }}>
+            Kéo 4 góc để chỉ giữ phần phiếu trả lời
+          </p>
           {prepared.warnings.map((w) => (
             <Alert key={w} type="warning" showIcon title={w} style={{ marginTop: 8 }} />
           ))}

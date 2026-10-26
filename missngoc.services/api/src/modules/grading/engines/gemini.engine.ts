@@ -1,6 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
+import { compactToSheet, type CompactSheet } from './compact';
 import { buildPrompt } from './prompt';
-import { SheetSchema } from './sheet.schema';
 import {
   NonRetryableExtractionError,
   type AnswerExtractor,
@@ -8,35 +8,20 @@ import {
   type ExtractResult,
 } from './types';
 
-// Schema JSON chỉ dùng các kiểu cơ bản (string enum, integer, array, object) để Gemini nhận chắc chắn.
-// Không dùng null: "-" nghĩa là không có lựa chọn, chuỗi rỗng nghĩa là không đọc được hoặc không có chữ.
-const NO_CHOICE = '-';
+// Schema JSON chỉ dùng các kiểu cơ bản để Gemini nhận chắc chắn. Không dùng null: chuỗi rỗng nghĩa là không đọc được.
+// Mỗi câu là một chuỗi ngắn như "12A", xem compact.ts
 const GEMINI_SHEET_SCHEMA = {
   type: 'object',
   properties: {
-    studentNameRead: { type: 'string' },
     versionCodeRead: { type: 'string' },
-    answers: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: {
-          q: { type: 'integer' },
-          choice: { type: 'string', enum: ['A', 'B', 'C', 'D', 'E', NO_CHOICE] },
-          text: { type: 'string' },
-          status: { type: 'string', enum: ['clear', 'blank', 'multiple', 'unclear'] },
-        },
-        required: ['q', 'choice', 'text', 'status'],
-      },
-    },
+    answers: { type: 'array', items: { type: 'string' } },
   },
-  required: ['studentNameRead', 'versionCodeRead', 'answers'],
+  required: ['versionCodeRead', 'answers'],
 };
 
 const FORMAT_NOTE = [
   '',
-  'Output format note: write "-" instead of null for "choice",',
-  'and an empty string "" instead of null for "text", "studentNameRead" and "versionCodeRead".',
+  'Output format note: write an empty string "" instead of null for "versionCodeRead".',
 ].join('\n');
 
 /** SDK gói lỗi khó đọc; câu báo thật nằm trong body JSON của Google */
@@ -54,31 +39,22 @@ function geminiErrorMessage(err: unknown): string {
   return (err as Error)?.message ?? String(err);
 }
 
-interface GeminiRawAnswer {
-  q: number;
-  choice: string;
-  text?: string;
-  status: string;
-}
-
-interface GeminiRawSheet {
-  studentNameRead: string;
-  versionCodeRead: string;
-  answers: GeminiRawAnswer[];
-}
-
 export class GeminiExtractor implements AnswerExtractor {
   readonly name = 'gemini' as const;
   readonly model: string;
   private readonly client: GoogleGenAI;
   private readonly thinkingLevel: string;
+  private readonly mediaResolution: string;
 
-  constructor(options: { apiKey?: string; model?: string; thinkingLevel?: string } = {}) {
+  constructor(options: { apiKey?: string; model?: string; thinkingLevel?: string; mediaResolution?: string } = {}) {
     const apiKey = options.apiKey ?? process.env.GEMINI_API_KEY;
     if (!apiKey) throw new Error('Thiếu GEMINI_API_KEY. Tạo key ở https://aistudio.google.com rồi điền vào .env');
     this.client = new GoogleGenAI({ apiKey });
     this.model = options.model ?? process.env.GEMINI_MODEL ?? 'gemini-3.8-flash';
     this.thinkingLevel = options.thinkingLevel ?? process.env.GEMINI_THINKING_LEVEL ?? 'low';
+    // Gemini tính token ảnh theo mức này, không theo số pixel: high tốn khoảng gấp đôi medium.
+    // Ảnh đã cắt sát phiếu trả lời thì medium thường đủ nét; đo lại bằng bộ bài PoC trước khi hạ
+    this.mediaResolution = options.mediaResolution ?? process.env.GEMINI_MEDIA_RESOLUTION ?? 'high';
   }
 
   async extract(input: ExtractInput): Promise<ExtractResult> {
@@ -92,7 +68,7 @@ export class GeminiExtractor implements AnswerExtractor {
               type: 'image' as const,
               data: img.data.toString('base64'),
               mime_type: img.mimeType,
-              resolution: 'high',
+              resolution: this.mediaResolution,
             })),
           ],
           response_format: { type: 'text', mime_type: 'application/json', schema: GEMINI_SHEET_SCHEMA },
@@ -118,29 +94,18 @@ export class GeminiExtractor implements AnswerExtractor {
       throw new Error(`Gemini không trả kết quả (status: ${interaction.status})`);
     }
 
-    let raw: GeminiRawSheet;
+    let raw: CompactSheet;
     try {
-      raw = JSON.parse(interaction.output_text) as GeminiRawSheet;
+      raw = JSON.parse(interaction.output_text) as CompactSheet;
     } catch {
       throw new NonRetryableExtractionError('Gemini trả về JSON không hợp lệ');
     }
-
-    const parsed = SheetSchema.safeParse({
-      studentNameRead: raw.studentNameRead || null,
-      versionCodeRead: raw.versionCodeRead || null,
-      answers: (raw.answers ?? []).map((a) => ({
-        q: a.q,
-        choice: a.choice === NO_CHOICE || a.choice === '' ? null : a.choice,
-        text: a.text ? a.text : null,
-        status: a.status,
-      })),
-    });
-    if (!parsed.success) {
-      throw new NonRetryableExtractionError(`Kết quả Gemini sai định dạng: ${parsed.error.message.slice(0, 300)}`);
+    if (!Array.isArray(raw?.answers) || raw.answers.some((a) => typeof a !== 'string')) {
+      throw new NonRetryableExtractionError('Kết quả Gemini sai định dạng: "answers" phải là danh sách chuỗi');
     }
 
     return {
-      sheet: parsed.data,
+      sheet: compactToSheet(raw),
       raw,
       model: this.model,
       usage: {
