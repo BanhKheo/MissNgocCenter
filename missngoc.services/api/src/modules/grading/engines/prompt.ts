@@ -1,7 +1,7 @@
 import type { ExtractInput } from './types';
 
 // Lời nhắc có số phiên bản. Mỗi lần đổi lời nhắc hoặc đổi model thì chạy lại bộ bài PoC để so sánh.
-export const PROMPT_VERSION = '2026-10-16.2';
+export const PROMPT_VERSION = '2026-10-23.1';
 
 /** [5, 6, 7, 8, 18, 19] → "5-8, 18-19" */
 export function formatQuestionRanges(questions: number[]): string {
@@ -44,23 +44,25 @@ export function buildPrompt(input: ExtractInput): string {
   lines.push(
     '- For multiple choice, the student may fill a bubble, circle a letter, tick, or write the letter next to the question number.',
     '',
-    'For every question from 1 to ' + input.questionCount + ', return one entry with:',
-    '- "q": the question number.',
-    `- "choice": the single option the student chose (${optionList}), or null.` +
-      (hasText ? ' Always null for a fill-in question.' : ''),
-    hasText
-      ? '- "text": for a fill-in question, the word or phrase the student wrote, copied exactly, or null. Always null for a multiple-choice question.'
-      : '- "text": always null.',
-    '- "status":',
-    '  - "clear": exactly one option is clearly marked, or every letter of the written answer is legible.',
-    '  - "blank": nothing is marked or written. "choice" and "text" are null.',
-    '  - "multiple": two or more options are marked equally strongly, or two different answers are written and neither is crossed out. "choice" and "text" are null.',
-    '  - "unclear": a mark or a letter is faint, crossed out, partly erased, ambiguous, outside the photo, or you are not sure which question it belongs to. Put your best reading in "choice" or "text", or null.',
+    `Return "answers": an array of exactly ${input.questionCount} short strings, one per question, ordered from 1 to ${input.questionCount}.`,
+    'Each string is the question number followed by a code, with no spaces. Examples for question 12:',
+    `- "12A": exactly one option is clearly marked (one of ${optionList}).`,
+    '- "12A?": a mark is faint, crossed out, partly erased, ambiguous, outside the photo, or you are not sure which question it belongs to. Put your best reading before "?".',
+    '- "12?": unclear and you cannot tell which option at all.',
+    '- "12-": nothing is marked or written (blank).',
+    '- "12*": two or more options are marked equally strongly, or two different answers are written and neither is crossed out.',
+  );
+  if (hasText) {
+    lines.push(
+      '- Fill-in questions use "=" followed by the words the student wrote: "12=water". Not sure of every letter: "12?=watr" with your best reading. Blank, two answers, or unreadable: "12-", "12*", "12?".',
+    );
+  }
+  lines.push(
     '',
     'Rules:',
-    '- If a mark is crossed out and another option is marked instead, the remaining mark is the answer; use "clear" only if that is unambiguous.',
-    '- Be careful not to shift rows: check that each mark lines up with its own question number. If alignment is uncertain, use "unclear".',
-    '- When in doubt between "clear" and "unclear", choose "unclear". A wrong "clear" is much worse than an extra "unclear".',
+    '- If a mark is crossed out and another option is marked instead, the remaining mark is the answer; leave out "?" only if that is unambiguous.',
+    '- Be careful not to shift rows: check that each mark lines up with its own question number. If alignment is uncertain, add "?".',
+    '- When in doubt, add "?". A wrong answer without "?" is much worse than an extra "?".',
   );
   if (hasText) {
     lines.push(
@@ -69,10 +71,9 @@ export function buildPrompt(input: ExtractInput): string {
     );
   }
   lines.push(
-    '- Return exactly ' + input.questionCount + ' entries, ordered by "q", with no duplicates.',
+    '- Return exactly ' + input.questionCount + ' strings, one per question, with no duplicates.',
     '',
     'Also return:',
-    '- "studentNameRead": the student name written on the sheet, exactly as written (Vietnamese with diacritics if legible), or null.',
   );
   if (input.versionCodes && input.versionCodes.filter(Boolean).length > 0) {
     lines.push(

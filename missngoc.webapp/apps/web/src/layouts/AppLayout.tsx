@@ -1,7 +1,6 @@
 import {
   AuditOutlined,
   BgColorsOutlined,
-  BookOutlined,
   CameraOutlined,
   FileDoneOutlined,
   KeyOutlined,
@@ -43,7 +42,6 @@ const ADMIN: Item[] = [
   { key: RoutePaths.users, label: 'Tài khoản', icon: <UserOutlined />, perms: [PMS.USER_AD] },
   { key: RoutePaths.roles, label: 'Vai trò và quyền', icon: <SafetyOutlined />, perms: [PMS.USER_AD] },
   { key: RoutePaths.reportTemplate, label: 'Mẫu bảng điểm', icon: <BgColorsOutlined />, perms: [PMS.SYS_AD] },
-  { key: RoutePaths.gradebookSettings, label: 'Sổ điểm và hệ số', icon: <BookOutlined />, perms: [PMS.SYS_AD] },
   { key: RoutePaths.auditLogs, label: 'Nhật ký thao tác', icon: <AuditOutlined />, perms: [PMS.SYS_AD] },
 ];
 

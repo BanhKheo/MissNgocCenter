@@ -7,7 +7,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { DEFAULT_VERSION_URL_PARAM, PMS, RoutePaths } from '@missngoc/core';
 import { del, errorMessage, get, patch, post, put } from '../../api/client';
 import { dslCompile, dslSimulate, type DslCompileResult, type DslDiagnostic, type DslOutputs, type DslSimulateResult } from '../../api/dsl';
-import { qk, useAnswerKeys, useCategories, useClassOptions, useExam } from '../../api/queries';
+import { qk, useAnswerKeys, useClassOptions, useExam } from '../../api/queries';
 import type { ExamRow } from '../../api/types';
 import { DslEditor, type DslEditorHandle } from '../../components/DslEditor';
 import { PageHeader } from '../../components/PageHeader';
@@ -38,10 +38,8 @@ export function ExamDslPage() {
     enabled: !creating,
   });
   const classes = useClassOptions();
-  const categories = useCategories();
   const [classId, setClassId] = useState<string | undefined>(params.get('classId') ?? undefined);
   const [examDate, setExamDate] = useState<Dayjs>(params.get('date') ? dayjs(params.get('date')) : dayjs());
-  const [categoryId, setCategoryId] = useState<string | null>(params.get('categoryId'));
   const editor = useRef<DslEditorHandle>(null);
 
   const [source, setSource] = useState<string | null>(null);
@@ -157,7 +155,6 @@ export function ExamDslPage() {
         gradingMode: 'AI',
         classId,
         examDate: examDate.format('YYYY-MM-DD'),
-        categoryId: categoryId ?? null,
       });
       for (const [code, body] of Object.entries(out.keys)) await put(`/exams/${created.id}/answer-keys/${code}`, body);
       if (withReport) await put('/report-templates/default', { config: out.report });
@@ -256,17 +253,6 @@ export function ExamDslPage() {
             <Space>
               <span>Ngày kiểm tra</span>
               <DatePicker format="DD/MM/YYYY" allowClear={false} value={examDate} onChange={(d) => d && setExamDate(d)} />
-            </Space>
-            <Space>
-              <span>Loại bài</span>
-              <Select
-                style={{ width: 200 }}
-                allowClear
-                placeholder="Chưa chọn (hệ số 1)"
-                value={categoryId ?? undefined}
-                onChange={(v) => setCategoryId(v ?? null)}
-                options={(categories.data ?? []).map((c) => ({ value: c.id, label: `${c.name} · x${c.weight}` }))}
-              />
             </Space>
             <span className="muted">Tên bài, số câu, thang điểm và đáp án lấy từ file đề.</span>
           </Flex>

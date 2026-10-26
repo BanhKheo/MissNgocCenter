@@ -3,9 +3,9 @@ import { App, Button, DatePicker, Form, Input, InputNumber, Modal, Segmented, Se
 import dayjs, { type Dayjs } from 'dayjs';
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { GRADING_MODE_LABEL, PMS, RoutePaths, type GradingMode } from '@missngoc/core';
+import { PMS, RoutePaths, type GradingMode } from '@missngoc/core';
 import { errorMessage, patch, post } from '../../api/client';
-import { useCategories, useClassOptions } from '../../api/queries';
+import { useClassOptions } from '../../api/queries';
 import type { ExamRow } from '../../api/types';
 import { useCan } from '../../store';
 
@@ -14,13 +14,11 @@ interface Values {
   title: string;
   examDate: Dayjs;
   gradingMode: GradingMode;
-  categoryId?: string | null;
-  weight?: number | null;
   questionCount: number;
   options: string;
   maxScore: number;
-  layoutHint?: string;
 }
+// Loại bài, hệ số riêng, gợi ý bố cục: backend vẫn nhận, giao diện tạm ẩn. Không gửi lên thì giá trị cũ giữ nguyên.
 
 export function ExamFormModal({
   open,
@@ -44,14 +42,11 @@ export function ExamFormModal({
   const navigate = useNavigate();
   const [form] = Form.useForm<Values>();
   const classes = useClassOptions();
-  const categories = useCategories();
   // Không có quyền quản lý bài kiểm tra thì chỉ tạo được bài nhập điểm tay
   const canAi = useCan(PMS.EXAM_AD);
   const mode = Form.useWatch('gradingMode', form);
-  const categoryId = Form.useWatch('categoryId', form);
   const manual = (value?.gradingMode ?? mode) === 'MANUAL';
   const graded = value ? value.counts.GRADED + value.counts.NEEDS_REVIEW > 0 : false;
-  const categoryWeight = (categories.data ?? []).find((c) => c.id === categoryId)?.weight;
 
   useEffect(() => {
     if (!open) return;
@@ -61,12 +56,9 @@ export function ExamFormModal({
         title: value.title,
         examDate: dayjs(value.examDate),
         gradingMode: value.gradingMode,
-        categoryId: value.category?.id ?? null,
-        weight: value.weight,
         questionCount: value.questionCount,
         options: value.options,
         maxScore: value.maxScore,
-        layoutHint: value.layoutHint ?? undefined,
       });
     } else {
       form.resetFields();
@@ -74,8 +66,6 @@ export function ExamFormModal({
         classId: defaultClassId,
         examDate: defaultDate ? dayjs(defaultDate) : dayjs(),
         gradingMode: canAi ? (defaultMode ?? 'AI') : 'MANUAL',
-        categoryId: null,
-        weight: null,
         options: 'ABCD',
         maxScore: 10,
         questionCount: 40,
@@ -88,10 +78,8 @@ export function ExamFormModal({
     const body = {
       title: v.title,
       examDate: v.examDate.format('YYYY-MM-DD'),
-      categoryId: v.categoryId ?? null,
-      weight: v.weight ?? null,
       maxScore: v.maxScore,
-      ...(manual ? {} : { questionCount: v.questionCount, options: v.options, layoutHint: v.layoutHint || undefined }),
+      ...(manual ? {} : { questionCount: v.questionCount, options: v.options }),
     };
     try {
       const saved = value
@@ -105,12 +93,11 @@ export function ExamFormModal({
     }
   };
 
-  /** Tạo bài AI bằng file đề ExamDSL: số câu, đáp án, thang điểm soạn trong file; lớp, ngày, loại bài mang theo */
+  /** Tạo bài AI bằng file đề ExamDSL: số câu, đáp án, thang điểm soạn trong file; lớp, ngày mang theo */
   const openDsl = async () => {
     const v = await form.validateFields(['classId', 'examDate']);
     const all = form.getFieldsValue();
     const q = new URLSearchParams({ classId: v.classId, date: v.examDate.format('YYYY-MM-DD') });
-    if (all.categoryId) q.set('categoryId', all.categoryId);
     if (all.title) q.set('title', all.title);
     onClose();
     navigate(`${RoutePaths.examCreateDsl}?${q.toString()}`);
@@ -136,7 +123,7 @@ export function ExamFormModal({
         </>
       }
     >
-      <Form form={form} layout="vertical" requiredMark="optional">
+      <Form form={form} layout="vertical" requiredMark={false}>
         <Form.Item name="classId" label="Lớp" rules={[{ required: true, message: 'Chọn lớp' }]}>
           <Select
             disabled={!!value}
@@ -145,32 +132,15 @@ export function ExamFormModal({
             options={(classes.data ?? []).map((c) => ({ value: c.id, label: c.label }))}
           />
         </Form.Item>
-        <Form.Item
-          name="gradingMode"
-          label="Cách chấm"
-          extra={manual ? 'Giáo viên nhập điểm từng học sinh trong sổ điểm lớp. Dùng cho bài nói, viết, kiểm tra nhỏ.' : undefined}
-        >
-          <Segmented
-            disabled={!!value || !canAi}
-            options={(['AI', 'MANUAL'] as const).map((m) => ({ value: m, label: GRADING_MODE_LABEL[m] }))}
-          />
+        {/* Bài mới luôn là chụp ảnh + AI chấm; người duyệt sửa tay từng câu ở trang Duyệt */}
+        <Form.Item name="gradingMode" hidden>
+          <Input />
         </Form.Item>
         <Form.Item name="title" label="Tên bài" rules={[{ required: true, message: 'Nhập tên bài' }]}>
           <Input maxLength={150} placeholder={manual ? 'Kiểm tra nói Unit 2' : 'Kiểm tra giữa kỳ Unit 1–4'} />
         </Form.Item>
         <Form.Item name="examDate" label="Ngày kiểm tra" rules={[{ required: true }]}>
           <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} />
-        </Form.Item>
-        <Form.Item name="categoryId" label="Loại bài" extra="Loại bài quyết định hệ số khi tính điểm trung bình">
-          <Select
-            allowClear
-            placeholder="Chưa chọn loại (hệ số 1)"
-            loading={categories.isLoading}
-            options={(categories.data ?? []).map((c) => ({ value: c.id, label: `${c.name} · x${c.weight}` }))}
-          />
-        </Form.Item>
-        <Form.Item name="weight" label="Hệ số riêng" extra={`Để trống thì dùng hệ số của loại bài (hiện là x${categoryWeight ?? 1})`}>
-          <InputNumber min={0} max={100} step={0.5} placeholder={`x${categoryWeight ?? 1}`} style={{ width: '100%' }} />
         </Form.Item>
         {!manual && (
           <>
@@ -185,11 +155,6 @@ export function ExamFormModal({
         <Form.Item name="maxScore" label="Thang điểm" rules={[{ required: true }]}>
           <InputNumber min={1} max={1000} style={{ width: '100%' }} />
         </Form.Item>
-        {!manual && (
-          <Form.Item name="layoutHint" label="Gợi ý bố cục cho AI" extra="Ví dụ: 40 câu, chia 2 cột, mỗi câu 4 ô A–D; học sinh tô ô tròn">
-            <Input.TextArea maxLength={300} autoSize={{ minRows: 2 }} />
-          </Form.Item>
-        )}
       </Form>
     </Modal>
   );

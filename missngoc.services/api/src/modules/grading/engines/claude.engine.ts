@@ -1,7 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
+import { compactToSheet } from './compact';
 import { buildPrompt } from './prompt';
-import { SheetSchema } from './sheet.schema';
+import { CompactSheetSchema } from './sheet.schema';
 import {
   NonRetryableExtractionError,
   type AnswerExtractor,
@@ -54,7 +55,7 @@ export class ClaudeExtractor implements AnswerExtractor {
         model: this.model,
         max_tokens: 16000,
         ...fallback,
-        output_config: { effort: this.effort, format: betaZodOutputFormat(SheetSchema) },
+        output_config: { effort: this.effort, format: betaZodOutputFormat(CompactSheetSchema) },
         messages: [{ role: 'user', content }],
       });
     } catch (error) {
@@ -79,7 +80,7 @@ export class ClaudeExtractor implements AnswerExtractor {
     }
 
     return {
-      sheet: response.parsed_output,
+      sheet: compactToSheet(response.parsed_output),
       raw: response.parsed_output,
       model: response.model,
       usage: { inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens },
