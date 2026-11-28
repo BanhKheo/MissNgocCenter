@@ -1,0 +1,21 @@
+// Grade 6 Unit 5: 2 trang, chụp trang 1 trước. Mỗi phần đánh số lại từ 1, trong app đánh liền 1-60
+// TODO giáo viên: thay "???" bằng 20 từ chính tả
+exam "Grade 6 – Unit 5" {
+  questions 60
+  options   A B C D
+  layout    "2 photos. Q1-20=Part1 dictation 1-20. Q21-40=Part2 translation 1-20 (English or Vietnamese, keep tone marks). Q41-60=Part3 1-20: read ONLY the answer boxes at the bottom of page 2, ignore circles in the questions."
+  section "Part 1 Dictation"   1-20   text    score 2.5    // 0.125 per word
+  section "Part 2 Translation" 21-40  text    score 2.5    // 0.125 per word
+  section "Part 3 MCQ"         41-55  choice  score 3.75   // 0.25 per question
+  section "Part 3 Word form"   56-60  text    score 1.25
+  key {
+    1-20   "???" "???" "???" "???" "???" "???" "???" "???" "???" "???"
+           "???" "???" "???" "???" "???" "???" "???" "???" "???" "???"
+    21-25  "kỳ quan"/"kì quan" "thác nước"/"thác" "hòn đảo"/"đảo" "desert" "rừng"/"khu rừng"
+    26-30  "compass" "túi ngủ" "sunscreen" "băng cá nhân"/"băng dán" "scissors"
+    31-35  "hành lý"/"hành lí" "item"/"items" "lost" "furniture" "fridge"/"refrigerator"
+    36-40  "scenery" "necessary" "natural" "arrive" "hurry up"
+    41-55  B C A C B D B A D C A C B B A
+    56-60  "higher" "larger" "more expensive" "more beautiful" "hotter"
+  }
+}
