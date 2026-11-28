@@ -1373,16 +1373,60 @@ body:has(.ant-modal-wrap:not([style*='display: none'])) .ai-fab {
   gap: 8px;
 }
 
-.att-selects {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+/* Nút chọn một chạm (điện thoại): đủ lớn để bấm, không có danh sách xổ xuống che hàng dưới */
+.att-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-/* Ô chọn co theo cột, chữ dài thì cắt bằng dấu ba chấm, không đẩy hàng rộng ra */
-.att-selects .ant-select {
-  width: 100%;
-  min-width: 0;
+.att-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--mn-border);
+  border-radius: 10px;
+  background: var(--mn-surface);
+  color: var(--mn-text, inherit);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.att-chip span {
+  color: var(--mn-muted);
+  font-size: 13px;
+}
+
+.att-chip.on {
+  border-color: var(--mn-primary);
+  background: var(--mn-primary);
+  color: #fff;
+}
+
+.att-chip.on span {
+  color: inherit;
+  opacity: 0.9;
+}
+
+.att-chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.att-chip:focus-visible {
+  outline: 2px solid var(--mn-primary);
+  outline-offset: 2px;
+}
+
+.att-score {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 /* Thanh lưu dính đáy: luôn thấy số thay đổi và nút Lưu dù đã cuộn xuống cuối danh sách */

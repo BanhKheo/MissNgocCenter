@@ -3,9 +3,7 @@ import {
   AuditOutlined,
   BellOutlined,
   BgColorsOutlined,
-  CameraOutlined,
   CommentOutlined,
-  FileDoneOutlined,
   KeyOutlined,
   LogoutOutlined,
   MenuOutlined,
@@ -17,6 +15,7 @@ import {
   SafetyOutlined,
   SearchOutlined,
   SunOutlined,
+  TableOutlined,
   TeamOutlined,
   UserOutlined,
 } from '@ant-design/icons';
@@ -41,11 +40,8 @@ const VIEW_CLASSES = [PMS.CLS_AD, PMS.ATT_USER, PMS.EXAM_AD, PMS.GRD_USER, PMS.R
 
 const HOME: Item[] = [{ key: RoutePaths.home, label: 'Dashboard', icon: <AppstoreOutlined />, perms: [...VIEW_EXAMS, ...VIEW_CLASSES] }];
 
-const MAIN: Item[] = [
-  { key: RoutePaths.classes, label: 'Quản lý lớp học', icon: <TeamOutlined />, perms: VIEW_CLASSES },
-  { key: RoutePaths.exams, label: 'Bài kiểm tra', icon: <FileDoneOutlined />, perms: VIEW_EXAMS },
-  { key: RoutePaths.capture, label: 'Chụp bài', icon: <CameraOutlined />, perms: [PMS.GRD_USER] },
-];
+// Bài kiểm tra và Chụp bài nằm trong Quản lý lớp học (tab Bài kiểm tra của từng lớp)
+const MAIN: Item[] = [{ key: RoutePaths.classes, label: 'Quản lý lớp học', icon: <TeamOutlined />, perms: VIEW_CLASSES }];
 
 const STAFF: Item[] = [
   { key: RoutePaths.users, label: 'Quản lý nhân sự', icon: <UserOutlined />, perms: [PMS.USER_AD] },
@@ -55,6 +51,7 @@ const STAFF: Item[] = [
 const ADMIN: Item[] = [
   { key: RoutePaths.aiAssistant, label: 'Trợ lý AI', icon: <SparkIcon />, perms: [PMS.SYS_AD] },
   { key: RoutePaths.reportTemplate, label: 'Mẫu bảng điểm', icon: <BgColorsOutlined />, perms: [PMS.SYS_AD] },
+  { key: RoutePaths.gradebookSettings, label: 'Sổ điểm và trọng số', icon: <TableOutlined />, perms: [PMS.SYS_AD] },
   { key: RoutePaths.auditLogs, label: 'Nhật ký thao tác', icon: <AuditOutlined />, perms: [PMS.SYS_AD] },
 ];
 
@@ -70,9 +67,9 @@ const GROUPS: { label: string; items: Item[] }[] = [
 ];
 
 const GUIDE = [
-  'Lớp học: tạo lớp và thêm học sinh (nhập từ Excel được).',
-  'Bài kiểm tra: tạo bài, rồi nhập đáp án hoặc soạn bằng ExamDSL.',
-  'Chụp bài: chụp ảnh bài làm của từng học sinh bằng điện thoại.',
+  'Lớp học: tạo lớp và thêm học sinh (nhập từ Excel được), tạo lịch học và điểm danh từng buổi.',
+  'Tab Bài kiểm tra của lớp: tạo bài (gắn buổi học, chọn loại bài để có trọng số), rồi nhập đáp án bằng AI hoặc ExamDSL.',
+  'Trong bài kiểm tra bấm "Chụp bài" để chụp ảnh bài làm của từng học sinh bằng điện thoại.',
   'Trong bài kiểm tra bấm "Chấm bài mới", AI đọc ảnh và hệ thống tính điểm.',
   'Duyệt các câu AI không chắc, rồi mở Bảng điểm để xem và xuất Excel.',
 ];
@@ -131,11 +128,13 @@ export function AppLayout() {
     [allowedItems],
   );
 
+  // Trang bài kiểm tra và chụp bài thuộc Quản lý lớp học
+  const navPath = /^\/(exams|capture)/.test(location.pathname) ? RoutePaths.classes : location.pathname;
   const selected =
     allowedItems
       .flatMap((g) => g.items)
       .map((i) => i.key)
-      .find((k) => (k === RoutePaths.home ? location.pathname === k : location.pathname.startsWith(k))) ?? '';
+      .find((k) => (k === RoutePaths.home ? navPath === k : navPath.startsWith(k))) ?? '';
 
   const onMenu: MenuProps['onClick'] = ({ key }) => {
     navigate(key);

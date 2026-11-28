@@ -210,6 +210,11 @@ export function ClassScheduleTab({ cls, canEditSchedule, canManageSessions }: { 
               <>
                 {ymd(s.date) > today ? <Tag>Dự kiến</Tag> : <Tag color="green">Đã học</Tag>}
                 <Tag>{s.attendanceCount > 0 ? `Điểm danh ${s.attendanceCount}/${cls.studentCount}` : 'Chưa điểm danh'}</Tag>
+                {s.exams.map((e) => (
+                  <Tag key={e.id} color="blue">
+                    KT: {e.title}
+                  </Tag>
+                ))}
               </>
             ),
           })}
@@ -250,6 +255,20 @@ export function ClassScheduleTab({ cls, canEditSchedule, canManageSessions }: { 
             key: 'att',
             width: 140,
             render: (_: unknown, s: SessionRow) => (s.attendanceCount > 0 ? `${s.attendanceCount}/${cls.studentCount}` : <span className="muted">Chưa ghi nhận</span>),
+          },
+          {
+            title: 'Bài kiểm tra',
+            key: 'exams',
+            render: (_: unknown, s: SessionRow) =>
+              s.exams.length ? (
+                s.exams.map((e) => (
+                  <Tag key={e.id} color="blue">
+                    {e.title}
+                  </Tag>
+                ))
+              ) : (
+                <span className="muted">—</span>
+              ),
           },
           { title: 'Ghi chú', dataIndex: 'note', render: (v: string | null) => v ?? <span className="muted">—</span> },
           {

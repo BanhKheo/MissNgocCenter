@@ -95,6 +95,8 @@ export interface SessionRow {
   /** Số thứ tự buổi trong cả khoá, tính từ 1 */
   number: number;
   attendanceCount: number;
+  /** Bài kiểm tra gắn với buổi này */
+  exams: { id: string; title: string }[];
 }
 
 export interface SessionDetail {
@@ -105,7 +107,17 @@ export interface SessionDetail {
   note: string | null;
   number: number;
   total: number;
-  students: { studentId: string; studentCode: string; fullName: string; status: string | null; homework: string | null }[];
+  /** Bài kiểm tra gắn với buổi: điểm hiện thành cột trong trang điểm danh */
+  exams: { id: string; title: string; maxScore: number; gradingMode: GradingMode }[];
+  students: {
+    studentId: string;
+    studentCode: string;
+    fullName: string;
+    status: string | null;
+    homework: string | null;
+    /** Theo id bài kiểm tra */
+    scores: Record<string, { status: SubmissionStatus; score: number | null }>;
+  }[];
 }
 
 export type StatusCounts = Record<SubmissionStatus, number> & { total: number };
@@ -120,6 +132,8 @@ export interface ExamRow {
   weight: number | null;
   /** Hệ số dùng khi tính điểm trung bình */
   effectiveWeight: number;
+  /** Buổi học gắn với bài */
+  session: { id: string; date: string } | null;
   questionCount: number;
   options: string;
   maxScore: number;
@@ -153,6 +167,8 @@ export interface SubmissionRow {
   lastError: string | null;
   /** Tên đăng nhập người đã duyệt lại câu của bài */
   reviewedBy: string | null;
+  /** Mã điểm danh ở buổi học gắn với bài; null nếu chưa điểm danh hoặc bài không gắn buổi */
+  attendance: string | null;
 }
 
 export interface SubmissionDetail {

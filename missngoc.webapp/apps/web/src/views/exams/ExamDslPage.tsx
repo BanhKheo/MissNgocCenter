@@ -1,18 +1,17 @@
-import { CodeOutlined, DownloadOutlined, PlayCircleOutlined, SaveOutlined } from '@ant-design/icons';
+import { CodeOutlined, CopyOutlined, DownloadOutlined, PlayCircleOutlined, SaveOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, App, Button, Card, Checkbox, Col, DatePicker, Empty, Flex, Row, Segmented, Select, Space, Statistic, Table, Tabs, Tag } from 'antd';
-import dayjs, { type Dayjs } from 'dayjs';
+import { Alert, App, Button, Card, Checkbox, Col, Collapse, Empty, Flex, Input, Row, Segmented, Select, Space, Statistic, Table, Tabs, Tag } from 'antd';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { DEFAULT_VERSION_URL_PARAM, PMS, RoutePaths } from '@missngoc/core';
-import { del, errorMessage, get, patch, post, put } from '../../api/client';
+import { del, errorMessage, get, patch, put } from '../../api/client';
 import { dslCompile, dslSimulate, type DslCompileResult, type DslDiagnostic, type DslOutputs, type DslSimulateResult } from '../../api/dsl';
-import { qk, useAnswerKeys, useClassOptions, useExam } from '../../api/queries';
-import type { ExamRow } from '../../api/types';
+import { qk, useAnswerKeys, useExam } from '../../api/queries';
 import { DslEditor, type DslEditorHandle } from '../../components/DslEditor';
 import { PageHeader } from '../../components/PageHeader';
 import { useCan } from '../../store';
-import { newExamSource, sourceFromApp } from './dslSource';
+import { buildDslPrompt, emptyExamSource, sourceFromApp } from './dslSource';
+import { copyText } from '../../utils/clipboard';
 
 const PHASE: Record<string, string> = { lexical: 'từ vựng', syntax: 'cú pháp', semantic: 'ngữ nghĩa', optimize: 'tối ưu' };
 const fmt = (x: number) => (Number.isInteger(x) ? String(x) : String(+x.toFixed(3)).replace('.', ','));
@@ -20,26 +19,19 @@ const dslKey = (examId: string) => ['exams', examId, 'dsl'] as const;
 
 /**
  * Soạn đề và đáp án bằng ExamDSL: gõ là kiểm tra, xem trước, mô phỏng luật duyệt, rồi lưu vào bài kiểm tra.
- * /exams/new/dsl là tạo bài mới: lớp, ngày và loại bài không nằm trong file .exam nên chọn ở đầu trang.
+ * Bài kiểm tra tạo ở trang lớp (tên, ngày, điểm tối đa, buổi học, loại bài); trang này chỉ soạn đề và đáp án cho bài đã có.
  */
 export function ExamDslPage() {
   const { id = '' } = useParams();
-  const creating = !id;
-  const [params] = useSearchParams();
-  const navigate = useNavigate();
   const { message, modal } = App.useApp();
   const queryClient = useQueryClient();
   const canTemplate = useCan(PMS.SYS_AD);
-  const exam = useExam(creating ? undefined : id);
-  const keys = useAnswerKeys(id, !creating);
+  const exam = useExam(id);
+  const keys = useAnswerKeys(id, true);
   const saved = useQuery({
     queryKey: dslKey(id),
     queryFn: () => get<{ source: string | null }>(`/exams/${id}/dsl`),
-    enabled: !creating,
   });
-  const classes = useClassOptions();
-  const [classId, setClassId] = useState<string | undefined>(params.get('classId') ?? undefined);
-  const [examDate, setExamDate] = useState<Dayjs>(params.get('date') ? dayjs(params.get('date')) : dayjs());
   const editor = useRef<DslEditorHandle>(null);
 
   const [source, setSource] = useState<string | null>(null);
@@ -52,15 +44,18 @@ export function ExamDslPage() {
   // Mở trang: lấy mã nguồn đã lưu; bài chưa từng soạn bằng ExamDSL thì dựng từ đáp án đang có
   useEffect(() => {
     if (source !== null) return;
-    if (creating) {
-      setSource(newExamSource(params.get('title') ?? ''));
-      return;
-    }
     if (!saved.data || !exam.data || !keys.data) return;
-    const initial = saved.data.source ?? sourceFromApp(exam.data, keys.data);
+    // Chưa có đáp án: file khởi đầu gọn để dán mã AI viết theo prompt
+    const initial = saved.data.source ?? (keys.data.length ? sourceFromApp(exam.data, keys.data) : emptyExamSource(exam.data.title, exam.data.maxScore));
     setSource(initial);
     setSavedSource(saved.data.source);
-  }, [saved.data, exam.data, keys.data, source, creating, params]);
+  }, [saved.data, exam.data, keys.data, source]);
+
+  const prompt = exam.data ? buildDslPrompt(exam.data.title, exam.data.maxScore) : '';
+  const copyPrompt = async () => {
+    if (await copyText(prompt)) message.success('Đã sao chép prompt. Dán vào Gemini hoặc ChatGPT, gửi kèm file Word đề');
+    else message.info('Không sao chép được, hãy chọn chữ trong ô rồi bấm Ctrl+C');
+  };
 
   // Biên dịch lại sau mỗi lần ngừng gõ 300 ms
   useEffect(() => {
@@ -88,7 +83,6 @@ export function ExamDslPage() {
       return;
     }
     const out = fresh.outputs;
-    if (creating) return create(out);
     if (!exam.data) return;
     const newCodes = Object.keys(out.keys).map((c) => (c === DEFAULT_VERSION_URL_PARAM ? '' : c));
     const removed = (keys.data ?? []).map((k) => k.versionCode).filter((c) => !newCodes.includes(c));
@@ -137,38 +131,6 @@ export function ExamDslPage() {
     }
   };
 
-  /** Tạo bài mới từ file đề: tạo bài, ghi đáp án, lưu mã nguồn rồi mở trang bài */
-  const create = async (out: DslOutputs) => {
-    if (!classId) {
-      message.error('Chọn lớp cho bài kiểm tra');
-      return;
-    }
-    setSaving(true);
-    try {
-      const { title, questionCount, options, maxScore, layoutHint } = out.exam;
-      const created = await post<ExamRow>('/exams', {
-        title,
-        questionCount,
-        options,
-        maxScore,
-        layoutHint,
-        gradingMode: 'AI',
-        classId,
-        examDate: examDate.format('YYYY-MM-DD'),
-      });
-      for (const [code, body] of Object.entries(out.keys)) await put(`/exams/${created.id}/answer-keys/${code}`, body);
-      if (withReport) await put('/report-templates/default', { config: out.report });
-      await put(`/exams/${created.id}/dsl`, { source });
-      await queryClient.invalidateQueries({ queryKey: ['exams'] });
-      message.success(`Đã tạo bài "${created.title}": ${questionCount} câu, ${Object.keys(out.keys).length} mã đề`);
-      navigate(RoutePaths.examDetail(created.id));
-    } catch (err) {
-      message.error(errorMessage(err));
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const download = () => {
     if (source === null) return;
     const a = document.createElement('a');
@@ -195,8 +157,8 @@ export function ExamDslPage() {
   return (
     <div>
       <PageHeader
-        back={creating ? { label: 'Bài kiểm tra', to: RoutePaths.exams } : { label: exam.data?.title ?? 'Bài kiểm tra', to: RoutePaths.examDetail(id) }}
-        title={creating ? 'Tạo bài kiểm tra bằng ExamDSL' : 'Soạn đề bằng ExamDSL'}
+        back={{ label: exam.data?.title ?? 'Bài kiểm tra', to: RoutePaths.examDetail(id) }}
+        title="Soạn đề bằng ExamDSL"
         tags={
           <>
             {status}
@@ -218,10 +180,10 @@ export function ExamDslPage() {
               type="primary"
               icon={<SaveOutlined />}
               loading={saving}
-              disabled={!result?.ok || serviceDown || (creating && !classId)}
+              disabled={!result?.ok || serviceDown}
               onClick={() => void save()}
             >
-              {creating ? 'Tạo bài kiểm tra' : 'Lưu vào bài kiểm tra'}
+              Lưu vào bài kiểm tra
             </Button>
           </>
         }
@@ -235,29 +197,28 @@ export function ExamDslPage() {
           description="Máy dev: chạy npm run dev (hoặc npm run dsl:dev). Máy trung tâm: kiểm tra container dsl trong Docker Compose."
         />
       )}
-      {creating && (
-        <Card size="small" style={{ marginBottom: 12 }}>
-          <Flex gap={16} wrap align="center">
-            <Space>
-              <span>Lớp</span>
-              <Select
-                style={{ width: 220 }}
-                showSearch={{ optionFilterProp: 'label' }}
-                placeholder="Chọn lớp"
-                value={classId}
-                onChange={setClassId}
-                status={classId ? undefined : 'warning'}
-                options={(classes.data ?? []).map((c) => ({ value: c.id, label: c.label }))}
-              />
-            </Space>
-            <Space>
-              <span>Ngày kiểm tra</span>
-              <DatePicker format="DD/MM/YYYY" allowClear={false} value={examDate} onChange={(d) => d && setExamDate(d)} />
-            </Space>
-            <span className="muted">Tên bài, số câu, thang điểm và đáp án lấy từ file đề.</span>
-          </Flex>
-        </Card>
-      )}
+      <Collapse
+        size="small"
+        style={{ marginBottom: 12 }}
+        defaultActiveKey={keys.data && keys.data.length === 0 ? ['ai'] : []}
+        items={[
+          {
+            key: 'ai',
+            label: 'Soạn bằng AI (Gemini, ChatGPT): sao chép prompt, gửi kèm file Word đề, dán mã AI trả về vào ô Mã nguồn',
+            children: (
+              <>
+                <Flex gap={8} wrap align="center" style={{ marginBottom: 8 }}>
+                  <Button icon={<CopyOutlined />} disabled={!prompt} onClick={() => void copyPrompt()}>
+                    Sao chép prompt
+                  </Button>
+                  <span className="muted">Trình biên dịch dò lỗi ngay khi dán; sửa hết lỗi rồi bấm "Lưu vào bài kiểm tra".</span>
+                </Flex>
+                <Input.TextArea className="ai-prompt" readOnly rows={6} value={prompt} aria-label="Prompt mẫu ExamDSL" />
+              </>
+            ),
+          },
+        ]}
+      />
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={13}>
           <Card size="small" title={<Space><CodeOutlined />Mã nguồn</Space>}>
@@ -278,11 +239,7 @@ export function ExamDslPage() {
                 {
                   key: 'simulate',
                   label: 'Mô phỏng duyệt',
-                  children: creating ? (
-                    <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Tạo bài, chụp và chấm vài bài rồi mới mô phỏng được luật duyệt." />
-                  ) : (
-                    <Simulate examId={id} source={source} ok={!!result?.ok} />
-                  ),
+                  children: <Simulate examId={id} source={source} ok={!!result?.ok} />,
                 },
                 { key: 'json', label: 'JSON gửi app', children: <JsonView outputs={result?.outputs} /> },
               ]}

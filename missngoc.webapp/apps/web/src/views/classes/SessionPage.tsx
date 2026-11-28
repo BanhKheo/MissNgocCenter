@@ -1,9 +1,10 @@
 import { SaveOutlined, SearchOutlined } from '@ant-design/icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { App, Button, Card, Checkbox, Flex, Input, Select, Table, Tabs, Tag } from 'antd';
+import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { useMemo, useState } from 'react';
-import { useBeforeUnload, useParams } from 'react-router-dom';
+import { Link, useBeforeUnload, useParams } from 'react-router-dom';
 import { PMS, RoutePaths, WEEKDAY_LABEL } from '@missngoc/core';
 import { errorMessage, put } from '../../api/client';
 import { qk, useGradebookTemplate, useSession } from '../../api/queries';
@@ -15,7 +16,52 @@ import { useCan } from '../../store';
 type Student = SessionDetail['students'][number];
 type Edit = { status?: string | null; homework?: string | null };
 
+type Code = { code: string; label: string; fill?: string; font?: string };
+
 const ymd = (iso: string) => iso.slice(0, 10);
+const fmtScore = (x: number) => (Number.isInteger(x) ? String(x) : String(+x.toFixed(2)));
+
+/**
+ * Nút chọn một chạm cho điện thoại (thay cho ô chọn xổ xuống hay bị che và bấm nhầm trên iPhone).
+ * Bấm lại nút đang chọn là bỏ chọn.
+ */
+function CodePicker({ label, codes, value, disabled, onChange }: { label: string; codes: Code[]; value: string | null; disabled: boolean; onChange: (v: string | null) => void }) {
+  return (
+    <div className="att-picker" role="group" aria-label={label}>
+      {codes.map((c) => {
+        const on = value === c.code;
+        return (
+          <button
+            key={c.code}
+            type="button"
+            className={on ? 'att-chip on' : 'att-chip'}
+            aria-pressed={on}
+            title={c.label}
+            disabled={disabled}
+            style={on && c.fill ? { background: c.fill, color: c.font ?? undefined, borderColor: c.font ?? c.fill } : undefined}
+            onClick={() => onChange(on ? null : c.code)}
+          >
+            <b>{c.code}</b>
+            <span>{c.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Điểm của học sinh trong một bài: số điểm, "Vắng", hoặc "—" khi chưa chấm */
+function ScoreText({ cell, maxScore }: { cell?: { status: string; score: number | null }; maxScore: number }) {
+  if (!cell || cell.status === 'NO_IMAGE') return <span className="muted">—</span>;
+  if (cell.status === 'ABSENT') return <Tag>Vắng</Tag>;
+  if (cell.score === null) return <span className="muted">Đang chấm</span>;
+  return (
+    <b>
+      {fmtScore(cell.score)}
+      <span className="muted">/{fmtScore(maxScore)}</span>
+    </b>
+  );
+}
 
 /** Bỏ dấu và chữ hoa để tìm tên không cần gõ dấu */
 const fold = (s: string) =>
@@ -42,6 +88,7 @@ export function SessionPage() {
 
   const s = session.data;
   const attCodes = template.data?.attendanceCodes ?? [];
+  const exams = s?.exams ?? [];
   const hwCodes = template.data?.homeworkCodes ?? [];
   const presentCode = attCodes.find((c) => c.present)?.code;
   const doneCode = hwCodes[0]?.code;
@@ -124,6 +171,16 @@ export function SessionPage() {
       />
       <Card loading={session.isLoading || template.isLoading}>
         <Tabs items={[{ key: 'att', label: 'Chuyên cần' }]} />
+        {exams.length > 0 && (
+          <Flex gap={8} wrap align="center" style={{ marginBottom: 12 }}>
+            <span className="muted">Bài kiểm tra buổi này:</span>
+            {exams.map((e) => (
+              <Link key={e.id} to={RoutePaths.examDetail(e.id)}>
+                <Tag color="blue">{e.title}</Tag>
+              </Link>
+            ))}
+          </Flex>
+        )}
         <Flex gap={24} wrap align="baseline" className="session-summary">
           <span>
             Sĩ số <b>{counts.total}</b>
@@ -167,28 +224,26 @@ export function SessionPage() {
                   <b>{st.fullName}</b>
                   <span className="cell-sub">{st.studentCode}</span>
                 </div>
-                <div className="att-selects">
-                  <Select
-                    allowClear
-                    aria-label={`Điểm danh ${st.fullName}`}
-                    disabled={!canEdit}
-                    placeholder="Điểm danh"
-                    popupMatchSelectWidth={false}
-                    value={statusOf(st) ?? undefined}
-                    onChange={(v) => setEdit(st.studentId, { status: v ?? null })}
-                    options={attCodes.map((c) => ({ value: c.code, label: `${c.code} · ${c.label}` }))}
-                  />
-                  <Select
-                    allowClear
-                    aria-label={`Bài tập về nhà ${st.fullName}`}
-                    disabled={!canEdit}
-                    placeholder="Bài tập"
-                    popupMatchSelectWidth={false}
-                    value={homeworkOf(st) ?? undefined}
-                    onChange={(v) => setEdit(st.studentId, { homework: v ?? null })}
-                    options={hwCodes.map((c) => ({ value: c.code, label: `${c.code} · ${c.label}` }))}
-                  />
-                </div>
+                <CodePicker
+                  label={`Điểm danh ${st.fullName}`}
+                  codes={attCodes}
+                  value={statusOf(st)}
+                  disabled={!canEdit}
+                  onChange={(v) => setEdit(st.studentId, { status: v })}
+                />
+                <CodePicker
+                  label={`Bài tập về nhà ${st.fullName}`}
+                  codes={hwCodes}
+                  value={homeworkOf(st)}
+                  disabled={!canEdit}
+                  onChange={(v) => setEdit(st.studentId, { homework: v })}
+                />
+                {exams.map((e) => (
+                  <div key={e.id} className="att-score">
+                    <span className="muted">{e.title}</span>
+                    <ScoreText cell={st.scores[e.id]} maxScore={e.maxScore} />
+                  </div>
+                ))}
               </li>
             ))}
             {shown.length === 0 && <li className="muted">Không có học sinh nào khớp từ khoá</li>}
@@ -200,6 +255,7 @@ export function SessionPage() {
           pagination={false}
           scroll={{ x: true }}
           columns={[
+            ...([
             {
               title: 'Học sinh',
               key: 'name',
@@ -242,6 +298,13 @@ export function SessionPage() {
                 />
               ),
             },
+            ] as ColumnsType<Student>),
+            ...exams.map((e) => ({
+              title: <Link to={RoutePaths.examDetail(e.id)}>{e.title}</Link>,
+              key: `exam-${e.id}`,
+              width: 150,
+              render: (_: unknown, st: Student) => <ScoreText cell={st.scores[e.id]} maxScore={e.maxScore} />,
+            })),
           ]}
         />
         )}

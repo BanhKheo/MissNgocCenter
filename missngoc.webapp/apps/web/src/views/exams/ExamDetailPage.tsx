@@ -18,10 +18,10 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { App, Button, Card, Descriptions, Dropdown, Flex, Input, Select, Space, Table, Tabs, Tag } from 'antd';
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { GRADING_MODE_LABEL, PMS, RoutePaths, SUBMISSION_STATUS_LABEL, type SubmissionStatus } from '@missngoc/core';
 import { del, downloadBlob, errorMessage, get, patch, put, saveBlob } from '../../api/client';
-import { qk, useAnswerKeys, useExam, useSubmissions } from '../../api/queries';
+import { qk, useAnswerKeys, useExam, useGradebookTemplate, useSubmissions } from '../../api/queries';
 import type { AnswerKeyGrid, ExamRow, SubmissionDetail, SubmissionRow } from '../../api/types';
 import { ImportExcelButton, RowAction } from '../../components/buttons';
 import { ImportModal } from '../../components/ImportModal';
@@ -128,6 +128,8 @@ export function ExamDetailPage() {
   const canAtt = useCan(PMS.ATT_USER);
   const canReport = useCan(PMS.RPT_AD, PMS.RPT_USER);
   const exam = useExam(id);
+  const template = useGradebookTemplate();
+  const attendanceCodes = template.data?.attendanceCodes ?? [];
   const keys = useAnswerKeys(id, canExam || canGrade);
   const subs = useSubmissions(id);
   const [tab, setTab] = useState('subs');
@@ -326,6 +328,21 @@ export function ExamDetailPage() {
               </>
             ),
           },
+          // Bài gắn buổi học: điểm danh của buổi đó (có mặt / vắng)
+          ...(e.session
+            ? [
+                {
+                  title: 'Điểm danh',
+                  key: 'attendance',
+                  width: 130,
+                  render: (_: unknown, r: SubmissionRow) => {
+                    const c = attendanceCodes.find((x) => x.code === r.attendance);
+                    if (!c) return <span className="muted">Chưa điểm danh</span>;
+                    return <Tag color={c.present ? 'green' : 'red'}>{c.label}</Tag>;
+                  },
+                },
+              ]
+            : []),
           { title: 'Trạng thái', dataIndex: 'status', width: 140, render: (v: SubmissionStatus, r) => <StatusTag status={v} error={r.lastError} /> },
           {
             title: 'Điểm',
@@ -454,7 +471,22 @@ export function ExamDetailPage() {
         back={{ label: e.title, to: RoutePaths.classDetail(e.class.id) }}
         title={manual ? 'Nhập điểm' : 'Chấm bằng ảnh'}
         tags={e.status === 'ARCHIVED' && <Tag>Đã lưu trữ</Tag>}
-        subtitle={`${e.title} · Ngày kiểm tra ${formatDate(e.examDate)} · Điểm tối đa ${e.maxScore}`}
+        subtitle={
+          <>
+            {[
+              e.title,
+              `Ngày kiểm tra ${formatDate(e.examDate)}`,
+              `Điểm tối đa ${e.maxScore}`,
+              `Trọng số ${e.effectiveWeight}${e.category ? ` (${e.category.name})` : ''}`,
+            ].join(' · ')}
+            {e.session && (
+              <>
+                {' · '}
+                <Link to={RoutePaths.classSession(e.class.id, e.session.id)}>Buổi học {formatDate(e.session.date)}</Link>
+              </>
+            )}
+          </>
+        }
         actions={
           <>
             {canReport && !manual && (

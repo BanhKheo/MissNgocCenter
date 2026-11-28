@@ -10,7 +10,6 @@ export const RoutePaths = {
   exams: '/exams',
   examDetail: (id: string) => `/exams/${id}`,
   examDsl: (id: string) => `/exams/${id}/dsl`,
-  examCreateDsl: '/exams/new/dsl',
   examReview: (id: string) => `/exams/${id}/review`,
   submissionReview: (examId: string, submissionId: string) => `/exams/${examId}/review/${submissionId}`,
   examReport: (id: string) => `/exams/${id}/report`,

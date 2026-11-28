@@ -267,22 +267,44 @@ export class GradebookService {
     const sessions = await this.prisma.classSession.findMany({
       where: { classId },
       orderBy: { date: 'asc' },
-      include: { _count: { select: { attendances: true } } },
+      include: {
+        _count: { select: { attendances: true } },
+        exams: { where: { status: 'OPEN' }, select: { id: true, title: true }, orderBy: { createdAt: 'asc' } },
+      },
     });
-    return sessions.map((s, i) => ({ id: s.id, date: s.date, note: s.note, number: i + 1, attendanceCount: s._count.attendances }));
+    return sessions.map((s, i) => ({ id: s.id, date: s.date, note: s.note, number: i + 1, attendanceCount: s._count.attendances, exams: s.exams }));
   }
 
-  /** Một buổi học và điểm danh, bài tập của từng học sinh đang học trong lớp */
+  /** Một buổi học và điểm danh, bài tập của từng học sinh đang học trong lớp, kèm điểm các bài kiểm tra gắn với buổi */
   async getSession(user: AuthUser, sessionId: string) {
     const s = await this.assertSession(user, sessionId);
-    const [cls, number, total, enrollments, attendances] = await Promise.all([
+    const [cls, number, total, enrollments, attendances, exams] = await Promise.all([
       this.prisma.class.findUniqueOrThrow({ where: { id: s.classId }, select: { id: true, name: true } }),
       this.prisma.classSession.count({ where: { classId: s.classId, date: { lte: s.date } } }),
       this.prisma.classSession.count({ where: { classId: s.classId } }),
       this.prisma.enrollment.findMany({ where: { classId: s.classId, leftAt: null }, include: { student: true } }),
       this.prisma.attendance.findMany({ where: { sessionId } }),
+      this.prisma.exam.findMany({
+        where: { sessionId, status: 'OPEN' },
+        orderBy: { createdAt: 'asc' },
+        select: {
+          id: true,
+          title: true,
+          maxScore: true,
+          gradingMode: true,
+          submissions: { select: { studentId: true, status: true, result: { select: { score: true } } } },
+        },
+      }),
     ]);
     const byStudent = new Map(attendances.map((a) => [a.studentId, a]));
+    // Điểm của từng học sinh theo bài: score null khi chưa chấm; absent khi bài ghi vắng
+    const scoreOf = (studentId: string) =>
+      Object.fromEntries(
+        exams.map((e) => {
+          const sub = e.submissions.find((x) => x.studentId === studentId);
+          return [e.id, { status: (sub?.status ?? 'NO_IMAGE') as SubmissionStatus, score: sub?.result ? Number(sub.result.score) : null }];
+        }),
+      );
     const students = enrollments
       .map((e) => ({
         studentId: e.studentId,
@@ -290,9 +312,20 @@ export class GradebookService {
         fullName: e.student.fullName,
         status: byStudent.get(e.studentId)?.status ?? null,
         homework: byStudent.get(e.studentId)?.homework ?? null,
+        scores: scoreOf(e.studentId),
       }))
       .sort((a, b) => compareVietnameseNames(a.fullName, b.fullName));
-    return { id: s.id, classId: cls.id, className: cls.name, date: s.date, note: s.note, number, total, students };
+    return {
+      id: s.id,
+      classId: cls.id,
+      className: cls.name,
+      date: s.date,
+      note: s.note,
+      number,
+      total,
+      exams: exams.map((e) => ({ id: e.id, title: e.title, maxScore: Number(e.maxScore), gradingMode: e.gradingMode as GradingMode })),
+      students,
+    };
   }
 
   /**

@@ -12,6 +12,7 @@ import type { ExamCreateRequestDto, ExamFilterRequestDto, ExamUpdateRequestDto }
 const examInclude = {
   class: { select: { id: true, name: true, teacherId: true } },
   category: { select: { id: true, name: true, weight: true } },
+  session: { select: { id: true, date: true } },
   answerKeys: { include: { _count: { select: { items: true } } } },
 } satisfies Prisma.ExamInclude;
 
@@ -64,6 +65,7 @@ export class ExamsService {
     }
     const cls = await this.access.assertClass(actor, dto.classId);
     if (cls.status !== 'ACTIVE') throw new BadRequestException('Lớp đã lưu trữ');
+    if (dto.sessionId) await this.assertSessionOfClass(dto.sessionId, dto.classId);
     const exam = await this.prisma.exam.create({
       data: {
         classId: dto.classId,
@@ -72,9 +74,10 @@ export class ExamsService {
         gradingMode: manual ? 'MANUAL' : 'AI',
         categoryId: dto.categoryId ?? null,
         weight: dto.weight ?? null,
-        // Bài nhập điểm tay không có câu hỏi và đáp án
-        questionCount: manual ? 0 : dto.questionCount,
-        options: manual ? 'ABCD' : dto.options,
+        sessionId: dto.sessionId ?? null,
+        // Bài nhập điểm tay không có câu hỏi và đáp án. Bài AI: số câu thật lấy từ đáp án khi nhập (Excel, ExamDSL)
+        questionCount: manual ? 0 : (dto.questionCount ?? 40),
+        options: manual ? 'ABCD' : (dto.options ?? 'ABCD'),
         maxScore: dto.maxScore ?? 10,
         layoutHint: manual ? null : dto.layoutHint || null,
         createdById: actor.id,
@@ -96,6 +99,7 @@ export class ExamsService {
       const over = await this.prisma.result.count({ where: { submission: { examId: id }, score: { gt: dto.maxScore } } });
       if (over > 0) throw new ConflictException(`Có ${over} học sinh đã có điểm lớn hơn ${dto.maxScore}. Sửa điểm trước khi đổi thang điểm`);
     }
+    if (dto.sessionId) await this.assertSessionOfClass(dto.sessionId, before.classId);
     const changesShape =
       (dto.questionCount !== undefined && dto.questionCount !== before.questionCount) ||
       (dto.options !== undefined && dto.options !== before.options);
@@ -110,6 +114,7 @@ export class ExamsService {
         examDate: dto.examDate ? new Date(dto.examDate) : undefined,
         categoryId: dto.categoryId,
         weight: dto.weight,
+        sessionId: dto.sessionId,
         questionCount: dto.questionCount,
         options: dto.options,
         maxScore: dto.maxScore,
@@ -119,6 +124,12 @@ export class ExamsService {
     });
     await this.audit.log({ actorId: actor.id, action: 'exam.update', entity: 'exam', entityId: id, before, after: dto });
     return this.get(actor, id);
+  }
+
+  /** Buổi học phải thuộc đúng lớp của bài */
+  private async assertSessionOfClass(sessionId: string, classId: string) {
+    const s = await this.prisma.classSession.findUnique({ where: { id: sessionId }, select: { classId: true } });
+    if (!s || s.classId !== classId) throw new BadRequestException('Buổi học không thuộc lớp của bài kiểm tra');
   }
 
   /** Mã nguồn ExamDSL đã lưu; null nếu bài chưa soạn bằng ExamDSL */
@@ -171,6 +182,8 @@ export class ExamsService {
       weight: e.weight === null ? null : Number(e.weight),
       // Hệ số dùng khi tính điểm trung bình: riêng của bài, không có thì theo loại bài, không có loại thì 1
       effectiveWeight: Number(e.weight ?? e.category?.weight ?? 1),
+      /** Buổi học gắn với bài; null nếu không gắn */
+      session: e.session ? { id: e.session.id, date: e.session.date } : null,
       questionCount: e.questionCount,
       options: e.options,
       maxScore: Number(e.maxScore),

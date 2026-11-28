@@ -23,7 +23,7 @@ review {
 
 ## Dùng trong app
 
-`npm run dev` ở thư mục gốc chạy luôn service này (cổng 8010). Trong app: trang bài kiểm tra → **Soạn bằng ExamDSL**, hoặc Tạo bài kiểm tra → **Soạn bằng ExamDSL**. Máy trung tâm chạy service này bằng container `dsl` trong `deploy/docker-compose.yml`; Nginx chuyển `/dsl/` sang đây.
+`npm run dev` ở thư mục gốc chạy luôn service này (cổng 8010). Trong app: tạo bài ở Quản lý lớp học → tab Kiểm tra, rồi ở trang bài kiểm tra chọn **Soạn bằng ExamDSL**. Trang soạn có nút **Sao chép prompt**: gửi prompt kèm file Word đề cho Gemini / ChatGPT, dán mã AI trả về vào ô Mã nguồn. Máy trung tâm chạy service này bằng container `dsl` trong `deploy/docker-compose.yml`; Nginx chuyển `/dsl/` sang đây.
 
 Phần dưới là cách dùng riêng, không cần app: dòng lệnh và trang soạn đề độc lập.
 

@@ -38,28 +38,66 @@ function keyLines(items: AnswerKeyGrid['items']): string[] {
   return lines;
 }
 
-/** File mẫu cho bài mới: chưa có đáp án, nên trình biên dịch báo ngay câu nào còn thiếu */
-export function newExamSource(title: string): string {
+/**
+ * Prompt mẫu gửi Gemini / ChatGPT kèm file Word đề (có phần ĐÁP ÁN), để AI viết sẵn file .exam.
+ * Cùng cách làm với "Soạn đáp án bằng AI" qua Excel: dán kết quả AI trả về vào ô mã nguồn, trình biên dịch dò lỗi ngay.
+ */
+export function buildDslPrompt(title: string, maxScore: number): string {
+  return `Bạn là trợ lý soạn đáp án cho phần mềm chấm bài kiểm tra bằng ảnh của trung tâm tiếng Anh.
+Tôi gửi kèm đề kiểm tra "${title}" (file Word, phần ĐÁP ÁN ở cuối đề).
+
+Hãy viết MỘT file ExamDSL (.exam) mô tả đề này. Chỉ trả về mã nguồn trong một khối \`\`\`, không giải thích.
+
+CÚ PHÁP (đúng thứ tự, đúng từ khoá, chữ thường):
+exam "${title}" {
+  questions <tổng số câu, đánh số liền 1..N>
+  options   A B C D              // chữ cái của câu trắc nghiệm (A B C D hoặc A B C D E)
+  max       ${maxScore}
+  layout    "<mô tả ngắn bằng tiếng Anh: số trang ảnh, phần nào ứng với câu nào, chỗ học sinh ghi đáp án>"
+  section "<tên phần>" <câu từ>-<câu đến> <choice|text> score <điểm phần>
+  ...
+  key {
+    <câu từ>-<câu đến>  <đáp án trắc nghiệm cách nhau bằng dấu cách>     // VD 1-8  B A C D A B D C
+    <câu>  "<đáp án>" / "<cách viết đúng khác>" / ...                    // câu viết, mỗi câu một dòng
+  }
+}
+review {
+  flag "AI không chắc"  when answer.status in [unclear, multiple]
+  flag "Tên không khớp" when submission.nameMismatch
+  flag "Không rõ mã đề" when not submission.versionKnown
+}
+
+QUY TẮC:
+- Đánh số câu LIỀN từ 1 đến N cho cả đề, kể cả khi trên giấy mỗi phần đánh lại từ 1. Ghi chú thích // ở đầu file:
+  "Part 2 câu 1-10 trên giấy = câu 21-30 trong app".
+- section: "choice" là trắc nghiệm chọn A/B/C/D; "text" là câu viết (điền từ, chính tả, dịch, chia dạng từ...).
+  Một phần trên đề có cả câu trắc nghiệm và câu viết thì tách 2 section. Tên phần luôn đặt trong dấu ngoặc kép.
+- score: điểm của cả phần theo đề. Phần bị tách thì chia điểm theo số câu. Tổng score các section phải bằng ${maxScore}.
+  Đề không ghi điểm từng phần thì bỏ "score", máy chia đều.
+- key trắc nghiệm: mỗi câu MỘT chữ cái; câu có nhiều đáp án đúng ghi B/D. Mỗi dòng tối đa 10 câu.
+- key câu viết: mỗi câu một dòng, mọi cách viết đúng đặt trong "..." và ngăn cách bằng " / ". Hãy TỰ TẠO đủ cách viết đúng:
+  + hoa / thường, gạch nối, khoảng trắng (VD "T-shirt" / "t-shirt" / "tshirt" / "T shirt");
+  + viết tắt và viết đầy đủ (VD "mustn't litter" / "must not litter");
+  + tiếng Việt có dấu và không dấu, cách nói tương đương (VD "phong cảnh" / "cảnh quan" / "phong canh");
+  + từ đồng nghĩa đúng nghĩa trong ngữ cảnh (VD "fridge" / "refrigerator"). Không thêm từ khác nghĩa hay sai từ loại.
+- Phần nghe / chính tả: đáp án theo đúng thứ tự danh sách đọc cho học sinh nghe. Phần dịch: đáp án theo chiều đề yêu cầu.
+- Đề có nhiều mã đề: thêm dòng "versions 101 102" sau options và viết mỗi mã một khối "key 101 { ... }".
+- Trong chuỗi không dùng dấu " (thay bằng ') và không xuống dòng.
+Kiểm tra lại trước khi trả: số câu trong key = questions; không câu nào thiếu hoặc lặp; tổng score = ${maxScore}.`;
+}
+
+/** File khởi đầu cho bài chưa có đáp án: AI viết sẵn theo prompt, hoặc tự gõ */
+export function emptyExamSource(title: string, maxScore: number): string {
   return [
-    '// Bài mới. Sửa số câu, các phần rồi ghi đáp án; lỗi hiện ngay bên dưới.',
-    `exam ${quote(title || 'Bài kiểm tra mới')} {`,
+    '// Chưa có đáp án. Bấm "Sao chép prompt" gửi AI kèm file Word đề, rồi dán mã AI trả về vào đây; hoặc tự gõ.',
+    `exam ${quote(title || 'Bài kiểm tra')} {`,
     '  questions 20',
     '  options   A B C D',
-    '  max       10',
-    '',
-    '  section Grammar   1-10   choice',
-    '  section Reading   11-20  choice  weight 2',
+    `  max       ${maxScore}`,
     '',
     '  key {',
-    '    // Ghi đáp án, ví dụ:  1-10  B A C D A B D C A B',
-    '    // Câu điền từ: khai báo phần text, rồi ghi  12  "eight hours" / "8 hours"',
+    '    // Ví dụ:  1-10  B A C D A B D C A B',
     '  }',
-    '}',
-    '',
-    'review {',
-    '  flag "AI không chắc"  when answer.status in [unclear, multiple]',
-    '  flag "Tên không khớp" when submission.nameMismatch',
-    '  flag "Không rõ mã đề" when not submission.versionKnown',
     '}',
     '',
   ].join('\n');

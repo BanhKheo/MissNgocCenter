@@ -29,6 +29,8 @@ export interface SubmissionRow {
   lastError: string | null;
   /** Tên đăng nhập người đã duyệt lại câu của bài này (người duyệt gần nhất) */
   reviewedBy: string | null;
+  /** Mã điểm danh của học sinh ở buổi học gắn với bài (O, P, K…); null nếu chưa điểm danh hoặc bài không gắn buổi */
+  attendance: string | null;
 }
 
 @Injectable()
@@ -46,9 +48,9 @@ export class SubmissionsService {
     return this.rows(exam);
   }
 
-  private async rows(exam: { id: string; classId: string }): Promise<SubmissionRow[]> {
+  private async rows(exam: { id: string; classId: string; sessionId: string | null }): Promise<SubmissionRow[]> {
     const examId = exam.id;
-    const [enrollments, subs, reviews] = await Promise.all([
+    const [enrollments, subs, reviews, attendances] = await Promise.all([
       this.prisma.enrollment.findMany({ where: { classId: exam.classId, leftAt: null }, include: { student: true } }),
       this.prisma.submission.findMany({
         where: { examId },
@@ -64,7 +66,9 @@ export class SubmissionsService {
         select: { submissionId: true, reviewedById: true },
         orderBy: { reviewedAt: 'desc' },
       }),
+      exam.sessionId ? this.prisma.attendance.findMany({ where: { sessionId: exam.sessionId }, select: { studentId: true, status: true } }) : [],
     ]);
+    const attendanceOf = new Map(attendances.map((a) => [a.studentId, a.status]));
     // Người duyệt gần nhất của từng bài (đã sắp mới nhất trước nên lấy lần gặp đầu tiên)
     const reviewers = await this.prisma.user.findMany({
       where: { id: { in: [...new Set(reviews.map((r) => r.reviewedById!))] } },
@@ -100,6 +104,7 @@ export class SubmissionsService {
           nameMismatch: s?.nameMismatch ?? false,
           lastError: s?.lastError ?? null,
           reviewedBy: s ? (reviewerOf.get(s.id) ?? null) : null,
+          attendance: attendanceOf.get(st.id) ?? null,
         };
       })
       .sort((a, b) => compareVietnameseNames(a.fullName, b.fullName));
@@ -295,7 +300,7 @@ export class SubmissionsService {
   }
 
   private async row(examId: string, studentId: string) {
-    const exam = await this.prisma.exam.findUniqueOrThrow({ where: { id: examId }, select: { id: true, classId: true } });
+    const exam = await this.prisma.exam.findUniqueOrThrow({ where: { id: examId }, select: { id: true, classId: true, sessionId: true } });
     const rows = await this.rows(exam);
     return rows.find((r) => r.studentId === studentId)!;
   }

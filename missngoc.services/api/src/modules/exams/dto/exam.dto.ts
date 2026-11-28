@@ -59,18 +59,24 @@ export class ExamCreateRequestDto {
   @Max(100)
   weight?: number | null;
 
-  @ApiPropertyOptional({ example: 40, description: 'Bắt buộc khi chấm bằng AI' })
-  @ValidateIf((o: ExamCreateRequestDto) => o.gradingMode !== 'MANUAL')
+  @ApiPropertyOptional({ nullable: true, description: 'Buổi học gắn với bài (cùng lớp); null là bỏ gắn' })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsUUID()
+  sessionId?: string | null;
+
+  @ApiPropertyOptional({ example: 40, description: 'Bài chấm AI: không gửi thì 40; nhập đáp án (Excel, ExamDSL) sẽ cập nhật lại' })
+  @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(200)
-  questionCount: number;
+  questionCount?: number;
 
-  @ApiPropertyOptional({ enum: OPTION_SETS, example: 'ABCD', description: 'Bắt buộc khi chấm bằng AI' })
-  @ValidateIf((o: ExamCreateRequestDto) => o.gradingMode !== 'MANUAL')
+  @ApiPropertyOptional({ enum: OPTION_SETS, example: 'ABCD', description: 'Bài chấm AI: không gửi thì ABCD' })
+  @IsOptional()
   @IsIn(OPTION_SETS)
-  options: string;
+  options?: string;
 
   @ApiPropertyOptional({ example: 10 })
   @IsOptional()
@@ -107,6 +113,12 @@ export class ExamUpdateRequestDto {
   @ValidateIf((_, v) => v !== null)
   @IsUUID()
   categoryId?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, description: 'Buổi học gắn với bài (cùng lớp); null là bỏ gắn' })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsUUID()
+  sessionId?: string | null;
 
   @ApiPropertyOptional({ nullable: true, description: 'null: dùng hệ số của loại bài' })
   @IsOptional()

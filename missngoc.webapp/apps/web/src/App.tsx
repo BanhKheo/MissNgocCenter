@@ -3,7 +3,6 @@ import { PMS, RoutePaths } from '@missngoc/core';
 import { AuthRehydrator } from './auth/AuthRehydrator';
 import { RequireAuth, RequirePermission } from './auth/guards';
 import { PhoneQr } from './components/PhoneQr';
-import { useIsMobile } from './hooks/useIsMobile';
 import { AppLayout } from './layouts/AppLayout';
 import { useCan } from './store';
 import { AuditLogsPage } from './views/admin/AuditLogsPage';
@@ -31,13 +30,10 @@ import { FeedbackPage } from './views/support/FeedbackPage';
 const VIEW_EXAMS = [PMS.EXAM_AD, PMS.GRD_USER, PMS.RPT_AD, PMS.RPT_USER, PMS.CLS_AD, PMS.ATT_USER];
 const VIEW_CLASSES = [PMS.CLS_AD, PMS.ATT_USER, PMS.EXAM_AD, PMS.GRD_USER, PMS.RPT_AD, PMS.RPT_USER];
 
-/** Màn hình đầu: giáo vụ trên điện thoại vào thẳng Chụp bài (FR-CAP-01) */
+/** Màn hình đầu: Dashboard. Chụp bài mở từ trang bài kiểm tra trong Quản lý lớp học */
 function Home() {
-  const isMobile = useIsMobile();
-  const canCapture = useCan(PMS.GRD_USER);
   const canView = useCan(...VIEW_EXAMS, ...VIEW_CLASSES);
   const canUsers = useCan(PMS.USER_AD);
-  if (canCapture && isMobile) return <Navigate to={RoutePaths.capture} replace />;
   if (canView) return <DashboardPage />;
   if (canUsers) return <Navigate to={RoutePaths.users} replace />;
   return <Navigate to={RoutePaths.exams} replace />;
@@ -63,7 +59,6 @@ export function App() {
           <Route path="classes/:id/gradebook" element={<RequirePermission any={VIEW_CLASSES}><GradebookPage /></RequirePermission>} />
           <Route path="classes/:id/sessions/:sessionId" element={<RequirePermission any={VIEW_CLASSES}><SessionPage /></RequirePermission>} />
           <Route path="exams" element={<RequirePermission any={VIEW_EXAMS}><ExamListPage /></RequirePermission>} />
-          <Route path="exams/new/dsl" element={<RequirePermission any={[PMS.EXAM_AD]}><ExamDslPage /></RequirePermission>} />
           <Route path="exams/:id" element={<RequirePermission any={VIEW_EXAMS}><ExamDetailPage /></RequirePermission>} />
           <Route path="exams/:id/dsl" element={<RequirePermission any={[PMS.EXAM_AD]}><ExamDslPage /></RequirePermission>} />
           <Route path="exams/:id/review" element={<RequirePermission any={[PMS.GRD_USER]}><ReviewQueuePage /></RequirePermission>} />

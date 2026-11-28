@@ -171,6 +171,8 @@ model Exam {
   categoryId    String?             @map("category_id") @db.Uuid
   category      AssessmentCategory? @relation(fields: [categoryId], references: [id])
   weight        Decimal?            @db.Decimal(5, 2) // hệ số riêng; null thì lấy hệ số của loại bài
+  sessionId     String?             @map("session_id") @db.Uuid // buổi học gắn với bài: điểm hiện ở buổi học, điểm danh hiện ở bài
+  session       ClassSession?       @relation(fields: [sessionId], references: [id], onDelete: SetNull)
   questionCount Int                 @map("question_count") // bài nhập điểm tay: 0
   options       String              @default("ABCD") // ABCD hoặc ABCDE
   maxScore      Decimal             @default(10) @map("max_score") @db.Decimal(5, 2)
@@ -186,6 +188,7 @@ model Exam {
   updatedAt     DateTime            @updatedAt @map("updated_at")
 
   @@index([classId])
+  @@index([sessionId])
   @@map("exams")
 }
 
@@ -347,6 +350,7 @@ model ClassSession {
   date        DateTime     @db.Date
   note        String?
   attendances Attendance[]
+  exams       Exam[]
   createdAt   DateTime     @default(now()) @map("created_at")
 
   @@unique([classId, date])
