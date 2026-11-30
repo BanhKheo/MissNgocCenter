@@ -82,7 +82,6 @@ export function UsersPage() {
       message.error(errorMessage(err));
     }
   };
-
   const resetPassword = async () => {
     if (!resetFor) return;
     const v = await resetForm.validateFields();
@@ -134,7 +133,7 @@ export function UsersPage() {
           pagination={{ current: page, pageSize: 20, total: users.data?.total, onChange: setPage, hideOnSinglePage: true }}
           scroll={{ x: true }}
           columns={[
-            { title: 'Họ tên', dataIndex: 'fullName', render: (v: string, u) => (<><b>{v}</b>{u.id === me?.id && <Tag style={{ marginLeft: 8 }}>Bạn</Tag>}</>) },
+            { title: 'Họ tên', dataIndex: 'fullName', render: (v: string, u) => (<><b>{v}</b>{u.id === me?.id && <Tag className="ml-8">Bạn</Tag>}</>) },
             { title: 'Tên đăng nhập', dataIndex: 'username', render: (v: string) => <span className="cell-link">{v}</span> },
             { title: 'Vai trò', key: 'role', render: (_, u) => <Tag color={u.role.name === 'ADMIN' ? 'blue' : undefined}>{u.role.name}</Tag> },
             {

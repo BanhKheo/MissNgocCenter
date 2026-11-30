@@ -121,7 +121,7 @@ function CategoriesCard() {
             <Input maxLength={60} placeholder="Ví dụ: Kiểm tra nói" />
           </Form.Item>
           <Form.Item name="weight" label="Hệ số" rules={[{ required: true }]}>
-            <InputNumber min={0} max={100} step={0.5} prefix="x" style={{ width: '100%' }} />
+            <InputNumber min={0} max={100} step={0.5} prefix="x" className="w-full" />
           </Form.Item>
         </Form>
       </Modal>
@@ -176,7 +176,7 @@ function CodesTable<T extends AttendanceCode | HomeworkCode>({
           },
         ]}
       />
-      <Button size="small" icon={<PlusOutlined />} style={{ marginTop: 8 }} onClick={() => onChange([...value, makeNew()])}>
+      <Button size="small" icon={<PlusOutlined />} className="mt-8" onClick={() => onChange([...value, makeNew()])}>
         Thêm mã
       </Button>
     </>
@@ -233,7 +233,7 @@ export function GradebookSettingsPage() {
         subtitle="Cấu hình chung cho sổ điểm mọi lớp: loại bài, hệ số, màu sắc, mã điểm danh và bài tập."
         actions={<SaveButton text="Lưu mẫu sổ điểm" loading={saving} disabled={!config} onClick={save} />}
       />
-      <Space orientation="vertical" style={{ width: '100%' }} size={12}>
+      <Space orientation="vertical" className="w-full" size={12}>
         <CategoriesCard />
 
         {!config ? (

@@ -68,7 +68,7 @@ export function StudentFormModal({
           <Input maxLength={30} placeholder="HS00001" />
         </Form.Item>
         <Form.Item name="dob" label="Ngày sinh">
-          <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} />
+          <DatePicker format="DD/MM/YYYY" className="w-full" />
         </Form.Item>
         <Form.Item name="parentPhone" label="SĐT phụ huynh" rules={[{ pattern: /^0\d{9}$/, message: '10 chữ số, bắt đầu bằng 0' }]}>
           <Input inputMode="tel" maxLength={10} placeholder="0912345678" />

@@ -12,6 +12,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { useCan } from '../../store';
 import { buildDslPrompt, emptyExamSource, sourceFromApp } from './dslSource';
 import { copyText } from '../../utils/clipboard';
+import { pressable } from '../../utils/rowProps';
 
 const PHASE: Record<string, string> = { lexical: 'từ vựng', syntax: 'cú pháp', semantic: 'ngữ nghĩa', optimize: 'tối ưu' };
 const fmt = (x: number) => (Number.isInteger(x) ? String(x) : String(+x.toFixed(3)).replace('.', ','));
@@ -192,14 +193,14 @@ export function ExamDslPage() {
         <Alert
           type="warning"
           showIcon
-          style={{ marginBottom: 12 }}
+          className="mb-12"
           title="Chưa gọi được trình biên dịch ExamDSL"
           description="Máy dev: chạy npm run dev (hoặc npm run dsl:dev). Máy trung tâm: kiểm tra container dsl trong Docker Compose."
         />
       )}
       <Collapse
         size="small"
-        style={{ marginBottom: 12 }}
+        className="mb-12"
         defaultActiveKey={keys.data && keys.data.length === 0 ? ['ai'] : []}
         items={[
           {
@@ -207,7 +208,7 @@ export function ExamDslPage() {
             label: 'Soạn bằng AI (Gemini, ChatGPT): sao chép prompt, gửi kèm file Word đề, dán mã AI trả về vào ô Mã nguồn',
             children: (
               <>
-                <Flex gap={8} wrap align="center" style={{ marginBottom: 8 }}>
+                <Flex gap={8} wrap align="center" className="mb-8">
                   <Button icon={<CopyOutlined />} disabled={!prompt} onClick={() => void copyPrompt()}>
                     Sao chép prompt
                   </Button>
@@ -252,11 +253,11 @@ export function ExamDslPage() {
 }
 
 function Problems({ diagnostics, onPick }: { diagnostics: DslDiagnostic[]; onPick: (d: DslDiagnostic) => void }) {
-  if (diagnostics.length === 0) return <div className="text-success" style={{ marginTop: 8 }}>Không có lỗi</div>;
+  if (diagnostics.length === 0) return <div className="text-success mt-8">Không có lỗi</div>;
   return (
     <div style={{ marginTop: 8, maxHeight: 180, overflow: 'auto' }}>
       {diagnostics.map((d, i) => (
-        <div key={i} className="dsl-problem" onClick={() => onPick(d)}>
+        <div key={i} className="dsl-problem" {...pressable(() => onPick(d))}>
           <Tag color={d.severity === 'error' ? 'error' : 'warning'}>{d.code}</Tag>
           <span className="pos">
             {d.line}:{d.column}
@@ -349,7 +350,7 @@ function KeyGrid({ result }: { result: DslCompileResult | null }) {
     <div>
       {codes.length > 1 && (
         <Segmented
-          style={{ marginBottom: 12 }}
+          className="mb-12"
           value={current}
           onChange={(v) => setCode(String(v))}
           options={codes.map((c) => ({ value: c, label: `Mã đề ${c}` }))}
@@ -368,7 +369,7 @@ function KeyGrid({ result }: { result: DslCompileResult | null }) {
           </div>
         ))}
       </div>
-      <div className="muted" style={{ marginTop: 8 }}>
+      <div className="muted mt-8">
         Ô vàng là câu điền từ. Điểm từng câu do trình biên dịch tính từ các phần.
       </div>
     </div>
@@ -405,7 +406,7 @@ function Simulate({ examId, source, ok }: { examId: string; source: string | nul
   const s = res?.summary;
   return (
     <div>
-      <Flex gap={12} align="center" wrap style={{ marginBottom: 12 }}>
+      <Flex gap={12} align="center" wrap className="mb-12">
         <Button type="primary" icon={<PlayCircleOutlined />} loading={busy} onClick={() => void run()}>
           Chạy trên {count} bài đã chấm
         </Button>
@@ -414,7 +415,7 @@ function Simulate({ examId, source, ok }: { examId: string; source: string | nul
       {err && <Alert type="error" showIcon title={err} />}
       {s && res && (
         <>
-          <Flex gap={24} wrap style={{ marginBottom: 12 }}>
+          <Flex gap={24} wrap className="mb-12">
             <Statistic title="Bài cần duyệt" value={`${s.needsReview}/${s.submissions}`} />
             <Statistic title="Tỉ lệ phải duyệt" value={s.needsReviewPercent} suffix="%" />
             <Statistic title="Điểm trung bình" value={s.averageScore ?? '—'} />

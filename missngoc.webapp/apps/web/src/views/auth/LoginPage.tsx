@@ -34,7 +34,7 @@ export function LoginPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 16 }}>
+    <div className="center-screen">
       <Card style={{ width: '100%', maxWidth: 380 }}>
         <img src="/logo.webp" alt="" className="brand-logo" style={{ display: 'block', margin: '0 auto 8px', width: 64, height: 64 }} />
         <Typography.Title level={3} className="brand brand-login">
@@ -43,7 +43,7 @@ export function LoginPage() {
         <p className="muted" style={{ textAlign: 'center', marginTop: 4 }}>
           Chấm bài trắc nghiệm
         </p>
-        {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
+        {error && <Alert type="error" showIcon title={error} className="mb-16" />}
         <Form layout="vertical" onFinish={onFinish} requiredMark={false} size="large">
           <Form.Item name="username" label="Tên đăng nhập" rules={[{ required: true, message: 'Nhập tên đăng nhập' }]}>
             <Input prefix={<UserOutlined />} autoCapitalize="none" autoCorrect="off" autoComplete="username" />

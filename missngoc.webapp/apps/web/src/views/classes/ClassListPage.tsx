@@ -136,7 +136,7 @@ export function ClassListPage() {
               </>
             ),
           })}
-          footer={<Pagination simple align="center" style={{ marginTop: 12 }} current={page} pageSize={20} total={classes.data?.total ?? 0} onChange={setPage} hideOnSinglePage />}
+          footer={<Pagination simple align="center" className="mt-12" current={page} pageSize={20} total={classes.data?.total ?? 0} onChange={setPage} hideOnSinglePage />}
         />
       ) : (
       <Card styles={{ body: { padding: 8 } }}>

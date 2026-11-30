@@ -6,6 +6,7 @@ import { qk, useApiMutation, useReportTemplate } from '../../api/queries';
 import type { ReportTemplateConfig } from '../../api/types';
 import { RowAction, SaveButton } from '../../components/buttons';
 import { ColorSwatch } from '../../components/ColorSwatch';
+import { LoadError } from '../../components/LoadError';
 import { PageHeader } from '../../components/PageHeader';
 
 const COLUMN_OPTIONS = [
@@ -35,6 +36,7 @@ export function ReportTemplatePage() {
     if (tpl.data) setConfig(structuredClone(tpl.data));
   }, [tpl.data]);
 
+  if (tpl.isError) return <LoadError error={tpl.error} what="mẫu bảng điểm" onRetry={() => void tpl.refetch()} />;
   if (!config) return <Card loading />;
 
   const set = (patch: Partial<ReportTemplateConfig>) => setConfig((c) => (c ? { ...c, ...patch } : c));
@@ -57,7 +59,7 @@ export function ReportTemplatePage() {
   return (
     <div style={{ maxWidth: 820 }}>
       <PageHeader title="Mẫu bảng điểm" actions={<SaveButton loading={saving} onClick={save} />} />
-      <Space orientation="vertical" style={{ width: '100%' }} size={12}>
+      <Space orientation="vertical" className="w-full" size={12}>
         <Card size="small" title="Tiêu đề và cột">
           <Form layout="vertical">
             <Form.Item label="Tiêu đề" extra="{className} là tên lớp, {examTitle} là tên bài kiểm tra">

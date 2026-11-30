@@ -62,7 +62,7 @@ export function FeedbackDrawer({ id, onClose }: { id: string | null; onClose: ()
         <Skeleton active />
       ) : (
         <div>
-          <Flex gap={8} wrap align="center" style={{ marginBottom: 12 }}>
+          <Flex gap={8} wrap align="center" className="mb-12">
             <Tag>{FEEDBACK_TYPE_LABEL[f.type]}</Tag>
             <Tag color={STATUS_COLOR[f.status]}>{FEEDBACK_STATUS_LABEL[f.status]}</Tag>
             <span className="muted">
@@ -70,7 +70,7 @@ export function FeedbackDrawer({ id, onClose }: { id: string | null; onClose: ()
             </span>
           </Flex>
           {canAdmin && (
-            <Flex gap={8} align="center" style={{ marginBottom: 12 }}>
+            <Flex gap={8} align="center" className="mb-12">
               <span>Trạng thái:</span>
               <Select<FeedbackStatus>
                 value={f.status}
@@ -105,7 +105,7 @@ export function FeedbackDrawer({ id, onClose }: { id: string | null; onClose: ()
           </div>
 
           {f.canReply && (
-            <Flex gap={8} align="flex-end" style={{ marginTop: 12 }}>
+            <Flex gap={8} align="flex-end" className="mt-12">
               <Input.TextArea
                 autoSize={{ minRows: 2, maxRows: 6 }}
                 maxLength={5000}

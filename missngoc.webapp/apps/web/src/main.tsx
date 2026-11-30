@@ -12,6 +12,7 @@ import { store } from './store';
 import './styles.css';
 import { applyCssVars, buildAntdTheme } from './theme';
 import { getThemeMode, useThemeMode } from './themeMode';
+import { useReducedMotion } from './hooks/useReducedMotion';
 
 dayjs.locale('vi');
 applyCssVars(getThemeMode()); // đặt màu trước khi vẽ, tránh nháy giao diện sáng
@@ -24,14 +25,15 @@ const queryClient = new QueryClient({
 
 function Root() {
   const mode = useThemeMode();
+  const reducedMotion = useReducedMotion();
   useEffect(() => applyCssVars(mode), [mode]);
-  const antdTheme = useMemo(() => buildAntdTheme(mode), [mode]);
+  const antdTheme = useMemo(() => buildAntdTheme(mode, reducedMotion), [mode, reducedMotion]);
   return (
     <Provider store={store}>
       <QueryClientProvider client={queryClient}>
         <ConfigProvider locale={viVN} theme={antdTheme}>
           <AntApp>
-            <BrowserRouter>
+            <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
               <App />
             </BrowserRouter>
           </AntApp>

@@ -249,7 +249,7 @@ export function ClassDetailPage() {
               label: 'Theo dõi',
               children: (
                 <div>
-                  <Flex gap={12} wrap style={{ marginBottom: 16 }}>
+                  <Flex gap={12} wrap className="mb-16">
                     <div className="stat-tile">
                       <div className="label">Sĩ số</div>
                       <div className="value">{activeStudents.length}</div>
@@ -277,7 +277,7 @@ export function ClassDetailPage() {
               label: isMobile ? 'Kiểm tra' : `Kiểm tra (${exams.data?.total ?? 0})`,
               children: (
                 <>
-                  <AddButton isRender={canExam} text="Tạo bài kiểm tra" style={{ marginBottom: 16 }} onClick={() => setExamForm(true)} />
+                  <AddButton isRender={canExam} text="Tạo bài kiểm tra" className="mb-16" onClick={() => setExamForm(true)} />
                   {isMobile ? (
                     <MobileCards<ExamRow>
                       label="Danh sách bài kiểm tra của lớp"
@@ -315,7 +315,7 @@ export function ClassDetailPage() {
                         render: (v: string, e) => (
                           <>
                             <b>{v}</b>
-                            {e.gradingMode === 'MANUAL' && <Tag color="purple" style={{ marginLeft: 8 }}>Nhập điểm tay</Tag>}
+                            {e.gradingMode === 'MANUAL' && <Tag color="purple" className="ml-8">Nhập điểm tay</Tag>}
                           </>
                         ),
                       },
@@ -379,7 +379,7 @@ export function ClassDetailPage() {
       >
         <p className="muted">Điểm ở lớp cũ vẫn được giữ.</p>
         <Select
-          style={{ width: '100%' }}
+          className="w-full"
           placeholder="Chọn lớp mới"
           value={transfer?.to}
           onChange={(v) => setTransfer((t) => (t ? { ...t, to: v } : t))}

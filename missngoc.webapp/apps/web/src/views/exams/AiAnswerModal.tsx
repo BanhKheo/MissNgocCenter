@@ -19,7 +19,7 @@ function Preview({ exam, preview }: { exam: ExamRow; preview: AiAnswerPreview })
         <Alert
           type="error"
           showIcon
-          style={{ marginBottom: 12 }}
+          className="mb-12"
           title="Chưa lưu được, cần sửa trong file / bảng rồi đọc lại"
           description={
             <ul style={{ margin: 0, paddingLeft: 18 }}>
@@ -34,7 +34,7 @@ function Preview({ exam, preview }: { exam: ExamRow; preview: AiAnswerPreview })
         <Alert
           type="warning"
           showIcon
-          style={{ marginBottom: 12 }}
+          className="mb-12"
           title="Lưu ý"
           description={
             <ul style={{ margin: 0, paddingLeft: 18 }}>
@@ -47,7 +47,7 @@ function Preview({ exam, preview }: { exam: ExamRow; preview: AiAnswerPreview })
       )}
       {r.parts.length > 0 && (
         <>
-          <Space wrap size={[8, 8]} style={{ marginBottom: 12 }}>
+          <Space wrap size={[8, 8]} className="mb-12">
             <Tag>Điểm tối đa {r.info.maxScore}</Tag>
             <Tag>{r.info.pages} trang ảnh / học sinh</Tag>
             <Tag>{r.info.sheetType}</Tag>
@@ -75,12 +75,12 @@ function Preview({ exam, preview }: { exam: ExamRow; preview: AiAnswerPreview })
       )}
       {first && (
         <Collapse
-          style={{ marginTop: 12 }}
+         
           items={r.keys.map((k) => ({
             key: k.versionCode || '_',
             label: `Đáp án ${k.versionCode ? `mã đề ${k.versionCode}` : 'mã đề chung'} (${k.items.length} câu) — dò lại với đáp án giấy`,
             children: (
-              <div className="key-preview">
+              <div className="key-preview mt-12">
                 {k.items.map((it) => (
                   <span key={it.q}>
                     {it.q}-{it.kind === 'text' ? `[${it.correct.slice(0, 3).join('/')}${it.correct.length > 3 ? '…' : ''}]` : it.correct.join('/')}
@@ -219,7 +219,7 @@ export function AiAnswerModal({ open, exam, onClose, onSaved }: { open: boolean;
               Sao chép prompt
             </Button>
           </Flex>
-          <Input.TextArea ref={promptRef as never} className="ai-prompt" readOnly rows={6} value={prompt} aria-label="Prompt mẫu" style={{ marginTop: 10 }} />
+          <Input.TextArea ref={promptRef as never} className="ai-prompt mt-10" readOnly rows={6} value={prompt} aria-label="Prompt mẫu" />
         </li>
         <li>
           <span>
@@ -248,7 +248,7 @@ export function AiAnswerModal({ open, exam, onClose, onSaved }: { open: boolean;
             aria-label="Dán các bảng AI trả về"
             placeholder="Dán bảng Cấu trúc và bảng Đáp án vào đây (dạng | Phần | Loại | … | hoặc copy từ Excel)"
           />
-          <Button style={{ marginTop: 10 }} icon={<CheckOutlined />} disabled={!text.trim()} loading={busy === 'parse'} onClick={readText}>
+          <Button className="mt-10" icon={<CheckOutlined />} disabled={!text.trim()} loading={busy === 'parse'} onClick={readText}>
             Đọc bảng đã dán
           </Button>
         </li>
@@ -258,7 +258,7 @@ export function AiAnswerModal({ open, exam, onClose, onSaved }: { open: boolean;
         <div className="ai-result">
           <h4 style={{ margin: '4px 0 12px' }}>Kết quả đọc được</h4>
           <Preview exam={exam} preview={preview} />
-          <Flex gap={8} justify="flex-end" wrap style={{ marginTop: 16 }}>
+          <Flex gap={8} justify="flex-end" wrap className="mt-16">
             <Button onClick={() => setPreview(null)}>Bỏ kết quả này</Button>
             <Popconfirm
               disabled={!canApply || graded === 0}

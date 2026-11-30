@@ -13,7 +13,7 @@ const PERM_LABEL = Object.fromEntries(APP_PERMISSIONS.map((p) => [p.code, p.disp
 /** Ma trận quyền: nhóm → quyền, tick để gán cho vai trò */
 function PermissionMatrix({ groups, value, onChange, disabled }: { groups: PermissionGroup[]; value: string[]; onChange: (v: string[]) => void; disabled?: boolean }) {
   return (
-    <Space orientation="vertical" style={{ width: '100%' }}>
+    <Space orientation="vertical" className="w-full">
       {groups.map((g) => (
         <Card key={g.id} size="small" title={g.name}>
           {g.permissions.map((p) => (
@@ -148,7 +148,7 @@ export function RolesPage() {
       >
         {role.data && (
           <>
-            <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Mô tả" disabled={!role.data.editable} style={{ marginBottom: 12 }} />
+            <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Mô tả" disabled={!role.data.editable} className="mb-12" />
             <PermissionMatrix groups={role.data.groups} value={selected} onChange={setSelected} disabled={!role.data.editable} />
           </>
         )}

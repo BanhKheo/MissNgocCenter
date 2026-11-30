@@ -21,6 +21,14 @@ export default defineConfig({
     },
   },
   build: {
-    chunkSizeWarningLimit: 2000,
+    chunkSizeWarningLimit: 1000,
+    rollupOptions: {
+      output: {
+        // Thư viện ít đổi tách thành tệp riêng: mỗi lần triển khai bản mới, trình duyệt giữ lại bộ nhớ đệm của chúng
+        manualChunks: {
+          react: ['react', 'react-dom', 'react-router-dom', 'react-redux', '@reduxjs/toolkit', '@tanstack/react-query'],
+        },
+      },
+    },
   },
 });

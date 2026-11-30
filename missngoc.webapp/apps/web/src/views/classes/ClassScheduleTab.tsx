@@ -120,12 +120,12 @@ export function ClassScheduleTab({ cls, canEditSchedule, canManageSessions }: { 
 
   return (
     <div>
-      <Card styles={{ body: { padding: 20 } }} style={{ marginBottom: 16 }}>
-        <Flex gap={8} wrap align="baseline" style={{ marginBottom: 12 }}>
+      <Card styles={{ body: { padding: 20 } }} className="mb-16">
+        <Flex gap={8} wrap align="baseline" className="mb-12">
           <b>Lịch cố định trong tuần</b>
           <span className="muted">{saved ? `Hiện tại: ${saved}` : 'Chưa có: chọn các thứ học và giờ học rồi bấm "Lưu lịch"'}</span>
         </Flex>
-        {dirty && canEditSchedule && <Alert type="info" showIcon title='Lịch đang sửa chưa lưu. Bấm "Lưu lịch" để các lần tạo buổi sau dùng lịch mới.' style={{ marginBottom: 12 }} />}
+        {dirty && canEditSchedule && <Alert type="info" showIcon title='Lịch đang sửa chưa lưu. Bấm "Lưu lịch" để các lần tạo buổi sau dùng lịch mới.' className="mb-12" />}
         <Checkbox.Group value={days} onChange={(v) => setDays(v as number[])} disabled={!canEditSchedule} className="schedule-days">
           {DAY_OPTIONS.map((o) => (
             <Checkbox key={o.value} value={o.value}>
@@ -133,7 +133,7 @@ export function ClassScheduleTab({ cls, canEditSchedule, canManageSessions }: { 
             </Checkbox>
           ))}
         </Checkbox.Group>
-        <Flex gap={12} wrap align="center" justify="space-between" style={{ marginTop: 16 }}>
+        <Flex gap={12} wrap align="center" justify="space-between" className="mt-16">
           <Space>
             <span>Giờ học (dùng chung cho các thứ)</span>
             <TimePicker.RangePicker
@@ -155,7 +155,7 @@ export function ClassScheduleTab({ cls, canEditSchedule, canManageSessions }: { 
       </Card>
 
       {canManageSessions && (
-        <Flex gap={12} wrap align="center" justify="space-between" style={{ marginBottom: 16 }}>
+        <Flex gap={12} wrap align="center" justify="space-between" className="mb-16">
           <Space wrap>
             <Button type="primary" icon={<CalendarOutlined />} loading={busy === 'create'} disabled={!saved} onClick={() => generate('create')}>
               Tạo buổi theo lịch
@@ -173,7 +173,7 @@ export function ClassScheduleTab({ cls, canEditSchedule, canManageSessions }: { 
         </Flex>
       )}
 
-      <Flex justify="flex-end" style={{ marginBottom: 12 }}>
+      <Flex justify="flex-end" className="mb-12">
         <Segmented
           value={order}
           onChange={(v) => {
@@ -199,7 +199,7 @@ export function ClassScheduleTab({ cls, canEditSchedule, canManageSessions }: { 
               <>
                 {weekdayOf(s.date)} {dmy(s.date)}
                 {s.id === nextId && (
-                  <Tag color="blue" style={{ marginLeft: 8 }}>
+                  <Tag color="blue" className="ml-8">
                     {ymd(s.date) === today ? 'Hôm nay' : 'Buổi tới'}
                   </Tag>
                 )}
@@ -218,7 +218,7 @@ export function ClassScheduleTab({ cls, canEditSchedule, canManageSessions }: { 
               </>
             ),
           })}
-          footer={<Pagination simple align="center" style={{ marginTop: 12 }} current={page} pageSize={15} total={rows.length} onChange={setPage} hideOnSinglePage />}
+          footer={<Pagination simple align="center" className="mt-12" current={page} pageSize={15} total={rows.length} onChange={setPage} hideOnSinglePage />}
         />
       ) : (
       <Table<SessionRow>
@@ -237,7 +237,7 @@ export function ClassScheduleTab({ cls, canEditSchedule, canManageSessions }: { 
               <>
                 <span className="muted">{weekdayOf(s.date)}</span> <b>{dmy(s.date)}</b>
                 {s.id === nextId && (
-                  <Tag color="blue" style={{ marginLeft: 8 }}>
+                  <Tag color="blue" className="ml-8">
                     {ymd(s.date) === today ? 'Hôm nay' : 'Buổi tới'}
                   </Tag>
                 )}

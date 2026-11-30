@@ -9,9 +9,11 @@ import { errorMessage, patch, post } from '../../api/client';
 import { qk, useSubmission, useSubmissions } from '../../api/queries';
 import type { SubmissionDetail } from '../../api/types';
 import { AuthImage } from '../../components/AuthImage';
+import { LoadError } from '../../components/LoadError';
 import { PageHeader } from '../../components/PageHeader';
 import { StatusTag } from '../../components/StatusTag';
 import { useCan } from '../../store';
+import { pressable } from '../../utils/rowProps';
 
 /** Sửa câu điền từ: chép đúng chữ học sinh viết, kể cả sai chính tả */
 function TextAnswerForm({ value, saving, onSave }: { value: string | null; saving: boolean; onSave: (v: string | null) => void }) {
@@ -19,7 +21,7 @@ function TextAnswerForm({ value, saving, onSave }: { value: string | null; savin
   const submit = () => onSave(text.replace(/\s+/g, ' ').trim() || null);
   return (
     <div style={{ width: 280 }}>
-      <Space.Compact style={{ width: '100%' }}>
+      <Space.Compact className="w-full">
         <Input autoFocus value={text} maxLength={MAX_TEXT_ANSWER} placeholder="Chữ học sinh viết" onChange={(e) => setText(e.target.value)} onPressEnter={submit} />
         <Button type="primary" loading={saving} onClick={submit}>
           Lưu
@@ -113,6 +115,7 @@ export function SubmissionReviewPage() {
     }
   };
 
+  if (sub.isError) return <LoadError error={sub.error} what="bài làm" onRetry={() => void sub.refetch()} />;
   if (!d) return <Card loading />;
 
   const versionSelect = d.exam.versionCodes.length > 1 && (
@@ -140,7 +143,7 @@ export function SubmissionReviewPage() {
           a.isCorrect === true ? 'right' : a.isCorrect === false ? 'wrong' : '',
         ].join(' ');
         const cell = (
-          <div className={cls} onClick={() => canEdit && setOpenQ(a.q)}>
+          <div className={canEdit ? `${cls} answer-cell-link` : cls} {...pressable(() => setOpenQ(a.q), canEdit)}>
             <div className="q">
               Câu {a.q} {a.isCorrect === true ? <CheckOutlined className="text-success" /> : a.isCorrect === false ? <CloseOutlined className="text-danger" /> : null}
             </div>
@@ -234,13 +237,13 @@ export function SubmissionReviewPage() {
         <Alert
           type="warning"
           showIcon
-          style={{ marginBottom: 8 }}
+          className="mb-8"
           title={`Tên đọc được trên bài: "${d.studentNameRead}". Kiểm tra xem có gắn nhầm học sinh không.`}
           description="Nếu nhầm, mở Chụp bài và chuyển ảnh sang đúng học sinh. Nếu đúng, bấm Duyệt xong."
         />
       )}
       {d.exam.versionCodes.length > 1 && !d.versionCode && (
-        <Alert type="warning" showIcon style={{ marginBottom: 8 }} title="AI không đọc được mã đề. Chọn mã đề để tính điểm." />
+        <Alert type="warning" showIcon className="mb-8" title="AI không đọc được mã đề. Chọn mã đề để tính điểm." />
       )}
 
       <Row gutter={[12, 12]}>

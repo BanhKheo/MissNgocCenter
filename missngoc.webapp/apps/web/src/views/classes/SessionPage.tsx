@@ -172,7 +172,7 @@ export function SessionPage() {
       <Card loading={session.isLoading || template.isLoading}>
         <Tabs items={[{ key: 'att', label: 'Chuyên cần' }]} />
         {exams.length > 0 && (
-          <Flex gap={8} wrap align="center" style={{ marginBottom: 12 }}>
+          <Flex gap={8} wrap align="center" className="mb-12">
             <span className="muted">Bài kiểm tra buổi này:</span>
             {exams.map((e) => (
               <Link key={e.id} to={RoutePaths.examDetail(e.id)}>
@@ -275,7 +275,7 @@ export function SessionPage() {
                   allowClear
                   disabled={!canEdit}
                   placeholder="Chưa ghi nhận"
-                  style={{ width: '100%' }}
+                  className="w-full"
                   value={statusOf(st) ?? undefined}
                   onChange={(v) => setEdit(st.studentId, { status: v ?? null })}
                   options={attCodes.map((c) => ({ value: c.code, label: `${c.code} · ${c.label}` }))}
@@ -291,7 +291,7 @@ export function SessionPage() {
                   allowClear
                   disabled={!canEdit}
                   placeholder="Chưa ghi nhận"
-                  style={{ width: '100%' }}
+                  className="w-full"
                   value={homeworkOf(st) ?? undefined}
                   onChange={(v) => setEdit(st.studentId, { homework: v ?? null })}
                   options={hwCodes.map((c) => ({ value: c.code, label: `${c.code} · ${c.label}` }))}

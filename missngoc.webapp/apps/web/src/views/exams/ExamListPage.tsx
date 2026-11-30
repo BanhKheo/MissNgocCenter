@@ -6,6 +6,7 @@ import { PMS, RoutePaths } from '@missngoc/core';
 import { useClassOptions, useExams } from '../../api/queries';
 import type { ExamRow } from '../../api/types';
 import { AddButton, RowAction } from '../../components/buttons';
+import { LoadError } from '../../components/LoadError';
 import { MobileCards } from '../../components/MobileCards';
 import { PageHeader } from '../../components/PageHeader';
 import { useIsMobile } from '../../hooks/useIsMobile';
@@ -46,6 +47,7 @@ export function ExamListPage() {
   return (
     <div>
       <PageHeader title="Bài kiểm tra" actions={<AddButton isRender={canCreate} text="Tạo bài kiểm tra" onClick={() => setFormOpen(true)} />} />
+      {exams.isError && <LoadError error={exams.error} what="danh sách bài kiểm tra" onRetry={() => void exams.refetch()} />}
       <Flex gap={12} wrap className="toolbar">
         <Input
           allowClear
@@ -105,7 +107,7 @@ export function ExamListPage() {
               </>
             ),
           })}
-          footer={<Pagination simple align="center" style={{ marginTop: 12 }} current={page} pageSize={20} total={exams.data?.total ?? 0} onChange={setPage} hideOnSinglePage />}
+          footer={<Pagination simple align="center" className="mt-12" current={page} pageSize={20} total={exams.data?.total ?? 0} onChange={setPage} hideOnSinglePage />}
         />
       ) : (
       <Card styles={{ body: { padding: 8 } }}>
@@ -146,7 +148,7 @@ export function ExamListPage() {
                   <div>
                     {e.counts.GRADED} / {total}
                     {e.counts.NEEDS_REVIEW > 0 && (
-                      <Tag color="gold" style={{ marginLeft: 8 }}>
+                      <Tag color="gold" className="ml-8">
                         {e.counts.NEEDS_REVIEW} cần duyệt
                       </Tag>
                     )}

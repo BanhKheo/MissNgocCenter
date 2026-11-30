@@ -1,7 +1,7 @@
 import { ArrowLeftOutlined, HomeOutlined } from '@ant-design/icons';
 import { Breadcrumb, Button, Flex, Space } from 'antd';
 import { useEffect, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { RoutePaths } from '@missngoc/core';
 
 interface Props {
@@ -21,6 +21,8 @@ interface Props {
 /** Đầu trang dùng chung: đường dẫn, mũi tên quay lại, tiêu đề, dòng phụ, nút hành động. Trang không tự dựng h1 + flex. */
 export function PageHeader({ title, back, parents, tags, subtitle, actions }: Props) {
   const navigate = useNavigate();
+  // Trang chủ không cần đường dẫn "🏠 / Tổng quan": chính nó là trang chủ
+  const atHome = useLocation().pathname === RoutePaths.home;
   // Tab trình duyệt và lịch sử có tên trang, người dùng mở nhiều tab vẫn phân biệt được
   useEffect(() => {
     if (typeof title === 'string' && title) document.title = `${title} · Ms Ngoc`;
@@ -37,7 +39,7 @@ export function PageHeader({ title, back, parents, tags, subtitle, actions }: Pr
   ];
   return (
     <div className="page-header">
-      <Breadcrumb className="page-crumbs" items={crumbs} />
+      {!atHome && <Breadcrumb className="page-crumbs" items={crumbs} />}
       <Flex justify="space-between" align="flex-start" wrap gap={12}>
         <div className="page-header-main">
           <Flex align="center" gap={12}>

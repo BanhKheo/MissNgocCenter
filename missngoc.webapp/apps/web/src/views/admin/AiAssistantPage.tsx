@@ -32,7 +32,7 @@ function UsageTab() {
 
   return (
     <div>
-      <Flex justify="space-between" align="center" wrap gap={8} style={{ marginBottom: 16 }}>
+      <Flex justify="space-between" align="center" wrap gap={8} className="mb-16">
         <Segmented
           value={which}
           onChange={(v) => setWhich(v as 'this' | 'prev')}
@@ -44,7 +44,7 @@ function UsageTab() {
         {state}
       </Flex>
 
-      <Card loading={!u} styles={{ body: { padding: '16px 24px' } }} style={{ marginBottom: 16 }}>
+      <Card loading={!u} styles={{ body: { padding: '16px 24px' } }} className="mb-16">
         {u && (
           <>
             <Flex justify="space-between" align="flex-end" gap={12}>
@@ -61,14 +61,14 @@ function UsageTab() {
                 <div className="ai-bar-fill" style={{ width: `${u.percent}%` }} />
               </div>
             )}
-            <div className="muted" style={{ marginTop: 8 }}>
+            <div className="muted mt-8">
               Chạm ngân sách → AI tự tạm dừng đến ngày 1 tháng sau. Đặt thêm giới hạn chi tiêu ở trang quản lý của nhà cung cấp AI để chắc chắn không vượt. Chi phí là ước tính theo bảng giá.
             </div>
           </>
         )}
       </Card>
 
-      <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+      <Row gutter={[16, 16]} className="mb-16">
         {[
           { label: 'Câu hỏi trợ lý AI', value: u?.chatQuestions },
           { label: 'Người đã dùng', value: u?.activeUsers },
@@ -189,16 +189,16 @@ function SettingsTab() {
   return (
     <div style={{ maxWidth: 720 }}>
       <Card loading={!s} styles={{ body: { padding: 24 } }}>
-        <Flex justify="space-between" align="center" gap={16} style={{ marginBottom: 20 }}>
+        <Flex justify="space-between" align="center" gap={16} className="mb-20">
           <div>
             <b>Bật trợ lý AI</b>
             <div className="muted">Tắt thì nút Trợ lý AI ẩn khỏi mọi trang và chấm bài bằng ảnh dừng lại.</div>
           </div>
           <Switch checked={enabled} onChange={setEnabled} aria-label="Bật trợ lý AI" />
         </Flex>
-        <div style={{ marginBottom: 20 }}>
+        <div className="mb-20">
           <b>Ngân sách mỗi tháng (USD)</b>
-          <div className="muted" style={{ marginBottom: 8 }}>
+          <div className="muted mb-8">
             Chạm ngân sách thì AI tự tạm dừng đến ngày 1 tháng sau. Nhập 0 nếu không giới hạn.
           </div>
           <InputNumber min={0} max={10000} step={1} precision={2} value={budget} onChange={setBudget} suffix="$" style={{ width: 180 }} />
@@ -208,7 +208,7 @@ function SettingsTab() {
         </Button>
       </Card>
 
-      <Card title="Kết nối AI" loading={!s} style={{ marginTop: 16 }} styles={{ body: { padding: 24 } }}>
+      <Card title="Kết nối AI" loading={!s} className="mt-16" styles={{ body: { padding: 24 } }}>
         <p style={{ marginTop: 0 }}>
           Chấm bài bằng ảnh dùng: <b>{ENGINE_LABEL[s?.gradingEngine ?? ''] ?? s?.gradingEngine}</b>
           <br />
@@ -220,7 +220,7 @@ function SettingsTab() {
         </Button>
         {result && (
           <Alert
-            style={{ marginTop: 12 }}
+            className="mt-12"
             showIcon
             type={result.ok ? (result.mock ? 'warning' : 'success') : 'error'}
             title={

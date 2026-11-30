@@ -13,6 +13,7 @@ import { ExportExcelButton } from '../../components/buttons';
 import { PageHeader } from '../../components/PageHeader';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useCan } from '../../store';
+import { pressable } from '../../utils/rowProps';
 import { ExamFormModal } from '../exams/ExamFormModal';
 
 type Period = { mode: 'all' } | { mode: 'month'; month: Dayjs };
@@ -28,7 +29,7 @@ function ScoreEditor({ cell, max, onSave }: { cell: GbCell; max: number; onSave:
   const [v, setV] = useState<number | null>(typeof cell.value === 'number' ? cell.value : null);
   return (
     <Space orientation="vertical" size={8} style={{ width: 200 }}>
-      <Space.Compact style={{ width: '100%' }}>
+      <Space.Compact className="w-full">
         <InputNumber
           autoFocus
           min={0}
@@ -38,7 +39,7 @@ function ScoreEditor({ cell, max, onSave }: { cell: GbCell; max: number; onSave:
           onChange={setV}
           onPressEnter={() => onSave(v)}
           placeholder={`0–${max}`}
-          style={{ width: '100%' }}
+          className="w-full"
         />
         <Button type="primary" onClick={() => onSave(v)}>
           Lưu
@@ -211,7 +212,7 @@ export function GradebookPage() {
     } else if (c.kind === 'score') {
       title = (
         <Tooltip title={`Mở bài kiểm tra · thang ${c.maxScore} · hệ số ${c.weight}`}>
-          <div className="gb-head gb-head-action" onClick={() => navigate(RoutePaths.examDetail(c.examId!))}>
+          <div className="gb-head gb-head-action" {...pressable(() => navigate(RoutePaths.examDetail(c.examId!)))}>
             <div className="gb-head-title">{c.title}</div>
             <div className="gb-head-sub">{c.subtitle}</div>
           </div>
@@ -318,7 +319,7 @@ export function GradebookPage() {
         }
       />
 
-      <Flex gap={8} wrap align="center" style={{ marginBottom: 12 }}>
+      <Flex gap={8} wrap align="center" className="mb-12">
         <Segmented
           value={period.mode}
           onChange={(v) => setPeriod(v === 'month' ? { mode: 'month', month: dayjs() } : { mode: 'all' })}
@@ -359,7 +360,7 @@ export function GradebookPage() {
       <Modal open={sessionOpen} title="Thêm buổi học" okText="Thêm" cancelText="Huỷ" onOk={addSession} onCancel={() => setSessionOpen(false)} destroyOnHidden>
         <Form form={sessionForm} layout="vertical" requiredMark="optional">
           <Form.Item name="date" label="Ngày học" rules={[{ required: true, message: 'Chọn ngày' }]} extra="Buổi không kiểm tra thì chỉ có điểm danh và bài tập">
-            <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} />
+            <DatePicker format="DD/MM/YYYY" className="w-full" />
           </Form.Item>
           <Form.Item name="note" label="Ghi chú">
             <Input maxLength={200} placeholder="Ví dụ: Unit 2 lesson 3" />

@@ -94,7 +94,7 @@ export function AssistantFab() {
           <div ref={endRef} />
         </div>
         <div className="chat-input">
-          {paused && <Alert type="warning" showIcon title="Trợ lý đã chạm ngân sách tháng này, tạm dừng đến đầu tháng sau." style={{ marginBottom: 8 }} />}
+          {paused && <Alert type="warning" showIcon title="Trợ lý đã chạm ngân sách tháng này, tạm dừng đến đầu tháng sau." className="mb-8" />}
           <Flex gap={8} align="flex-end">
             <Input.TextArea
               autoSize={{ minRows: 1, maxRows: 4 }}

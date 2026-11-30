@@ -101,7 +101,7 @@ export function GeneratePanel({ exam, canGenerate }: { exam: ExamRow; canGenerat
         </Flex>
       )}
       {run && (
-        <div style={{ marginTop: 12 }}>
+        <div className="mt-12">
           {running ? (
             <>
               <div>

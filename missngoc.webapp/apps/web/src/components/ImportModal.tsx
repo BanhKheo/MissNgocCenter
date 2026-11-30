@@ -124,7 +124,7 @@ export function ImportModal<E = unknown>({ open, onClose, type, specParams, uplo
       }
     >
       {d && (
-        <Card size="small" title="File cần đúng định dạng sau" style={{ marginBottom: 12 }}>
+        <Card size="small" title="File cần đúng định dạng sau" className="mb-12">
           <Table
             size="small"
             pagination={false}
@@ -145,7 +145,7 @@ export function ImportModal<E = unknown>({ open, onClose, type, specParams, uplo
               </li>
             ))}
           </ul>
-          <Flex gap={8} wrap style={{ marginTop: 12 }}>
+          <Flex gap={8} wrap className="mt-12">
             <Button icon={<DownloadOutlined />} onClick={downloadTemplate}>
               Tải file mẫu
             </Button>
@@ -174,8 +174,8 @@ export function ImportModal<E = unknown>({ open, onClose, type, specParams, uplo
       </Upload.Dragger>
 
       {preview && (
-        <div style={{ marginTop: 12 }}>
-          <Flex gap={8} wrap style={{ marginBottom: 8 }}>
+        <div className="mt-12">
+          <Flex gap={8} wrap className="mb-8">
             <Tag>Tổng {preview.summary.total} dòng</Tag>
             <Tag color="green">Hợp lệ {preview.summary.valid}</Tag>
             {preview.summary.invalid > 0 && <Tag color="red">Lỗi {preview.summary.invalid}</Tag>}
@@ -186,7 +186,7 @@ export function ImportModal<E = unknown>({ open, onClose, type, specParams, uplo
             <Alert
               type="error"
               showIcon
-              style={{ marginBottom: 8 }}
+              className="mb-8"
               title="File chưa đúng định dạng"
               description={
                 <ul style={{ margin: 0, paddingLeft: 18 }}>
@@ -198,9 +198,9 @@ export function ImportModal<E = unknown>({ open, onClose, type, specParams, uplo
             />
           )}
           {preview.summary.invalid > 0 && (
-            <Alert type="warning" showIcon style={{ marginBottom: 8 }} title="Còn dòng lỗi nên chưa lưu được. Sửa file rồi chọn lại." />
+            <Alert type="warning" showIcon className="mb-8" title="Còn dòng lỗi nên chưa lưu được. Sửa file rồi chọn lại." />
           )}
-          {preview.canSave && <Alert type="success" showIcon style={{ marginBottom: 8 }} title="File hợp lệ. Bấm Lưu để lưu." />}
+          {preview.canSave && <Alert type="success" showIcon className="mb-8" title="File hợp lệ. Bấm Lưu để lưu." />}
           {preview.extra !== undefined && renderExtra?.(preview.extra)}
           <Table
             size="small"
@@ -249,7 +249,7 @@ export function ImportModal<E = unknown>({ open, onClose, type, specParams, uplo
           Dán prompt này vào ChatGPT, Claude hoặc Gemini, dán thêm dữ liệu đang có (danh sách lộn xộn, file khác mẫu, ảnh chụp). Chatbot
           tạo file Excel, bạn tải về rồi chọn file đó ở ô bên dưới. Nếu chatbot chỉ trả về CSV, lưu thành file .csv rồi chọn như file Excel.
         </p>
-        {d?.privacyNote && <Alert type="warning" showIcon style={{ marginBottom: 12 }} title={d.privacyNote} />}
+        {d?.privacyNote && <Alert type="warning" showIcon className="mb-12" title={d.privacyNote} />}
         <Input.TextArea value={d?.prompt} readOnly autoSize={{ minRows: 10, maxRows: 22 }} style={{ fontFamily: 'ui-monospace, Consolas, monospace' }} />
       </Modal>
     </Modal>

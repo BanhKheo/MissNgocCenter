@@ -5,6 +5,7 @@ import { DEFAULT_VERSION_URL_PARAM, parseKeyAnswer, splitTextAnswers, type KeyAn
 import { del, errorMessage, put } from '../../api/client';
 import type { AnswerKeyGrid, ExamRow } from '../../api/types';
 import { RowAction } from '../../components/buttons';
+import { pressable } from '../../utils/rowProps';
 
 /** Số câu mỗi phần khi chia đáp án thành các phần "Part 1 · câu 1–20" */
 const PART_SIZE = 20;
@@ -219,8 +220,8 @@ export function AnswerKeyPanel({
             ))}
             {canEdit && (
               <div className="key-links">
-                <a onClick={() => update(i, (cur) => ({ ...cur, text: joinParts([...partsOf(cur.text), '']) }))}>+ đáp án đúng khác</a>
-                <a className="key-switch" onClick={() => switchKind(i)}>
+                <a {...pressable(() => update(i, (cur) => ({ ...cur, text: joinParts([...partsOf(cur.text), '']) })))}>+ đáp án đúng khác</a>
+                <a className="key-switch" {...pressable(() => switchKind(i))}>
                   đổi sang A–D
                 </a>
               </div>
@@ -291,7 +292,7 @@ export function AnswerKeyPanel({
       {canEdit && (
         <div style={{ margin: '8px 0 4px' }}>
           <Flex gap={12} wrap align="center">
-            <a onClick={() => setShowPaste((v) => !v)}>{showPaste ? 'Ẩn ô dán nhanh' : 'Dán nhanh đáp án'}</a>
+            <a aria-expanded={showPaste} {...pressable(() => setShowPaste((v) => !v))}>{showPaste ? 'Ẩn ô dán nhanh' : 'Dán nhanh đáp án'}</a>
             <Button size="small" type={multi ? 'primary' : 'default'} onClick={() => setMulti((m) => !m)}>
               {multi ? 'Đang cho phép nhiều đáp án đúng' : 'Cho phép nhiều đáp án đúng'}
             </Button>
@@ -299,7 +300,7 @@ export function AnswerKeyPanel({
           </Flex>
           {showPaste && (
             <>
-              <Flex gap={8} style={{ marginTop: 8 }}>
+              <Flex gap={8} className="mt-8">
                 <Input.TextArea
                   autoSize={{ minRows: 1, maxRows: 4 }}
                   placeholder="Dán nhanh: 1.C 2.D 5. twice 8. eight hours ... hoặc ABCDABCD..."

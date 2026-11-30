@@ -90,7 +90,12 @@ export const palettes: Record<ThemeMode, Record<keyof typeof light, string>> = {
 
 export const FONT_FAMILY = "Inter, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
-export function buildAntdTheme(mode: ThemeMode): ThemeConfig {
+/**
+ * `reducedMotion`: người dùng tắt hiệu ứng chuyển động trong hệ điều hành (Windows: Hiệu ứng hoạt ảnh = Tắt).
+ * Khi đó tắt hẳn chuyển động của antd (`motion: false`) — cách antd khuyên dùng. Nếu chỉ ép thời gian
+ * animation về gần 0 bằng CSS, ô chọn / menu xổ xuống không tính được vị trí và nằm ngoài màn hình.
+ */
+export function buildAntdTheme(mode: ThemeMode, reducedMotion = false): ThemeConfig {
   const p = palettes[mode];
   return {
     algorithm: mode === 'dark' ? theme.darkAlgorithm : theme.defaultAlgorithm,
@@ -106,6 +111,7 @@ export function buildAntdTheme(mode: ThemeMode): ThemeConfig {
       fontSize: 15,
       fontFamily: FONT_FAMILY,
       controlHeight: 40,
+      motion: !reducedMotion,
     },
     components: {
       Button: { controlHeightLG: 48, fontWeight: 500 },

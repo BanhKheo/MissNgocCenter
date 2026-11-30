@@ -3,6 +3,7 @@ import { Badge, Button, Card, Flex, Input, Pagination, Select, Table, Tabs, Tag 
 import { useEffect, useState } from 'react';
 import { useFeedback } from '../../api/queries';
 import { FEEDBACK_STATUS_LABEL, FEEDBACK_TYPE_LABEL, type FeedbackRow, type FeedbackStatus, type FeedbackType } from '../../api/types';
+import { LoadError } from '../../components/LoadError';
 import { MobileCards } from '../../components/MobileCards';
 import { PageHeader } from '../../components/PageHeader';
 import { useIsMobile } from '../../hooks/useIsMobile';
@@ -41,6 +42,7 @@ export function FeedbackPage() {
           </Button>
         }
       />
+      {list.isError && <LoadError error={list.error} what="danh sách góp ý" onRetry={() => void list.refetch()} />}
       <Card styles={{ body: { padding: '0 24px 16px' } }}>
         <Tabs
           activeKey={scope}
@@ -110,7 +112,7 @@ export function FeedbackPage() {
                 </>
               ),
             })}
-            footer={<Pagination simple align="center" style={{ marginTop: 12 }} current={page} pageSize={20} total={list.data?.total ?? 0} onChange={setPage} hideOnSinglePage />}
+            footer={<Pagination simple align="center" className="mt-12" current={page} pageSize={20} total={list.data?.total ?? 0} onChange={setPage} hideOnSinglePage />}
           />
         ) : (
         <Table<FeedbackRow>

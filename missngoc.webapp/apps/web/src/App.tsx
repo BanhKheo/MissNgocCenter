@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { PMS, RoutePaths } from '@missngoc/core';
 import { AuthRehydrator } from './auth/AuthRehydrator';
@@ -5,27 +6,33 @@ import { RequireAuth, RequirePermission } from './auth/guards';
 import { PhoneQr } from './components/PhoneQr';
 import { AppLayout } from './layouts/AppLayout';
 import { useCan } from './store';
-import { AuditLogsPage } from './views/admin/AuditLogsPage';
-import { GradebookSettingsPage } from './views/admin/GradebookSettingsPage';
-import { ReportTemplatePage } from './views/admin/ReportTemplatePage';
-import { RolesPage } from './views/admin/RolesPage';
-import { AiAssistantPage } from './views/admin/AiAssistantPage';
-import { UsersPage } from './views/admin/UsersPage';
 import { ChangePasswordPage } from './views/auth/ChangePasswordPage';
 import { LoginPage } from './views/auth/LoginPage';
-import { CapturePage } from './views/capture/CapturePage';
-import { ClassDetailPage } from './views/classes/ClassDetailPage';
-import { ClassListPage } from './views/classes/ClassListPage';
-import { SessionPage } from './views/classes/SessionPage';
-import { DashboardPage } from './views/dashboard/DashboardPage';
-import { ExamDetailPage } from './views/exams/ExamDetailPage';
-import { ExamDslPage } from './views/exams/ExamDslPage';
-import { ExamListPage } from './views/exams/ExamListPage';
-import { GradebookPage } from './views/gradebook/GradebookPage';
-import { ReportPage } from './views/report/ReportPage';
-import { ReviewQueuePage } from './views/review/ReviewQueuePage';
-import { SubmissionReviewPage } from './views/review/SubmissionReviewPage';
-import { FeedbackPage } from './views/support/FeedbackPage';
+
+// Mỗi trang tải riêng khi mở lần đầu (code splitting): lần mở app đầu tiên không phải tải cả trình soạn ExamDSL,
+// trang quản trị... Đăng nhập và đổi mật khẩu tải sẵn vì là màn hình đầu tiên.
+const page = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) =>
+  lazy(() => load().then((m) => ({ default: m[name] })));
+
+const AuditLogsPage = page(() => import('./views/admin/AuditLogsPage'), 'AuditLogsPage');
+const GradebookSettingsPage = page(() => import('./views/admin/GradebookSettingsPage'), 'GradebookSettingsPage');
+const ReportTemplatePage = page(() => import('./views/admin/ReportTemplatePage'), 'ReportTemplatePage');
+const RolesPage = page(() => import('./views/admin/RolesPage'), 'RolesPage');
+const AiAssistantPage = page(() => import('./views/admin/AiAssistantPage'), 'AiAssistantPage');
+const UsersPage = page(() => import('./views/admin/UsersPage'), 'UsersPage');
+const CapturePage = page(() => import('./views/capture/CapturePage'), 'CapturePage');
+const ClassDetailPage = page(() => import('./views/classes/ClassDetailPage'), 'ClassDetailPage');
+const ClassListPage = page(() => import('./views/classes/ClassListPage'), 'ClassListPage');
+const SessionPage = page(() => import('./views/classes/SessionPage'), 'SessionPage');
+const DashboardPage = page(() => import('./views/dashboard/DashboardPage'), 'DashboardPage');
+const ExamDetailPage = page(() => import('./views/exams/ExamDetailPage'), 'ExamDetailPage');
+const ExamDslPage = page(() => import('./views/exams/ExamDslPage'), 'ExamDslPage');
+const ExamListPage = page(() => import('./views/exams/ExamListPage'), 'ExamListPage');
+const GradebookPage = page(() => import('./views/gradebook/GradebookPage'), 'GradebookPage');
+const ReportPage = page(() => import('./views/report/ReportPage'), 'ReportPage');
+const ReviewQueuePage = page(() => import('./views/review/ReviewQueuePage'), 'ReviewQueuePage');
+const SubmissionReviewPage = page(() => import('./views/review/SubmissionReviewPage'), 'SubmissionReviewPage');
+const FeedbackPage = page(() => import('./views/support/FeedbackPage'), 'FeedbackPage');
 
 const VIEW_EXAMS = [PMS.EXAM_AD, PMS.GRD_USER, PMS.RPT_AD, PMS.RPT_USER, PMS.CLS_AD, PMS.ATT_USER];
 const VIEW_CLASSES = [PMS.CLS_AD, PMS.ATT_USER, PMS.EXAM_AD, PMS.GRD_USER, PMS.RPT_AD, PMS.RPT_USER];

@@ -32,11 +32,13 @@ body {
   white-space: nowrap;
 }
 
+/* Logo luôn cách lề 20 px = nằm giữa cột thu gọn 84 px, nên logo đứng yên khi menu co / giãn */
 .brand-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 20px 24px 16px;
+  padding: 20px 20px 16px;
+  overflow: hidden;
 }
 
 .brand-logo {
@@ -52,6 +54,12 @@ body {
   font-weight: 700;
   color: var(--mn-heading);
   white-space: nowrap;
+  transition: opacity var(--mn-sider-dur) var(--mn-ease), transform var(--mn-sider-dur) var(--mn-ease);
+}
+
+.brand-row.compact .brand-name {
+  opacity: 0;
+  transform: translateX(-8px);
 }
 
 .ant-typography.brand-login {
@@ -87,28 +95,81 @@ body {
 
 /* ---------- Bố cục ---------- */
 
+/* Thời gian và đường cong chung cho chuyển động co / giãn menu */
+:root {
+  --mn-ease: cubic-bezier(0.2, 0, 0, 1);
+  --mn-sider-dur: 0.28s;
+}
+
 .app-sider {
   border-right: 1px solid var(--mn-divider);
   position: sticky;
   top: 0;
   height: 100vh;
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden; /* không hiện thanh cuộn ngang trong lúc menu co / giãn */
 }
 
-/* Tiêu đề nhóm menu: chữ hoa nhỏ, xám, như bản thiết kế */
+/* antd mặc định "all 0.2s" tuyến tính; dùng đường cong mượt hơn cho bề rộng */
+.app-sider.ant-layout-sider {
+  transition:
+    width var(--mn-sider-dur) var(--mn-ease),
+    min-width var(--mn-sider-dur) var(--mn-ease),
+    max-width var(--mn-sider-dur) var(--mn-ease),
+    flex-basis var(--mn-sider-dur) var(--mn-ease),
+    background-color 0s;
+}
+
 .app-menu {
   border-inline-end: 0 !important;
 }
 
+/* Tiêu đề nhóm menu: chữ hoa nhỏ, xám. Chiều cao cố định để co mượt thành đường kẻ khi thu gọn */
 .app-menu .ant-menu-item-group-title {
+  box-sizing: border-box;
+  height: 46px;
   padding: 18px 24px 6px;
+  overflow: hidden;
+  white-space: nowrap;
   font-weight: 700;
   letter-spacing: 0.06em;
+  transition:
+    height var(--mn-sider-dur) var(--mn-ease),
+    padding var(--mn-sider-dur) var(--mn-ease),
+    margin var(--mn-sider-dur) var(--mn-ease),
+    color 0.15s ease,
+    background-color var(--mn-sider-dur) var(--mn-ease);
+}
+
+.app-sider.collapsed .app-menu .ant-menu-item-group-title {
+  height: 1px;
+  margin: 12px 20px;
+  padding: 0;
+  color: transparent;
+  background-color: var(--mn-divider);
+}
+
+/* Nhóm đầu không cần đường kẻ ngay dưới logo */
+.app-sider.collapsed .app-menu .ant-menu-item-group:first-child > .ant-menu-item-group-title {
+  height: 0;
+  margin-block: 0;
+  background-color: transparent;
 }
 
 .app-menu .ant-menu-item {
   font-weight: 600;
   position: relative;
+}
+
+/* Thu gọn: mục chỉ còn biểu tượng, ô chọn vuông vức nằm giữa cột */
+.app-sider.collapsed .app-menu .ant-menu-item {
+  margin-inline: 12px;
+  width: calc(100% - 24px);
+}
+
+/* Mũi tên nhỏ cuối mục không lọt vào tooltip khi menu thu gọn */
+.ant-tooltip .nav-chev {
+  display: none;
 }
 
 .nav-row {
@@ -146,7 +207,8 @@ body {
   cursor: pointer;
 }
 
-.bell-item:hover {
+.bell-item:hover,
+.bell-item:focus-visible {
   background: var(--mn-pressed);
 }
 
@@ -190,6 +252,12 @@ body {
   align-items: center;
   gap: 10px;
   padding: 0 4px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
   line-height: 1.25; /* antd Header đặt line-height 64px, làm chữ trong avatar tụt xuống */
 }
@@ -371,6 +439,23 @@ body {
   background: var(--mn-surface);
 }
 
+/* Ô thống kê bấm được: nhích lên và viền đậm khi rê chuột, giống thẻ liên kết */
+.stat-tile-link {
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.stat-tile-link:hover,
+.stat-tile-link:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--mn-primary);
+  box-shadow: 0 6px 16px rgba(16, 24, 40, 0.08);
+}
+
+.stat-tile-link:active {
+  transform: translateY(0);
+}
+
 .stat-tile .label {
   color: var(--mn-muted);
   font-size: 13px;
@@ -524,9 +609,13 @@ body {
   border-radius: 8px;
   padding: 4px 2px;
   text-align: center;
-  cursor: pointer;
   background: var(--mn-surface);
   min-height: 52px;
+}
+
+/* Chỉ ô sửa được mới có con trỏ tay (người chỉ xem bấm vào không có gì xảy ra) */
+.answer-cell-link {
+  cursor: pointer;
 }
 
 .answer-cell .q {
@@ -1020,16 +1109,23 @@ body {
   padding: 0 20px;
   border: 0;
   border-radius: 22px;
-  background: linear-gradient(135deg, #7c3aed, #db2777);
+  background: var(--mn-primary);
   color: #fff;
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 6px 18px rgba(124, 58, 237, 0.4);
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
 }
 
 .ai-fab:hover {
   filter: brightness(1.08);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.4);
+}
+
+.ai-fab:active {
+  transform: translateY(0) scale(0.98);
 }
 
 .ai-fab.mobile {
@@ -1125,7 +1221,7 @@ body {
 .ai-bar-fill {
   height: 100%;
   border-radius: 6px;
-  background: linear-gradient(90deg, #7c3aed, #db2777);
+  background: var(--mn-primary);
 }
 
 .ai-tile {
@@ -1173,7 +1269,7 @@ body {
   display: block;
   height: 100%;
   border-radius: 4px;
-  background: linear-gradient(90deg, #7c3aed, #db2777);
+  background: var(--mn-primary);
 }
 
 .ai-day-val {
@@ -1322,20 +1418,59 @@ body:has(.ant-modal-wrap:not([style*='display: none'])) .ai-fab {
   }
 }
 
-/* Người dùng tắt hiệu ứng chuyển động trong hệ điều hành thì tôn trọng */
+/* Người dùng tắt hiệu ứng chuyển động trong hệ điều hành (Windows: Hiệu ứng hoạt ảnh = Tắt) thì tôn trọng.
+   Chuyển động của antd tắt bằng theme (motion: false, xem theme.ts). KHÔNG ép "* { animation/transition-duration }"
+   cho mọi phần tử: antd đo vị trí ô chọn / menu xổ xuống / popover trong lúc chúng chuyển động, ép thời gian
+   làm phép đo sai và danh sách hiện ra ngoài màn hình (bấm ô chọn không thấy gì). Chỉ tắt chuyển động của app. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  html {
     scroll-behavior: auto !important;
+  }
+
+  .app-sider.ant-layout-sider,
+  .brand-name,
+  .app-menu .ant-menu-item-group-title,
+  .stat-tile-link,
+  .ai-fab,
+  .row-link > td,
+  .skip-link,
+  .m-card,
+  .bell-item {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  /* Khung chờ không nhấp nháy liên tục */
+  .ant-skeleton.ant-skeleton-active * {
+    animation: none !important;
   }
 }
 
 .nowrap {
   white-space: nowrap;
+}
+
+/* ---------- Tiện ích khoảng cách (thay cho style={{ ... }} lặp lại trong trang) ----------
+   !important để thắng CSS-in-JS của antd như style nội tuyến trước đây. */
+.w-full { width: 100% !important; }
+.p-0 { padding: 0 !important; }
+.text-right { text-align: right !important; }
+.mt-8 { margin-top: 8px !important; }
+.mt-10 { margin-top: 10px !important; }
+.mt-12 { margin-top: 12px !important; }
+.mt-16 { margin-top: 16px !important; }
+.mb-8 { margin-bottom: 8px !important; }
+.mb-12 { margin-bottom: 12px !important; }
+.mb-16 { margin-bottom: 16px !important; }
+.mb-20 { margin-bottom: 20px !important; }
+.ml-8 { margin-left: 8px !important; }
+
+/* Trang đăng nhập / đổi mật khẩu: thẻ nằm giữa màn hình */
+.center-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
 }
 
 /* Số liệu trong ô thống kê không xuống dòng (ví dụ "7.8 / 0.8") */
@@ -1455,6 +1590,14 @@ body:has(.ant-modal-wrap:not([style*='display: none'])) .ai-fab {
   font-weight: 600;
 }
 
+/* Máy tính: thanh lưu dừng trước góc phải, nơi có nút Trợ lý AI (cách phải 88 px, rộng ~125 px) và nút QR,
+   để hai nút nổi nằm cạnh thanh chứ không đè lên nút Lưu / Bỏ thay đổi, dù thanh đang dính đáy hay ở cuối trang. */
+@media (min-width: 768px) {
+  .save-bar {
+    margin-right: 200px;
+  }
+}
+
 @media (max-width: 767px) {
   /* Chừa chỗ cho nút Trợ lý AI tròn ở góc phải */
   .save-bar {
@@ -1519,4 +1662,43 @@ textarea.ai-prompt {
 .ai-result {
   padding-top: 16px;
   border-top: 1px solid var(--mn-divider);
+}
+
+/* ---------- Khung app, trạng thái tải ---------- */
+
+.app-shell {
+  min-height: 100vh;
+}
+
+.hdr-spacer {
+  flex: 1;
+}
+
+.drawer-foot {
+  padding: 16px;
+}
+
+/* Khung chờ khi mã trang đang tải (RouteBoundary) */
+.page-skeleton-card {
+  padding: 20px 24px;
+  border: 1px solid var(--mn-divider);
+  border-radius: 12px;
+  background: var(--mn-surface);
+}
+
+.ant-skeleton-element .tile-skeleton.ant-skeleton-input {
+  width: 64px;
+  min-width: 64px;
+}
+
+/* Khung chờ danh sách học sinh ở trang chụp bài, cùng cao với một dòng học sinh */
+.ant-skeleton-element.ant-skeleton-block .capture-skeleton.ant-skeleton-button {
+  height: 64px;
+  margin-bottom: 6px;
+  border-radius: 10px;
+}
+
+/* Thẻ bấm được (bảng điểm trên điện thoại) */
+.card-link {
+  cursor: pointer;
 }

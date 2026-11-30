@@ -81,7 +81,7 @@ export function ClassFormModal({ open, value, onClose, onSaved }: { open: boolea
           <Checkbox.Group options={DAY_OPTIONS} />
         </Form.Item>
         <Form.Item name="hours" label="Giờ học">
-          <TimePicker.RangePicker format={HH_MM} minuteStep={5} needConfirm={false} placeholder={['Bắt đầu', 'Kết thúc']} style={{ width: '100%' }} />
+          <TimePicker.RangePicker format={HH_MM} minuteStep={5} needConfirm={false} placeholder={['Bắt đầu', 'Kết thúc']} className="w-full" />
         </Form.Item>
       </Form>
     </Modal>

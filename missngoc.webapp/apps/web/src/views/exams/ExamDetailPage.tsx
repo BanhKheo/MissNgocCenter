@@ -25,6 +25,7 @@ import { qk, useAnswerKeys, useExam, useGradebookTemplate, useSubmissions } from
 import type { AnswerKeyGrid, ExamRow, SubmissionDetail, SubmissionRow } from '../../api/types';
 import { ImportExcelButton, RowAction } from '../../components/buttons';
 import { ImportModal } from '../../components/ImportModal';
+import { LoadError } from '../../components/LoadError';
 import { PageHeader } from '../../components/PageHeader';
 import { SparkIcon } from '../../components/SparkIcon';
 import { StatusTag } from '../../components/StatusTag';
@@ -42,9 +43,9 @@ import { QuestionStats } from './QuestionStats';
 /** Lưới đáp án để dò lại với đáp án giấy (bản xem trước khi import) */
 export function KeyPreview({ keys }: { keys: AnswerKeyGrid[] }) {
   return (
-    <Card size="small" title="Dò lại với đáp án giấy trước khi lưu" style={{ marginBottom: 8 }}>
+    <Card size="small" title="Dò lại với đáp án giấy trước khi lưu" className="mb-8">
       {keys.map((k) => (
-        <div key={k.versionCode} style={{ marginBottom: 8 }}>
+        <div key={k.versionCode} className="mb-8">
           <b>{k.versionCode ? `Mã đề ${k.versionCode}` : 'Mã đề chung'}</b>
           <div className="key-preview">
             {k.items.map((it) => (
@@ -195,6 +196,7 @@ export function ExamDetailPage() {
   };
 
   const e = exam.data;
+  if (exam.isError) return <LoadError error={exam.error} what="bài kiểm tra" onRetry={() => void exam.refetch()} />;
   if (!e) return <Card loading />;
   const needsReview = (subs.data ?? []).filter((s) => s.status === 'NEEDS_REVIEW');
   const manual = e.gradingMode === 'MANUAL';
@@ -257,18 +259,18 @@ export function ExamDetailPage() {
 
   const submissionsTab = (
     <div>
-      <Flex wrap gap={12} style={{ marginBottom: 16 }}>
+      <Flex wrap gap={12} className="mb-16">
         {statTiles(e, subs.data ?? [], manual)}
       </Flex>
       {manual ? (
-        <Flex gap={8} wrap align="center" style={{ marginBottom: 16 }}>
+        <Flex gap={8} wrap align="center" className="mb-16">
           <Button type="primary" icon={<BookOutlined />} onClick={() => navigate(RoutePaths.classGradebook(e.class.id))}>
             Nhập điểm trong sổ điểm
           </Button>
           <span className="muted">Chạm vào ô điểm của từng học sinh để nhập, đánh vắng hoặc xoá.</span>
         </Flex>
       ) : (
-        <Flex justify="space-between" align="flex-start" gap={12} wrap style={{ marginBottom: 16 }}>
+        <Flex justify="space-between" align="flex-start" gap={12} wrap className="mb-16">
           <Space wrap>
             {canGrade && open && (
               <Button icon={<PictureOutlined />} onClick={() => navigate(`${RoutePaths.capture}?examId=${id}`)}>
@@ -322,7 +324,7 @@ export function ExamDetailPage() {
             width: 240,
             render: (v: string, r) => (
               <>
-                <b style={{ whiteSpace: 'nowrap' }}>{v}</b> {!r.inClass && <Tag>Đã rời lớp</Tag>}
+                <b className="nowrap">{v}</b> {!r.inClass && <Tag>Đã rời lớp</Tag>}
                 {r.nameMismatch && <Tag color="orange">Tên trên bài khác</Tag>}
                 <div className="cell-sub">{r.studentCode}</div>
               </>

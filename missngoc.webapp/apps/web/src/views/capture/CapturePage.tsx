@@ -1,14 +1,16 @@
 import { CameraOutlined, CheckCircleFilled, CloudUploadOutlined, SearchOutlined } from '@ant-design/icons';
 import { useQueryClient } from '@tanstack/react-query';
-import { Alert, App, Button, Empty, Flex, Input, Progress, Result, Select, Space, Spin, Tag } from 'antd';
+import { Alert, App, Button, Empty, Flex, Input, Progress, Result, Select, Skeleton, Space, Tag } from 'antd';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { RoutePaths } from '@missngoc/core';
 import { errorMessage, isNetworkError, upload } from '../../api/client';
 import { qk, useClassOptions, useExam, useExams, useSubmissions } from '../../api/queries';
 import type { SubmissionRow } from '../../api/types';
+import { LoadError } from '../../components/LoadError';
 import { StatusTag } from '../../components/StatusTag';
 import { formatDate } from '../../utils/format';
+import { pressable } from '../../utils/rowProps';
 import { StudentCapture } from './StudentCapture';
 
 interface PendingUpload {
@@ -165,7 +167,7 @@ export function CapturePage() {
       type={pending.some((p) => p.error) ? 'error' : 'warning'}
       showIcon
       icon={<CloudUploadOutlined />}
-      style={{ marginBottom: 12 }}
+      className="mb-12"
       title={`${pending.filter((p) => !p.error).length} ảnh đang chờ tải lại khi có mạng. Đừng đóng trang này.`}
       description={pending
         .filter((p) => p.error)
@@ -214,10 +216,10 @@ export function CapturePage() {
   return (
     <div className="page-narrow">
       {pendingBanner}
-      <Space orientation="vertical" style={{ width: '100%' }} size={8}>
+      <Space orientation="vertical" className="w-full" size={8}>
         <Select
           size="large"
-          style={{ width: '100%' }}
+          className="w-full"
           placeholder="Chọn lớp"
           loading={classes.isLoading}
           // Mã lớp đã nhớ từ lần trước chưa có trong danh sách (đang tải) thì để trống, không hiện chuỗi mã
@@ -231,7 +233,7 @@ export function CapturePage() {
         />
         <Select
           size="large"
-          style={{ width: '100%' }}
+          className="w-full"
           placeholder="Chọn bài kiểm tra"
           loading={exams.isLoading}
           value={examId}
@@ -253,7 +255,7 @@ export function CapturePage() {
               <span className="capture-progress-label">
                 {done}/{present.length} đã có ảnh
               </span>
-              <Button type="link" onClick={() => navigate(RoutePaths.examDetail(examId))} style={{ padding: 0 }}>
+              <Button type="link" onClick={() => navigate(RoutePaths.examDetail(examId))} className="p-0">
                 Mở trang chấm
               </Button>
             </Flex>
@@ -281,17 +283,23 @@ export function CapturePage() {
             placeholder="Tìm theo tên"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
-            style={{ marginBottom: 8 }}
+            className="mb-8"
           />
 
-          {subs.isLoading ? (
-            <Spin style={{ display: 'block', marginTop: 32 }} />
+          {subs.isError ? (
+            <LoadError error={subs.error} what="danh sách học sinh" onRetry={() => void subs.refetch()} className="mt-8" />
+          ) : subs.isLoading ? (
+            <div role="status" aria-busy="true" aria-label="Đang tải danh sách học sinh">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <Skeleton.Button key={i} active block className="capture-skeleton" />
+              ))}
+            </div>
           ) : rows.length === 0 ? (
             <Empty description="Lớp chưa có học sinh" />
           ) : (
-            <Space orientation="vertical" style={{ width: '100%' }} size={6}>
+            <Space orientation="vertical" className="w-full" size={6}>
               {filtered.map((r) => (
-                <div key={r.studentId} className="capture-student" onClick={() => setCurrentId(r.studentId)}>
+                <div key={r.studentId} className="capture-student" {...pressable(() => setCurrentId(r.studentId))}>
                   {hasImage(r) ? (
                     <CheckCircleFilled className="capture-student-icon done" />
                   ) : (

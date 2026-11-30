@@ -8,10 +8,11 @@ import { downloadBlob, errorMessage, saveBlob } from '../../api/client';
 import { useReport } from '../../api/queries';
 import type { CellStyle, ReportGrid } from '../../api/types';
 import { ExportExcelButton } from '../../components/buttons';
+import { LoadError } from '../../components/LoadError';
 import { PageHeader } from '../../components/PageHeader';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useCan } from '../../store';
-import { clickableRow } from '../../utils/rowProps';
+import { clickableRow, pressable } from '../../utils/rowProps';
 import { QuestionStats } from '../exams/QuestionStats';
 
 type GridRow = ReportGrid['rows'][number];
@@ -45,6 +46,7 @@ export function ReportPage() {
     }
   };
 
+  if (report.isError) return <LoadError error={report.error} what="bảng điểm" onRetry={() => void report.refetch()} />;
   if (!g) return <Card loading />;
 
   const columns: ColumnsType<GridRow> = g.columns.map((c, idx) => ({
@@ -79,7 +81,7 @@ export function ReportPage() {
         }
       />
 
-      <Card size="small" style={{ marginBottom: 12 }}>
+      <Card size="small" className="mb-12">
         <Flex wrap gap={24}>
           <Statistic title="Đã chấm" value={s.graded} suffix={`/ ${s.total}`} />
           <Statistic title="Điểm trung bình" value={s.average ?? '—'} />
@@ -88,7 +90,7 @@ export function ReportPage() {
           {s.needsReview > 0 && <Statistic title="Cần duyệt" value={s.needsReview} />}
           {s.absent > 0 && <Statistic title="Vắng" value={s.absent} />}
         </Flex>
-        {s.needsReview > 0 && <Tag color="gold" style={{ marginTop: 8 }}>Dòng tô vàng là bài chưa duyệt xong, điểm có thể còn đổi</Tag>}
+        {s.needsReview > 0 && <Tag color="gold" className="mt-8">Dòng tô vàng là bài chưa duyệt xong, điểm có thể còn đổi</Tag>}
       </Card>
 
       <Card styles={{ body: { paddingTop: 0 } }}>
@@ -100,9 +102,9 @@ export function ReportPage() {
               key: 'grid',
               label: 'Bảng điểm',
               children: isMobile ? (
-                <Space orientation="vertical" style={{ width: '100%' }}>
+                <Space orientation="vertical" className="w-full">
                   {g.rows.map((r) => (
-                    <Card key={r.key} size="small" style={css(r.style)} onClick={() => openRow(r)}>
+                    <Card key={r.key} size="small" style={css(r.style)} className="card-link" {...pressable(() => openRow(r))}>
                       <Flex justify="space-between" align="center">
                         <div>
                           <b>{r.cells.fullName?.value}</b>
@@ -110,7 +112,7 @@ export function ReportPage() {
                             {r.cells.correctCount?.value != null ? `Đúng ${r.cells.correctCount.value} câu` : r.cells.note?.value}
                           </div>
                         </div>
-                        <div style={{ textAlign: 'right' }}>
+                        <div className="text-right">
                           <div className="report-score" style={css(r.cells.score?.style)}>
                             {r.cells.score?.value ?? '—'}
                           </div>

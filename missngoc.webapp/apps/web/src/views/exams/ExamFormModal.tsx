@@ -183,10 +183,10 @@ export function ExamFormModal({
           <Input maxLength={150} placeholder="Kiểm tra Unit 5" autoFocus={!value} />
         </Form.Item>
         <Form.Item name="examDate" label="Ngày kiểm tra" rules={[{ required: true, message: 'Chọn ngày kiểm tra' }]}>
-          <DatePicker format="DD/MM/YYYY" allowClear={false} inputReadOnly style={{ width: '100%' }} />
+          <DatePicker format="DD/MM/YYYY" allowClear={false} inputReadOnly className="w-full" />
         </Form.Item>
         <Form.Item name="maxScore" label="Điểm tối đa" rules={[{ required: true, message: 'Nhập điểm tối đa' }]}>
-          <InputNumber min={1} max={1000} inputMode="decimal" style={{ width: '100%' }} />
+          <InputNumber min={1} max={1000} inputMode="decimal" className="w-full" />
         </Form.Item>
         <Form.Item name="sessionId" label="Buổi học" extra="Gắn buổi học: điểm bài này hiện ở buổi học, điểm danh buổi đó hiện ở bài kiểm tra">
           <Select options={sessionOptions} loading={sessions.isLoading} disabled={!classId} />
@@ -202,7 +202,7 @@ export function ExamFormModal({
         {value && gradingMode === 'AI' && (
           <>
             <Form.Item name="questionCount" label="Số câu" rules={[{ required: true }]} extra={graded ? 'Bài đã có kết quả chấm, không đổi được số câu' : 'Nhập đáp án bằng AI hoặc ExamDSL sẽ tự cập nhật'}>
-              <InputNumber min={1} max={200} disabled={graded} style={{ width: '100%' }} />
+              <InputNumber min={1} max={200} disabled={graded} className="w-full" />
             </Form.Item>
             <Form.Item name="options" label="Bộ lựa chọn" rules={[{ required: true }]}>
               <Segmented disabled={graded} options={[{ label: 'A–D', value: 'ABCD' }, { label: 'A–E', value: 'ABCDE' }]} />
