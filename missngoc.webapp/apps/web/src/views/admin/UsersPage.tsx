@@ -5,6 +5,7 @@ import { errorMessage, patch, post } from '../../api/client';
 import { useApiMutation, useRoleOptions, useUsers } from '../../api/queries';
 import type { UserRow } from '../../api/types';
 import { AddButton, EditButton } from '../../components/buttons';
+import { LOAD_FAILED_TEXT, QueryError } from '../../components/LoadError';
 import { PageHeader } from '../../components/PageHeader';
 import { selectProfile, useAppSelector } from '../../store';
 import { copyText } from '../../utils/clipboard';
@@ -103,6 +104,7 @@ export function UsersPage() {
         title="Quản lý nhân sự"
         subtitle="Không có trang đăng ký. Trung tâm cấp tài khoản cho giáo vụ và giáo viên. Nhân viên nghỉ việc thì khoá, không xoá."
       />
+      <QueryError query={users} what="danh sách nhân sự" />
       <Card>
         <Tabs items={[{ key: 'list', label: 'Danh sách nhân sự' }]} />
         <Flex gap={12} wrap className="toolbar">
@@ -129,6 +131,7 @@ export function UsersPage() {
         <Table<UserRow>
           rowKey="id"
           loading={users.isLoading}
+          locale={{ emptyText: users.isLoadingError ? LOAD_FAILED_TEXT : undefined }}
           dataSource={users.data?.items}
           pagination={{ current: page, pageSize: 20, total: users.data?.total, onChange: setPage, hideOnSinglePage: true }}
           scroll={{ x: true }}

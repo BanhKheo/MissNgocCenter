@@ -9,6 +9,7 @@ import { del, errorMessage, patch, post } from '../../api/client';
 import { qk, useSessions } from '../../api/queries';
 import type { ClassRow, SessionRow } from '../../api/types';
 import { RowAction } from '../../components/buttons';
+import { LOAD_FAILED_TEXT } from '../../components/LoadError';
 import { MobileCards } from '../../components/MobileCards';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { clickableRow } from '../../utils/rowProps';
@@ -193,7 +194,7 @@ export function ClassScheduleTab({ cls, canEditSchedule, canManageSessions }: { 
           loading={sessions.isLoading}
           rowKey={(s) => s.id}
           onOpen={(s) => navigate(RoutePaths.classSession(cls.id, s.id))}
-          empty="Chưa có buổi học. Chọn lịch rồi bấm Tạo buổi theo lịch."
+          empty={sessions.isLoadingError ? LOAD_FAILED_TEXT : 'Chưa có buổi học. Chọn lịch rồi bấm Tạo buổi theo lịch.'}
           render={(s) => ({
             title: (
               <>
@@ -224,6 +225,7 @@ export function ClassScheduleTab({ cls, canEditSchedule, canManageSessions }: { 
       <Table<SessionRow>
         rowKey="id"
         loading={sessions.isLoading}
+        locale={{ emptyText: sessions.isLoadingError ? LOAD_FAILED_TEXT : undefined }}
         dataSource={rows}
         pagination={{ pageSize: 15, hideOnSinglePage: true }}
         scroll={{ x: true }}

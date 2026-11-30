@@ -8,7 +8,7 @@ import { downloadBlob, errorMessage, saveBlob } from '../../api/client';
 import { useReport } from '../../api/queries';
 import type { CellStyle, ReportGrid } from '../../api/types';
 import { ExportExcelButton } from '../../components/buttons';
-import { LoadError } from '../../components/LoadError';
+import { QueryError } from '../../components/LoadError';
 import { PageHeader } from '../../components/PageHeader';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useCan } from '../../store';
@@ -46,7 +46,7 @@ export function ReportPage() {
     }
   };
 
-  if (report.isError) return <LoadError error={report.error} what="bảng điểm" onRetry={() => void report.refetch()} />;
+  if (report.isLoadingError) return <QueryError query={report} what="bảng điểm" />;
   if (!g) return <Card loading />;
 
   const columns: ColumnsType<GridRow> = g.columns.map((c, idx) => ({
@@ -67,6 +67,7 @@ export function ReportPage() {
 
   return (
     <div>
+      <QueryError query={report} what="bảng điểm" />
       <PageHeader
         back={{ label: 'Bài kiểm tra', to: RoutePaths.examDetail(id) }}
         title={g.title}

@@ -2,7 +2,7 @@ import { Button, Card, Flex, Result, Skeleton, Space, Tag } from 'antd';
 import { useNavigate, useParams } from 'react-router-dom';
 import { RoutePaths } from '@missngoc/core';
 import { useExam, useSubmissions } from '../../api/queries';
-import { LoadError } from '../../components/LoadError';
+import { QueryError } from '../../components/LoadError';
 import { PageHeader } from '../../components/PageHeader';
 import { pressable } from '../../utils/rowProps';
 
@@ -17,9 +17,8 @@ export function ReviewQueuePage() {
   return (
     <div className="page-narrow">
       <PageHeader back={{ label: exam.data?.title ?? 'Bài kiểm tra', to: RoutePaths.examDetail(id) }} title="Bài cần duyệt" />
-      {subs.isError ? (
-        <LoadError error={subs.error} what="danh sách bài" onRetry={() => void subs.refetch()} />
-      ) : subs.isLoading ? (
+      <QueryError query={subs} what="danh sách bài" />
+      {subs.isLoadingError ? null : subs.isLoading ? (
         <div role="status" aria-busy="true" aria-label="Đang tải danh sách bài">
           <Skeleton.Button active block size="large" className="mb-12" />
           <Skeleton active paragraph={{ rows: 4 }} />

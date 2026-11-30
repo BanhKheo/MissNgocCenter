@@ -1,5 +1,4 @@
 import { LogoutOutlined } from '@ant-design/icons';
-import { useQueryClient } from '@tanstack/react-query';
 import { Button, Drawer, Layout, Modal } from 'antd';
 import { useEffect, useState } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
@@ -29,7 +28,6 @@ const initialCollapsed = () => {
 /** Khung chung sau khi đăng nhập: menu trái (máy tính) / ngăn kéo (điện thoại), thanh đầu trang, nội dung trang */
 export function AppLayout() {
   const dispatch = useAppDispatch();
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -39,7 +37,6 @@ export function AppLayout() {
 
   const logout = () => {
     dispatch(loggedOut());
-    queryClient.clear();
     navigate(RoutePaths.login, { replace: true });
   };
 

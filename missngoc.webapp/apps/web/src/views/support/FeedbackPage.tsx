@@ -3,7 +3,7 @@ import { Badge, Button, Card, Flex, Input, Pagination, Select, Table, Tabs, Tag 
 import { useEffect, useState } from 'react';
 import { useFeedback } from '../../api/queries';
 import { FEEDBACK_STATUS_LABEL, FEEDBACK_TYPE_LABEL, type FeedbackRow, type FeedbackStatus, type FeedbackType } from '../../api/types';
-import { LoadError } from '../../components/LoadError';
+import { LOAD_FAILED_TEXT, QueryError } from '../../components/LoadError';
 import { MobileCards } from '../../components/MobileCards';
 import { PageHeader } from '../../components/PageHeader';
 import { useIsMobile } from '../../hooks/useIsMobile';
@@ -42,7 +42,7 @@ export function FeedbackPage() {
           </Button>
         }
       />
-      {list.isError && <LoadError error={list.error} what="danh sách góp ý" onRetry={() => void list.refetch()} />}
+      <QueryError query={list} what="danh sách góp ý" />
       <Card styles={{ body: { padding: '0 24px 16px' } }}>
         <Tabs
           activeKey={scope}
@@ -96,7 +96,7 @@ export function FeedbackPage() {
             loading={list.isLoading}
             rowKey={(r) => r.id}
             onOpen={(r) => setOpenId(r.id)}
-            empty={scope === 'mine' ? 'Bạn chưa gửi góp ý nào' : 'Chưa có góp ý nào'}
+            empty={list.isLoadingError ? LOAD_FAILED_TEXT : scope === 'mine' ? 'Bạn chưa gửi góp ý nào' : 'Chưa có góp ý nào'}
             render={(r) => ({
               title: (
                 <>
@@ -120,7 +120,7 @@ export function FeedbackPage() {
           loading={list.isLoading}
           dataSource={list.data?.items ?? []}
           scroll={{ x: true }}
-          locale={{ emptyText: scope === 'mine' ? 'Bạn chưa gửi góp ý nào. Bấm "Thêm mới" để gửi.' : 'Chưa có góp ý nào' }}
+          locale={{ emptyText: list.isLoadingError ? LOAD_FAILED_TEXT : scope === 'mine' ? 'Bạn chưa gửi góp ý nào. Bấm "Thêm mới" để gửi.' : 'Chưa có góp ý nào' }}
           pagination={{ current: page, pageSize: 20, total: list.data?.total ?? 0, onChange: setPage, hideOnSinglePage: true, showSizeChanger: false }}
           onRow={(r) => clickableRow(() => setOpenId(r.id))}
           columns={[

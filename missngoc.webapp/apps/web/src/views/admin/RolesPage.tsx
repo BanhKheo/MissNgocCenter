@@ -6,6 +6,7 @@ import { del, errorMessage, post, put } from '../../api/client';
 import { usePermissions, useRole, useRoles, useApiMutation } from '../../api/queries';
 import type { PermissionGroup, RoleRow } from '../../api/types';
 import { AddButton, EditButton, RowAction } from '../../components/buttons';
+import { LOAD_FAILED_TEXT, QueryError } from '../../components/LoadError';
 import { PageHeader } from '../../components/PageHeader';
 
 const PERM_LABEL = Object.fromEntries(APP_PERMISSIONS.map((p) => [p.code, p.displayName]));
@@ -96,10 +97,12 @@ export function RolesPage() {
         subtitle="Mỗi tài khoản có 1 vai trò. Một người cần quyền của 2 vai trò thì tạo vai trò mới gộp các quyền đó. Vai trò ADMIN luôn có mọi quyền."
         actions={<AddButton text="Tạo vai trò" onClick={() => setCreateOpen(true)} />}
       />
+      <QueryError query={roles} what="danh sách vai trò" />
       <Card styles={{ body: { padding: 0 } }}>
         <Table<RoleRow>
           rowKey="id"
           loading={roles.isLoading}
+          locale={{ emptyText: roles.isLoadingError ? LOAD_FAILED_TEXT : undefined }}
           dataSource={roles.data}
           pagination={false}
           scroll={{ x: true }}
@@ -146,6 +149,7 @@ export function RolesPage() {
         width={640}
         destroyOnHidden
       >
+        <QueryError query={role} what="quyền của vai trò" />
         {role.data && (
           <>
             <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Mô tả" disabled={!role.data.editable} className="mb-12" />
@@ -169,6 +173,7 @@ export function RolesPage() {
             <Input placeholder="Ví dụ: Giáo vụ kiêm giáo viên" />
           </Form.Item>
         </Form>
+        <QueryError query={permissions} what="danh sách quyền" />
         <PermissionMatrix groups={permissions.data ?? []} value={createPerms} onChange={setCreatePerms} />
       </Modal>
     </div>

@@ -6,7 +6,7 @@ import { PMS, RoutePaths } from '@missngoc/core';
 import { useClassOptions, useExams } from '../../api/queries';
 import type { ExamRow } from '../../api/types';
 import { AddButton, RowAction } from '../../components/buttons';
-import { LoadError } from '../../components/LoadError';
+import { LOAD_FAILED_TEXT, QueryError } from '../../components/LoadError';
 import { MobileCards } from '../../components/MobileCards';
 import { PageHeader } from '../../components/PageHeader';
 import { useIsMobile } from '../../hooks/useIsMobile';
@@ -47,7 +47,7 @@ export function ExamListPage() {
   return (
     <div>
       <PageHeader title="Bài kiểm tra" actions={<AddButton isRender={canCreate} text="Tạo bài kiểm tra" onClick={() => setFormOpen(true)} />} />
-      {exams.isError && <LoadError error={exams.error} what="danh sách bài kiểm tra" onRetry={() => void exams.refetch()} />}
+      <QueryError query={exams} what="danh sách bài kiểm tra" />
       <Flex gap={12} wrap className="toolbar">
         <Input
           allowClear
@@ -93,7 +93,7 @@ export function ExamListPage() {
           loading={exams.isLoading}
           rowKey={(e) => e.id}
           onOpen={(e) => navigate(RoutePaths.examDetail(e.id))}
-          empty="Không có bài kiểm tra nào phù hợp bộ lọc"
+          empty={exams.isLoadingError ? LOAD_FAILED_TEXT : 'Không có bài kiểm tra nào phù hợp bộ lọc'}
           render={(e) => ({
             title: e.title,
             meta: `${e.class.name} · ${formatDate(e.examDate)} · ${e.questionCount} câu`,
@@ -114,6 +114,7 @@ export function ExamListPage() {
         <Table<ExamRow>
           rowKey="id"
           loading={exams.isLoading}
+          locale={{ emptyText: exams.isLoadingError ? LOAD_FAILED_TEXT : undefined }}
           dataSource={exams.data?.items}
           onRow={(r) => clickableRow(() => navigate(RoutePaths.examDetail(r.id)))}
           pagination={{ current: page, pageSize: 20, total: exams.data?.total, onChange: setPage, hideOnSinglePage: true }}

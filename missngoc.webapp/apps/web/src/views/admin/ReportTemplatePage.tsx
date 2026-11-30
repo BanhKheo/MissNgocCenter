@@ -6,7 +6,7 @@ import { qk, useApiMutation, useReportTemplate } from '../../api/queries';
 import type { ReportTemplateConfig } from '../../api/types';
 import { RowAction, SaveButton } from '../../components/buttons';
 import { ColorSwatch } from '../../components/ColorSwatch';
-import { LoadError } from '../../components/LoadError';
+import { QueryError } from '../../components/LoadError';
 import { PageHeader } from '../../components/PageHeader';
 
 const COLUMN_OPTIONS = [
@@ -36,7 +36,7 @@ export function ReportTemplatePage() {
     if (tpl.data) setConfig(structuredClone(tpl.data));
   }, [tpl.data]);
 
-  if (tpl.isError) return <LoadError error={tpl.error} what="mẫu bảng điểm" onRetry={() => void tpl.refetch()} />;
+  if (tpl.isLoadingError) return <QueryError query={tpl} what="mẫu bảng điểm" />;
   if (!config) return <Card loading />;
 
   const set = (patch: Partial<ReportTemplateConfig>) => setConfig((c) => (c ? { ...c, ...patch } : c));

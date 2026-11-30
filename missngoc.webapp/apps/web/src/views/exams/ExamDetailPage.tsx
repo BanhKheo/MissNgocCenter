@@ -25,7 +25,7 @@ import { qk, useAnswerKeys, useExam, useGradebookTemplate, useSubmissions } from
 import type { AnswerKeyGrid, ExamRow, SubmissionDetail, SubmissionRow } from '../../api/types';
 import { ImportExcelButton, RowAction } from '../../components/buttons';
 import { ImportModal } from '../../components/ImportModal';
-import { LoadError } from '../../components/LoadError';
+import { QueryError } from '../../components/LoadError';
 import { PageHeader } from '../../components/PageHeader';
 import { SparkIcon } from '../../components/SparkIcon';
 import { StatusTag } from '../../components/StatusTag';
@@ -196,7 +196,7 @@ export function ExamDetailPage() {
   };
 
   const e = exam.data;
-  if (exam.isError) return <LoadError error={exam.error} what="bài kiểm tra" onRetry={() => void exam.refetch()} />;
+  if (exam.isLoadingError) return <QueryError query={[exam, subs]} what="bài kiểm tra" />;
   if (!e) return <Card loading />;
   const needsReview = (subs.data ?? []).filter((s) => s.status === 'NEEDS_REVIEW');
   const manual = e.gradingMode === 'MANUAL';
@@ -465,6 +465,7 @@ export function ExamDetailPage() {
 
   return (
     <div>
+      <QueryError query={[exam, subs]} what="bài kiểm tra" />
       <PageHeader
         parents={[
           { label: 'Quản lý lớp học', to: RoutePaths.classes },

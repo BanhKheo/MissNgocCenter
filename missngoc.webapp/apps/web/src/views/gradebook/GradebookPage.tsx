@@ -10,6 +10,7 @@ import { del, downloadBlob, errorMessage, post, put, saveBlob } from '../../api/
 import { qk, useClass, useGradebook } from '../../api/queries';
 import type { GbCell, GbColumn, GbRow, Gradebook } from '../../api/types';
 import { ExportExcelButton } from '../../components/buttons';
+import { LOAD_FAILED_TEXT, QueryError } from '../../components/LoadError';
 import { PageHeader } from '../../components/PageHeader';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useCan } from '../../store';
@@ -333,6 +334,7 @@ export function GradebookPage() {
         )}
       </Flex>
 
+      <QueryError query={gb} what="sổ điểm" />
       <Card styles={{ body: { padding: 0 } }}>
         <Table<GbRow>
           className="gb-table"
@@ -345,7 +347,7 @@ export function GradebookPage() {
           dataSource={g?.rows}
           columns={columns}
           scroll={{ x: 'max-content' }}
-          locale={{ emptyText: 'Lớp chưa có học sinh' }}
+          locale={{ emptyText: gb.isLoadingError ? LOAD_FAILED_TEXT : 'Lớp chưa có học sinh' }}
         />
       </Card>
 

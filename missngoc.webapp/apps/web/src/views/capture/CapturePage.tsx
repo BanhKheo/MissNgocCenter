@@ -7,7 +7,7 @@ import { RoutePaths } from '@missngoc/core';
 import { errorMessage, isNetworkError, upload } from '../../api/client';
 import { qk, useClassOptions, useExam, useExams, useSubmissions } from '../../api/queries';
 import type { SubmissionRow } from '../../api/types';
-import { LoadError } from '../../components/LoadError';
+import { QueryError } from '../../components/LoadError';
 import { StatusTag } from '../../components/StatusTag';
 import { formatDate } from '../../utils/format';
 import { pressable } from '../../utils/rowProps';
@@ -286,9 +286,8 @@ export function CapturePage() {
             className="mb-8"
           />
 
-          {subs.isError ? (
-            <LoadError error={subs.error} what="danh sách học sinh" onRetry={() => void subs.refetch()} className="mt-8" />
-          ) : subs.isLoading ? (
+          <QueryError query={subs} what="danh sách học sinh" className="mb-8" />
+          {subs.isLoadingError ? null : subs.isLoading ? (
             <div role="status" aria-busy="true" aria-label="Đang tải danh sách học sinh">
               {[0, 1, 2, 3, 4].map((i) => (
                 <Skeleton.Button key={i} active block className="capture-skeleton" />

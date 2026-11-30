@@ -9,6 +9,7 @@ import { PMS, RoutePaths, WEEKDAY_LABEL } from '@missngoc/core';
 import { errorMessage, put } from '../../api/client';
 import { qk, useGradebookTemplate, useSession } from '../../api/queries';
 import type { SessionDetail } from '../../api/types';
+import { QueryError } from '../../components/LoadError';
 import { PageHeader } from '../../components/PageHeader';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useCan } from '../../store';
@@ -158,7 +159,7 @@ export function SessionPage() {
   const dateText = s ? ymd(s.date).split('-').reverse().join('/') : '';
   const weekday = s ? WEEKDAY_LABEL[dayjs(ymd(s.date)).day() || 7] : '';
 
-  if (session.isError) return <Card>Không tìm thấy buổi học.</Card>;
+  if (session.isLoadingError) return <QueryError query={[session, template]} what="buổi học" />;
 
   return (
     <div>
@@ -169,6 +170,7 @@ export function SessionPage() {
         tags={s && (ymd(s.date) > today ? <Tag>Dự kiến</Tag> : <Tag color="green">Đã học</Tag>)}
         subtitle={s ? [weekday, s.className, s.note].filter(Boolean).join(' · ') : undefined}
       />
+      <QueryError query={[session, template]} what="buổi học" />
       <Card loading={session.isLoading || template.isLoading}>
         <Tabs items={[{ key: 'att', label: 'Chuyên cần' }]} />
         {exams.length > 0 && (

@@ -5,7 +5,7 @@ import { PMS, RoutePaths } from '@missngoc/core';
 import { useClasses, useExams } from '../../api/queries';
 import type { ClassRow, ExamRow } from '../../api/types';
 import { RowAction } from '../../components/buttons';
-import { LoadError } from '../../components/LoadError';
+import { LOAD_FAILED_TEXT, QueryError } from '../../components/LoadError';
 import { MobileCards } from '../../components/MobileCards';
 import { PageHeader } from '../../components/PageHeader';
 import { useIsMobile } from '../../hooks/useIsMobile';
@@ -66,26 +66,25 @@ export function DashboardPage() {
   return (
     <div>
       <PageHeader title="Tổng quan" subtitle={profile ? `Xin chào, ${profile.fullName}` : undefined} />
-      {classes.isError && <LoadError error={classes.error} what="danh sách lớp" onRetry={() => void classes.refetch()} />}
-      {exams.isError && <LoadError error={exams.error} what="bài kiểm tra" onRetry={() => void exams.refetch()} />}
+      <QueryError query={[classes, exams]} what="số liệu" />
       <Row gutter={[12, 12]} className="mb-16">
         {canClasses && (
           <>
             <Col xs={12} md={6}>
-              <Tile label="Lớp đang hoạt động" value={classes.data?.total} failed={classes.isError} onClick={() => navigate(RoutePaths.classes)} />
+              <Tile label="Lớp đang hoạt động" value={classes.data?.total} failed={classes.isLoadingError} onClick={() => navigate(RoutePaths.classes)} />
             </Col>
             <Col xs={12} md={6}>
-              <Tile label="Học sinh" value={classes.data ? students : undefined} failed={classes.isError} />
+              <Tile label="Học sinh" value={classes.data ? students : undefined} failed={classes.isLoadingError} />
             </Col>
           </>
         )}
         {canExams && (
           <>
             <Col xs={12} md={6}>
-              <Tile label="Bài kiểm tra đang mở" value={exams.data?.total} failed={exams.isError} onClick={() => navigate(RoutePaths.exams)} />
+              <Tile label="Bài kiểm tra đang mở" value={exams.data?.total} failed={exams.isLoadingError} onClick={() => navigate(RoutePaths.exams)} />
             </Col>
             <Col xs={12} md={6}>
-              <Tile label="Bài chờ chấm / cần duyệt" value={exams.data ? `${awaiting} / ${needsReview}` : undefined} failed={exams.isError} tone={needsReview > 0 ? 'warn' : undefined} />
+              <Tile label="Bài chờ chấm / cần duyệt" value={exams.data ? `${awaiting} / ${needsReview}` : undefined} failed={exams.isLoadingError} tone={needsReview > 0 ? 'warn' : undefined} />
             </Col>
           </>
         )}
@@ -99,7 +98,7 @@ export function DashboardPage() {
               items={recent}
               rowKey={(e) => e.id}
               loading={exams.isLoading}
-              empty={exams.isError ? 'Không tải được dữ liệu' : 'Chưa có bài kiểm tra đang mở'}
+              empty={exams.isLoadingError ? LOAD_FAILED_TEXT : 'Chưa có bài kiểm tra đang mở'}
               onOpen={openExam}
               render={(e) => ({
                 title: e.title,
@@ -116,7 +115,7 @@ export function DashboardPage() {
             <Table<ExamRow>
               rowKey="id"
               loading={exams.isLoading}
-              locale={{ emptyText: exams.isError ? 'Không tải được dữ liệu' : 'Chưa có bài kiểm tra đang mở' }}
+              locale={{ emptyText: exams.isLoadingError ? LOAD_FAILED_TEXT : 'Chưa có bài kiểm tra đang mở' }}
               dataSource={recent}
               pagination={false}
               scroll={{ x: true }}
@@ -158,7 +157,7 @@ export function DashboardPage() {
               items={topClasses}
               rowKey={(c) => c.id}
               loading={classes.isLoading}
-              empty={classes.isError ? 'Không tải được dữ liệu' : 'Chưa có lớp đang hoạt động'}
+              empty={classes.isLoadingError ? LOAD_FAILED_TEXT : 'Chưa có lớp đang hoạt động'}
               onOpen={openClass}
               render={(c) => ({
                 title: c.name,
@@ -170,7 +169,7 @@ export function DashboardPage() {
             <Table<ClassRow>
               rowKey="id"
               loading={classes.isLoading}
-              locale={{ emptyText: classes.isError ? 'Không tải được dữ liệu' : 'Chưa có lớp đang hoạt động' }}
+              locale={{ emptyText: classes.isLoadingError ? LOAD_FAILED_TEXT : 'Chưa có lớp đang hoạt động' }}
               dataSource={topClasses}
               pagination={false}
               scroll={{ x: true }}

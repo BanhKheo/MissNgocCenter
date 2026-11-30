@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { errorMessage, post, put } from '../../api/client';
 import { qk, useAiSettings, useAiUsage } from '../../api/queries';
 import type { AiSettings, AiTestResult } from '../../api/types';
+import { LOAD_FAILED_TEXT, QueryError } from '../../components/LoadError';
 import { PageHeader } from '../../components/PageHeader';
 
 /** 2,39 $ theo cách viết Việt Nam; số rất nhỏ ghi "< 0,01 $" */
@@ -44,7 +45,8 @@ function UsageTab() {
         {state}
       </Flex>
 
-      <Card loading={!u} styles={{ body: { padding: '16px 24px' } }} className="mb-16">
+      <QueryError query={usage} what="số liệu dùng AI" />
+      <Card loading={!u} styles={{ body: { padding: '16px 24px' } }} className={usage.isLoadingError ? 'hidden' : 'mb-16'}>
         {u && (
           <>
             <Flex justify="space-between" align="flex-end" gap={12}>
@@ -92,7 +94,7 @@ function UsageTab() {
               loading={usage.isLoading}
               pagination={false}
               dataSource={u?.byUser ?? []}
-              locale={{ emptyText: 'Chưa có lượt dùng' }}
+              locale={{ emptyText: usage.isLoadingError ? LOAD_FAILED_TEXT : 'Chưa có lượt dùng' }}
               columns={[
                 { title: 'Nhân sự', dataIndex: 'fullName', render: (v: string) => <b>{v}</b> },
                 { title: 'Câu hỏi', dataIndex: 'questions', align: 'right', width: 90 },
@@ -109,7 +111,7 @@ function UsageTab() {
               loading={usage.isLoading}
               pagination={false}
               dataSource={u?.byFeature ?? []}
-              locale={{ emptyText: 'Chưa có lượt dùng' }}
+              locale={{ emptyText: usage.isLoadingError ? LOAD_FAILED_TEXT : 'Chưa có lượt dùng' }}
               columns={[
                 { title: 'Tính năng', dataIndex: 'label', render: (v: string) => <b>{v}</b> },
                 { title: 'Lượt', dataIndex: 'calls', align: 'right', width: 70 },
@@ -119,7 +121,7 @@ function UsageTab() {
             />
             <div className="ai-days">
               <b>Theo ngày</b>
-              {(u?.byDay ?? []).length === 0 && <div className="muted">Chưa có lượt dùng</div>}
+              {(u?.byDay ?? []).length === 0 && <div className="muted">{usage.isLoadingError ? LOAD_FAILED_TEXT : 'Chưa có lượt dùng'}</div>}
               {(u?.byDay ?? []).map((d) => (
                 <div key={d.date} className="ai-day">
                   <span className="muted ai-day-date">{dmShort(d.date)}</span>
@@ -188,7 +190,8 @@ function SettingsTab() {
 
   return (
     <div style={{ maxWidth: 720 }}>
-      <Card loading={!s} styles={{ body: { padding: 24 } }}>
+      <QueryError query={settings} what="cài đặt AI" />
+      <Card loading={!s} styles={{ body: { padding: 24 } }} className={settings.isLoadingError ? 'hidden' : undefined}>
         <Flex justify="space-between" align="center" gap={16} className="mb-20">
           <div>
             <b>Bật trợ lý AI</b>

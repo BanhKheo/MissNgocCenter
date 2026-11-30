@@ -1450,6 +1450,10 @@ body:has(.ant-modal-wrap:not([style*='display: none'])) .ai-fab {
   white-space: nowrap;
 }
 
+.hidden {
+  display: none !important;
+}
+
 /* ---------- Tiện ích khoảng cách (thay cho style={{ ... }} lặp lại trong trang) ----------
    !important để thắng CSS-in-JS của antd như style nội tuyến trước đây. */
 .w-full { width: 100% !important; }

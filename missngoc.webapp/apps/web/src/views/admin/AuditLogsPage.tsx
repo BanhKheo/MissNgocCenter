@@ -2,7 +2,7 @@ import { Card, Input, Table } from 'antd';
 import { useState } from 'react';
 import { useAuditLogs } from '../../api/queries';
 import type { AuditLogRow } from '../../api/types';
-import { LoadError } from '../../components/LoadError';
+import { LOAD_FAILED_TEXT, QueryError } from '../../components/LoadError';
 import { PageHeader } from '../../components/PageHeader';
 import { formatDateTime } from '../../utils/format';
 
@@ -43,13 +43,14 @@ export function AuditLogsPage() {
   return (
     <div>
       <PageHeader title="Nhật ký thao tác" />
-      {logs.isError && <LoadError error={logs.error} what="nhật ký" onRetry={() => void logs.refetch()} />}
+      <QueryError query={logs} what="nhật ký" />
       <Input.Search allowClear placeholder="Lọc theo thao tác, ví dụ answer-key" style={{ maxWidth: 320, marginBottom: 12 }} onSearch={(v) => { setKeyword(v); setPage(1); }} />
       <Card styles={{ body: { padding: 0 } }}>
         <Table<AuditLogRow>
           rowKey="id"
           size="small"
           loading={logs.isLoading}
+          locale={{ emptyText: logs.isLoadingError ? LOAD_FAILED_TEXT : undefined }}
           dataSource={logs.data?.items}
           pagination={{ current: page, pageSize: 50, total: logs.data?.total, onChange: setPage, hideOnSinglePage: true }}
           scroll={{ x: true }}

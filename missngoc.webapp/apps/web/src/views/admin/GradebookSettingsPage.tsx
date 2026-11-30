@@ -7,6 +7,7 @@ import { qk, useCategories, useGradebookTemplate } from '../../api/queries';
 import type { AssessmentCategory, AttendanceCode, GradebookTemplate, HomeworkCode } from '../../api/types';
 import { AddButton, RowAction, SaveButton } from '../../components/buttons';
 import { ColorSwatch } from '../../components/ColorSwatch';
+import { LOAD_FAILED_TEXT, QueryError } from '../../components/LoadError';
 import { PageHeader } from '../../components/PageHeader';
 
 /** Ô xem trước tiêu đề cột với màu đang chọn */
@@ -80,10 +81,12 @@ function CategoriesCard() {
       <p className="hint" style={{ marginTop: 0, marginBottom: 8 }}>
         Điểm trung bình = Σ(hệ số × điểm) / Σ hệ số, chỉ tính các bài có điểm. Mỗi bài kiểm tra chọn một loại; cần thì đặt hệ số riêng cho bài đó.
       </p>
+      <QueryError query={categories} what="loại bài" className="mb-8" />
       <Table<AssessmentCategory>
         size="small"
         rowKey="id"
         loading={categories.isLoading}
+        locale={{ emptyText: categories.isLoadingError ? LOAD_FAILED_TEXT : undefined }}
         dataSource={categories.data}
         pagination={false}
         scroll={{ x: true }}
@@ -236,8 +239,9 @@ export function GradebookSettingsPage() {
       <Space orientation="vertical" className="w-full" size={12}>
         <CategoriesCard />
 
+        {(tpl.isLoadingError || tpl.isRefetchError) && <QueryError query={tpl} what="mẫu sổ điểm" className="" />}
         {!config ? (
-          <Card loading />
+          !tpl.isLoadingError && <Card loading />
         ) : (
           <>
             <Card size="small" title="Tiêu đề và màu sổ điểm">

@@ -8,6 +8,7 @@ import { useClasses, useUserOptions } from '../../api/queries';
 import type { ClassRow } from '../../api/types';
 import { AddButton, RowAction } from '../../components/buttons';
 import { MobileCards } from '../../components/MobileCards';
+import { LOAD_FAILED_TEXT, QueryError } from '../../components/LoadError';
 import { PageHeader } from '../../components/PageHeader';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useCan } from '../../store';
@@ -59,6 +60,7 @@ export function ClassListPage() {
   return (
     <div>
       <PageHeader title="Quản lý lớp học" actions={<AddButton isRender={canEdit} text="Thêm lớp học" onClick={() => setFormOpen(true)} />} />
+      <QueryError query={classes} what="danh sách lớp" />
       <Flex gap={12} wrap className="toolbar">
         <Input
           allowClear
@@ -119,7 +121,7 @@ export function ClassListPage() {
           loading={classes.isLoading}
           rowKey={(c) => c.id}
           onOpen={(c) => navigate(RoutePaths.classDetail(c.id))}
-          empty="Không có lớp nào phù hợp bộ lọc"
+          empty={classes.isLoadingError ? LOAD_FAILED_TEXT : 'Không có lớp nào phù hợp bộ lọc'}
           render={(c) => ({
             title: c.name,
             meta: (
@@ -143,6 +145,7 @@ export function ClassListPage() {
         <Table<ClassRow>
           rowKey="id"
           loading={classes.isLoading}
+          locale={{ emptyText: classes.isLoadingError ? LOAD_FAILED_TEXT : undefined }}
           dataSource={classes.data?.items}
           onRow={(r) => clickableRow(() => navigate(RoutePaths.classDetail(r.id)))}
           pagination={{ current: page, pageSize: 20, total: classes.data?.total, onChange: setPage, hideOnSinglePage: true }}

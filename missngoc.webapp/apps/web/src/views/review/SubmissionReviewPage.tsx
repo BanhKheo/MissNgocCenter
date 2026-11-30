@@ -9,7 +9,7 @@ import { errorMessage, patch, post } from '../../api/client';
 import { qk, useSubmission, useSubmissions } from '../../api/queries';
 import type { SubmissionDetail } from '../../api/types';
 import { AuthImage } from '../../components/AuthImage';
-import { LoadError } from '../../components/LoadError';
+import { QueryError } from '../../components/LoadError';
 import { PageHeader } from '../../components/PageHeader';
 import { StatusTag } from '../../components/StatusTag';
 import { useCan } from '../../store';
@@ -115,7 +115,7 @@ export function SubmissionReviewPage() {
     }
   };
 
-  if (sub.isError) return <LoadError error={sub.error} what="bài làm" onRetry={() => void sub.refetch()} />;
+  if (sub.isLoadingError) return <QueryError query={sub} what="bài làm" />;
   if (!d) return <Card loading />;
 
   const versionSelect = d.exam.versionCodes.length > 1 && (
@@ -198,6 +198,7 @@ export function SubmissionReviewPage() {
 
   return (
     <div>
+      <QueryError query={sub} what="bài làm" />
       <PageHeader
         back={{ label: d.exam.title, to: RoutePaths.examDetail(examId) }}
         title={d.student.fullName}

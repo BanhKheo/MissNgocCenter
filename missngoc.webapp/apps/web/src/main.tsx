@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { App as AntApp, ConfigProvider } from 'antd';
 import viVN from 'antd/locale/vi_VN';
 import dayjs from 'dayjs';
@@ -8,6 +8,7 @@ import ReactDOM from 'react-dom/client';
 import { Provider } from 'react-redux';
 import { BrowserRouter } from 'react-router-dom';
 import { App } from './App';
+import { queryClient } from './api/queryClient';
 import { store } from './store';
 import './styles.css';
 import { applyCssVars, buildAntdTheme } from './theme';
@@ -16,12 +17,6 @@ import { useReducedMotion } from './hooks/useReducedMotion';
 
 dayjs.locale('vi');
 applyCssVars(getThemeMode()); // đặt màu trước khi vẽ, tránh nháy giao diện sáng
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 10_000 },
-  },
-});
 
 function Root() {
   const mode = useThemeMode();

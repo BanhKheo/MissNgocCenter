@@ -16,6 +16,14 @@ export function PageSkeleton() {
   );
 }
 
+const UUID = /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi;
+
+interface Props {
+  children: ReactNode;
+  /** Đổi giá trị thì xoá lỗi đang hiện */
+  resetKey: string;
+}
+
 interface State {
   error: Error | null;
 }
@@ -23,11 +31,15 @@ interface State {
 /** Bản mới vừa triển khai thì tệp mã cũ không còn: tải lại trang là đủ */
 const isChunkError = (e: Error) => /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(e.message);
 
-class ErrorBoundary extends Component<{ children: ReactNode }, State> {
+class ErrorBoundary extends Component<Props, State> {
   state: State = { error: null };
 
   static getDerivedStateFromError(error: Error): State {
     return { error };
+  }
+
+  componentDidUpdate(prev: Props) {
+    if (this.state.error && prev.resetKey !== this.props.resetKey) this.setState({ error: null });
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
@@ -55,13 +67,14 @@ class ErrorBoundary extends Component<{ children: ReactNode }, State> {
 
 /**
  * Bọc nội dung trang trong khung chính: một trang lỗi không làm trắng cả app (menu, đầu trang vẫn còn),
- * và hiện khung chờ khi mã trang đang tải. Đổi trang thì khung lỗi tự xoá (key theo đường dẫn).
+ * và hiện khung chờ khi mã trang đang tải. Đổi đường dẫn thì khung lỗi tự xoá.
+ * Khung chờ theo loại trang (bỏ mã id): sang bài làm kế tiếp vẫn là trang Duyệt bài, không dựng lại trang.
  */
 export function RouteBoundary({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   return (
-    <ErrorBoundary key={pathname}>
-      <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
+    <ErrorBoundary resetKey={pathname}>
+      <Suspense key={pathname.replace(UUID, ':id')} fallback={<PageSkeleton />}>{children}</Suspense>
     </ErrorBoundary>
   );
 }

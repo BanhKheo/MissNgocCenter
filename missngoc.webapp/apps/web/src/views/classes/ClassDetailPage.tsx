@@ -10,6 +10,7 @@ import type { ExamRow, StudentRow } from '../../api/types';
 import { AddButton, ArchiveButton, EditButton, ImportExcelButton, RowAction } from '../../components/buttons';
 import { ImportModal } from '../../components/ImportModal';
 import { MobileCards } from '../../components/MobileCards';
+import { LOAD_FAILED_TEXT, QueryError } from '../../components/LoadError';
 import { PageHeader } from '../../components/PageHeader';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useCan } from '../../store';
@@ -119,6 +120,7 @@ export function ClassDetailPage() {
         }
       />
 
+      <QueryError query={[cls, students, sessions, exams]} what="dữ liệu của lớp" />
       <Card className="card-tight">
         <Tabs
           defaultActiveKey="students"
@@ -147,7 +149,7 @@ export function ClassDetailPage() {
             },
             {
               key: 'students',
-              label: isMobile ? 'Học sinh' : `Học sinh (${activeStudents.length})`,
+              label: isMobile || !students.data ? 'Học sinh' : `Học sinh (${activeStudents.length})`,
               children: (
                 <>
                   <Flex gap={12} wrap align="center" className="toolbar">
@@ -163,7 +165,7 @@ export function ClassDetailPage() {
                     {canEdit && <AddButton icon={<UserAddOutlined />} text="Thêm học sinh vào lớp" onClick={() => setStudentForm({ open: true, value: null })} />}
                     {canEdit && <ImportExcelButton onClick={() => setImportOpen(true)} />}
                     <Button className="btn-soft" icon={<UserDeleteOutlined />} onClick={() => setShowLeft((v) => !v)}>
-                      Đã nghỉ ({leftCount})
+                      {students.data ? `Đã nghỉ (${leftCount})` : 'Đã nghỉ'}
                     </Button>
                     <Checkbox checked={showLeft} onChange={(e) => setShowLeft(e.target.checked)} style={{ marginLeft: 'auto' }}>
                       Hiển thị học sinh đã nghỉ / đã chuyển lớp
@@ -172,6 +174,7 @@ export function ClassDetailPage() {
                   <Table<StudentRow>
                     rowKey="id"
                     loading={students.isLoading}
+                    locale={{ emptyText: students.isLoadingError ? LOAD_FAILED_TEXT : undefined }}
                     dataSource={filteredStudents}
                     pagination={false}
                     scroll={{ x: true }}
@@ -241,7 +244,7 @@ export function ClassDetailPage() {
             },
             {
               key: 'schedule',
-              label: isMobile ? 'Lịch học' : `Lịch học (${sessionList.length})`,
+              label: isMobile || !sessions.data ? 'Lịch học' : `Lịch học (${sessionList.length})`,
               children: c && <ClassScheduleTab cls={c} canEditSchedule={canEdit} canManageSessions={canSessions} />,
             },
             {
@@ -252,17 +255,15 @@ export function ClassDetailPage() {
                   <Flex gap={12} wrap className="mb-16">
                     <div className="stat-tile">
                       <div className="label">Sĩ số</div>
-                      <div className="value">{activeStudents.length}</div>
+                      <div className="value">{students.data ? activeStudents.length : '—'}</div>
                     </div>
                     <div className="stat-tile">
                       <div className="label">Số buổi đã học</div>
-                      <div className="value">
-                        {held}/{sessionList.length}
-                      </div>
+                      <div className="value">{sessions.data ? `${held}/${sessionList.length}` : '—'}</div>
                     </div>
                     <div className="stat-tile">
                       <div className="label">Buổi đã điểm danh</div>
-                      <div className="value good">{recorded}</div>
+                      <div className="value good">{sessions.data ? recorded : '—'}</div>
                     </div>
                   </Flex>
                   <p className="muted">Điểm danh, bài tập về nhà và điểm các bài kiểm tra của cả lớp nằm trong sổ điểm. Điểm danh từng buổi mở ở tab Lịch học.</p>
@@ -274,7 +275,7 @@ export function ClassDetailPage() {
             },
             {
               key: 'exams',
-              label: isMobile ? 'Kiểm tra' : `Kiểm tra (${exams.data?.total ?? 0})`,
+              label: isMobile || !exams.data ? 'Kiểm tra' : `Kiểm tra (${exams.data.total})`,
               children: (
                 <>
                   <AddButton isRender={canExam} text="Tạo bài kiểm tra" className="mb-16" onClick={() => setExamForm(true)} />
@@ -285,7 +286,7 @@ export function ClassDetailPage() {
                       loading={exams.isLoading}
                       rowKey={(e) => e.id}
                       onOpen={(e) => navigate(RoutePaths.examDetail(e.id))}
-                      empty="Lớp chưa có bài kiểm tra"
+                      empty={exams.isLoadingError ? LOAD_FAILED_TEXT : 'Lớp chưa có bài kiểm tra'}
                       render={(e) => ({
                         title: e.title,
                         meta: `${formatDate(e.examDate)}${e.category ? ` · ${e.category.name}` : ''} · tối đa ${e.maxScore}`,
@@ -304,6 +305,7 @@ export function ClassDetailPage() {
                   <Table
                     rowKey="id"
                     loading={exams.isLoading}
+                    locale={{ emptyText: exams.isLoadingError ? LOAD_FAILED_TEXT : undefined }}
                     dataSource={exams.data?.items}
                     pagination={false}
                     scroll={{ x: true }}
