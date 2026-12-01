@@ -166,7 +166,7 @@ export function ClassScheduleTab({ cls, canEditSchedule, canManageSessions }: { 
             </Button>
           </Space>
           <Space>
-            <DatePicker value={extraDate} onChange={setExtraDate} format="DD/MM/YYYY" placeholder="Thêm buổi học" style={{ width: 170 }} />
+            <DatePicker aria-label="Ngày của buổi học thêm" value={extraDate} onChange={setExtraDate} format="DD/MM/YYYY" placeholder="Thêm buổi học" style={{ width: 170 }} />
             <Button icon={<PlusOutlined />} disabled={!extraDate} loading={busy === 'extra'} onClick={addExtra}>
               Tạo
             </Button>
@@ -274,7 +274,7 @@ export function ClassScheduleTab({ cls, canEditSchedule, canManageSessions }: { 
           },
           { title: 'Ghi chú', dataIndex: 'note', render: (v: string | null) => v ?? <span className="muted">—</span> },
           {
-            title: '',
+            title: <span className="sr-only">Thao tác</span>,
             key: 'actions',
             width: 130,
             render: (_: unknown, s: SessionRow) => (

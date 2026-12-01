@@ -1,12 +1,16 @@
 import { LogoutOutlined } from '@ant-design/icons';
-import { Button, Drawer, Layout, Modal } from 'antd';
-import { useEffect, useState } from 'react';
-import { Outlet, useNavigate } from 'react-router-dom';
+import { App, Button, Drawer, Layout, Modal } from 'antd';
+import { useEffect, useRef, useState } from 'react';
+import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { RoutePaths } from '@missngoc/core';
+import { CAPTURE } from '../auth/permissions';
 import { AssistantFab } from '../components/AssistantFab';
 import { RouteBoundary } from '../components/RouteBoundary';
 import { useIsMobile } from '../hooks/useIsMobile';
-import { loggedOut, useAppDispatch } from '../store';
+import { hasUnsavedChanges, UNSAVED_CONFIRM } from '../hooks/useUnsavedGuard';
+import { loggedOut, selectProfile, useAppDispatch, useAppSelector, useCan } from '../store';
+import { usePhotoUploader } from '../uploads/photoQueue';
+import { pageKindOf } from '../utils/pageKind';
 import { AppHeader } from './AppHeader';
 import { AppSider, Brand, NavMenu } from './AppSider';
 
@@ -21,7 +25,12 @@ const GUIDE = [
 // Nhớ lựa chọn thu gọn menu giữa các lần mở; lần đầu thu gọn sẵn khi màn hình hẹp (máy tính bảng)
 const COLLAPSE_KEY = 'mn.siderCollapsed';
 const initialCollapsed = () => {
-  const saved = localStorage.getItem(COLLAPSE_KEY);
+  let saved: string | null = null;
+  try {
+    saved = localStorage.getItem(COLLAPSE_KEY);
+  } catch {
+    // trình duyệt chặn lưu trữ: theo bề rộng màn hình
+  }
   return saved === null ? window.innerWidth < 1200 : saved === '1';
 };
 
@@ -30,14 +39,43 @@ export function AppLayout() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
+  const { pathname } = useLocation();
+  const { modal } = App.useApp();
+  // Điện thoại: mở app hay vừa đăng nhập thì vào thẳng Chụp bài (FR-CAP-01). Sau đó bấm Tổng quan vẫn mở được Dashboard
+  const canCapture = useCan(...CAPTURE);
+  const [landing, setLanding] = useState(isMobile && canCapture && pathname === RoutePaths.home);
+  useEffect(() => {
+    if (pathname !== RoutePaths.home) setLanding(false);
+  }, [pathname]);
+  usePhotoUploader(useAppSelector(selectProfile)?.id);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   const [helpOpen, setHelpOpen] = useState(false);
-  useEffect(() => localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0'), [collapsed]);
+  useEffect(() => {
+    try {
+      localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0');
+    } catch {
+      // không lưu được thì chỉ nhớ trong lần mở này
+    }
+  }, [collapsed]);
 
-  const logout = () => {
+  // Sang trang khác thì đưa focus vào nội dung, để bàn phím và trình đọc màn hình không kẹt ở menu.
+  // Sang bài kế tiếp trong cùng loại trang thì giữ focus ở nút vừa bấm.
+  const pageKind = pageKindOf(pathname);
+  const lastKind = useRef(pageKind);
+  useEffect(() => {
+    if (lastKind.current === pageKind) return;
+    lastKind.current = pageKind;
+    document.getElementById('main')?.focus({ preventScroll: true });
+  }, [pageKind]);
+
+  const leave = () => {
     dispatch(loggedOut());
     navigate(RoutePaths.login, { replace: true });
+  };
+  const logout = () => {
+    if (hasUnsavedChanges()) modal.confirm({ ...UNSAVED_CONFIRM, okText: 'Đăng xuất', onOk: leave });
+    else leave();
   };
 
   return (
@@ -57,11 +95,11 @@ export function AppLayout() {
         />
         <Layout.Content id="main" tabIndex={-1} className="app-content" style={{ padding: isMobile ? 12 : 24 }}>
           <RouteBoundary>
-            <Outlet />
+            {landing && pathname === RoutePaths.home ? <Navigate to={RoutePaths.capture} replace /> : <Outlet />}
           </RouteBoundary>
         </Layout.Content>
       </Layout>
-      <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)} placement="left" size={280} title={<Brand />} styles={{ body: { padding: 0 } }}>
+      <Drawer rootClassName="nav-drawer" open={drawerOpen} onClose={() => setDrawerOpen(false)} placement="left" size={280} title={<Brand />} styles={{ body: { padding: 0 } }}>
         <NavMenu onNavigate={() => setDrawerOpen(false)} />
         <div className="drawer-foot">
           <Button block icon={<LogoutOutlined />} onClick={logout}>

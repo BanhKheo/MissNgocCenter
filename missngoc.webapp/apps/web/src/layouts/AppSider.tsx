@@ -19,17 +19,19 @@ export function NavMenu({ collapsed, onNavigate }: { collapsed?: boolean; onNavi
   const navigate = useNavigate();
   const { items, selected } = useNavItems();
   return (
-    <Menu
-      mode="inline"
-      inlineCollapsed={collapsed}
-      selectedKeys={[selected]}
-      items={items}
-      onClick={({ key }) => {
-        navigate(key);
-        onNavigate?.();
-      }}
-      className="app-menu"
-    />
+    <nav aria-label="Điều hướng chính">
+      <Menu
+        mode="inline"
+        inlineCollapsed={collapsed}
+        selectedKeys={[selected]}
+        items={items}
+        onClick={({ key }) => {
+          navigate(key);
+          onNavigate?.();
+        }}
+        className="app-menu"
+      />
+    </nav>
   );
 }
 
@@ -44,7 +46,6 @@ export function AppSider({ collapsed }: { collapsed: boolean }) {
       theme="light"
       trigger={null}
       className={collapsed ? 'app-sider collapsed' : 'app-sider'}
-      aria-label="Điều hướng chính"
     >
       <Brand compact={collapsed} />
       <NavMenu collapsed={collapsed} />

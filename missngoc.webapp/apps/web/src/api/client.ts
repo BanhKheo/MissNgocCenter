@@ -95,6 +95,15 @@ export function errorMessage(err: unknown, fallback = 'Có lỗi xảy ra, thử
   return fallback;
 }
 
+/**
+ * Lỗi tạm thời khi tải ảnh: giữ ảnh lại và thử sau. Mất mạng, máy chủ đang khởi động lại (502–504),
+ * quá nhiều yêu cầu, hoặc hết phiên (đăng nhập lại là tải tiếp).
+ */
+export function isRetryable(err: unknown): boolean {
+  if (!axios.isAxiosError(err)) return false;
+  return !err.response || [401, 408, 429, 502, 503, 504].includes(err.response.status);
+}
+
 export function isNetworkError(err: unknown): boolean {
   return axios.isAxiosError(err) && !err.response;
 }

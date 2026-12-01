@@ -256,7 +256,7 @@ export function AiAnswerModal({ open, exam, onClose, onSaved }: { open: boolean;
 
       {preview && (
         <div className="ai-result">
-          <h4 style={{ margin: '4px 0 12px' }}>Kết quả đọc được</h4>
+          <h3 className="panel-sub">Kết quả đọc được</h3>
           <Preview exam={exam} preview={preview} />
           <Flex gap={8} justify="flex-end" wrap className="mt-16">
             <Button onClick={() => setPreview(null)}>Bỏ kết quả này</Button>

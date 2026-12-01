@@ -94,14 +94,14 @@ function CategoriesCard() {
           {
             title: 'Tên loại bài',
             key: 'name',
-            render: (_, c) => <Input key={c.name} defaultValue={c.name} maxLength={60} onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== c.name && void update(c, { name: e.target.value.trim() })} />,
+            render: (_, c) => <Input key={c.name} aria-label={`Tên loại bài ${c.name}`} defaultValue={c.name} maxLength={60} onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== c.name && void update(c, { name: e.target.value.trim() })} />,
           },
           {
             title: 'Hệ số',
             key: 'weight',
             width: 110,
             render: (_, c) => (
-              <InputNumber key={c.weight} defaultValue={c.weight} min={0} max={100} step={0.5} prefix="x" style={{ width: 90 }} onBlur={(e) => {
+              <InputNumber key={c.weight} aria-label={`Hệ số của ${c.name}`} defaultValue={c.weight} min={0} max={100} step={0.5} prefix="x" style={{ width: 90 }} onBlur={(e) => {
                 const v = Number(e.target.value);
                 if (!Number.isNaN(v) && v !== c.weight) void update(c, { weight: v });
               }} />
@@ -110,12 +110,12 @@ function CategoriesCard() {
           { title: 'Nền tiêu đề', key: 'fill', render: (_, c) => <ColorSwatch value={c.headerFill} onChange={(v) => v && void update(c, { headerFill: v })} /> },
           { title: 'Chữ tiêu đề', key: 'font', render: (_, c) => <ColorSwatch value={c.headerFont} onChange={(v) => v && void update(c, { headerFont: v })} /> },
           { title: 'Xem', key: 'preview', render: (_, c) => <HeaderPreview label={`${c.name} x${c.weight}`} fill={c.headerFill} font={c.headerFont} /> },
-          { title: 'Thứ tự', key: 'order', width: 90, render: (_, c) => <InputNumber key={c.sortOrder} defaultValue={c.sortOrder} min={0} max={1000} style={{ width: 70 }} onBlur={(e) => {
+          { title: 'Thứ tự', key: 'order', width: 90, render: (_, c) => <InputNumber key={c.sortOrder} aria-label={`Thứ tự của ${c.name}`} defaultValue={c.sortOrder} min={0} max={1000} style={{ width: 70 }} onBlur={(e) => {
             const v = Number(e.target.value);
             if (!Number.isNaN(v) && v !== c.sortOrder) void update(c, { sortOrder: v });
           }} /> },
           { title: 'Số bài', dataIndex: 'examCount', width: 70 },
-          { title: '', key: 'del', width: 50, render: (_, c) => <RowAction icon={<DeleteOutlined />} label="Xoá loại bài" danger onClick={() => void remove(c)} /> },
+          { title: <span className="sr-only">Thao tác</span>, key: 'del', width: 50, render: (_, c) => <RowAction icon={<DeleteOutlined />} label="Xoá loại bài" danger onClick={() => void remove(c)} /> },
         ]}
       />
       <Modal open={createOpen} title="Thêm loại bài" okText="Thêm" cancelText="Huỷ" onOk={create} onCancel={() => setCreateOpen(false)} destroyOnHidden>
@@ -154,8 +154,8 @@ function CodesTable<T extends AttendanceCode | HomeworkCode>({
         scroll={{ x: true }}
         dataSource={value.map((c, idx) => ({ ...c, idx }))}
         columns={[
-          { title: 'Mã', key: 'code', width: 80, render: (_, c) => <Input value={c.code} maxLength={4} onChange={(e) => set(c.idx, { code: e.target.value.toUpperCase().trim() } as Partial<T>)} /> },
-          { title: 'Ý nghĩa', key: 'label', render: (_, c) => <Input value={c.label} maxLength={40} onChange={(e) => set(c.idx, { label: e.target.value } as Partial<T>)} /> },
+          { title: 'Mã', key: 'code', width: 80, render: (_, c) => <Input aria-label={`Mã thứ ${c.idx + 1}`} value={c.code} maxLength={4} onChange={(e) => set(c.idx, { code: e.target.value.toUpperCase().trim() } as Partial<T>)} /> },
+          { title: 'Ý nghĩa', key: 'label', render: (_, c) => <Input aria-label={`Ý nghĩa của mã ${c.code || c.idx + 1}`} value={c.label} maxLength={40} onChange={(e) => set(c.idx, { label: e.target.value } as Partial<T>)} /> },
           ...(withPresent
             ? [
                 {
@@ -163,7 +163,7 @@ function CodesTable<T extends AttendanceCode | HomeworkCode>({
                   key: 'present',
                   width: 100,
                   render: (_: unknown, c: T & { idx: number }) => (
-                    <Switch checked={(c as AttendanceCode).present} onChange={(v) => set(c.idx, { present: v } as unknown as Partial<T>)} />
+                    <Switch aria-label={`Mã ${c.code || c.idx + 1} tính có mặt`} checked={(c as AttendanceCode).present} onChange={(v) => set(c.idx, { present: v } as unknown as Partial<T>)} />
                   ),
                 },
               ]
@@ -172,7 +172,7 @@ function CodesTable<T extends AttendanceCode | HomeworkCode>({
           { title: 'Chữ', key: 'font', render: (_, c) => <ColorSwatch allowClear value={c.font} onChange={(v) => set(c.idx, { font: v } as Partial<T>)} /> },
           { title: 'Xem', key: 'preview', width: 60, render: (_, c) => <HeaderPreview label={c.code || '?'} fill={c.fill} font={c.font} /> },
           {
-            title: '',
+            title: <span className="sr-only">Thao tác</span>,
             key: 'del',
             width: 50,
             render: (_, c) => <RowAction isRender={value.length > 1} icon={<DeleteOutlined />} label="Xoá mã" danger onClick={() => onChange(value.filter((_, j) => j !== c.idx))} />,
@@ -247,7 +247,7 @@ export function GradebookSettingsPage() {
             <Card size="small" title="Tiêu đề và màu sổ điểm">
               <Form layout="vertical">
                 <Form.Item label="Tiêu đề" extra="{className} là tên lớp">
-                  <Input value={config.title} maxLength={200} onChange={(e) => set({ title: e.target.value })} />
+                  <Input aria-label="Tiêu đề sổ điểm" value={config.title} maxLength={200} onChange={(e) => set({ title: e.target.value })} />
                 </Form.Item>
               </Form>
               {headerRow('Cột STT, họ tên, điểm TB, xếp hạng', 'header', 'Điểm trung bình')}
@@ -260,7 +260,7 @@ export function GradebookSettingsPage() {
               </Flex>
               <Flex gap={16} wrap align="center" className="row-divider">
                 <span style={{ minWidth: 200 }}>Tô màu điểm dưới</span>
-                <InputNumber min={0} max={10} step={0.5} value={config.lowScore.below} onChange={(v) => set({ lowScore: { ...config.lowScore, below: Number(v ?? 0) } })} addonAfter="/ 10" style={{ width: 130 }} />
+                <InputNumber aria-label="Tô màu điểm dưới" min={0} max={10} step={0.5} value={config.lowScore.below} onChange={(v) => set({ lowScore: { ...config.lowScore, below: Number(v ?? 0) } })} suffix="/ 10" style={{ width: 130 }} />
                 <Space>
                   Nền <ColorSwatch value={config.lowScore.fill} onChange={(v) => v && set({ lowScore: { ...config.lowScore, fill: v } })} />
                 </Space>
@@ -271,14 +271,14 @@ export function GradebookSettingsPage() {
               </Flex>
               <Flex gap={24} wrap align="center" className="row-divider">
                 <Space>
-                  <Switch checked={config.highlightLowAverage} onChange={(v) => set({ highlightLowAverage: v })} /> Tô màu cả điểm trung bình thấp
+                  <Switch aria-label="Tô màu cả điểm trung bình thấp" checked={config.highlightLowAverage} onChange={(v) => set({ highlightLowAverage: v })} /> Tô màu cả điểm trung bình thấp
                 </Space>
                 <Space>
-                  <Switch checked={config.showStudentCode} onChange={(v) => set({ showStudentCode: v })} /> Hiện cột mã học sinh
+                  <Switch aria-label="Hiện cột mã học sinh" checked={config.showStudentCode} onChange={(v) => set({ showStudentCode: v })} /> Hiện cột mã học sinh
                 </Space>
                 <Space>
                   Điểm trung bình làm tròn
-                  <InputNumber min={0} max={2} value={config.averageDecimals} onChange={(v) => set({ averageDecimals: Number(v ?? 1) })} style={{ width: 60 }} />
+                  <InputNumber aria-label="Số chữ số thập phân của điểm trung bình" min={0} max={2} value={config.averageDecimals} onChange={(v) => set({ averageDecimals: Number(v ?? 1) })} style={{ width: 60 }} />
                   chữ số thập phân
                 </Space>
               </Flex>

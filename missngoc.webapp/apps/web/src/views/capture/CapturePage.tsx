@@ -1,26 +1,19 @@
 import { CameraOutlined, CheckCircleFilled, CloudUploadOutlined, SearchOutlined } from '@ant-design/icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { Alert, App, Button, Empty, Flex, Input, Progress, Result, Select, Skeleton, Space, Tag } from 'antd';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { RoutePaths } from '@missngoc/core';
-import { errorMessage, isNetworkError, upload } from '../../api/client';
 import { qk, useClassOptions, useExam, useExams, useSubmissions } from '../../api/queries';
 import type { SubmissionRow } from '../../api/types';
 import { QueryError } from '../../components/LoadError';
 import { StatusTag } from '../../components/StatusTag';
+import { selectProfile, useAppSelector } from '../../store';
+import { discardPhoto, enqueuePhoto, flushPhotos, usePhotoQueue } from '../../uploads/photoQueue';
 import { formatDate } from '../../utils/format';
 import { pressable } from '../../utils/rowProps';
+import { matches } from '../../utils/text';
 import { StudentCapture } from './StudentCapture';
-
-interface PendingUpload {
-  id: number;
-  examId: string;
-  studentId: string;
-  studentName: string;
-  blob: Blob;
-  error?: string;
-}
 
 function remember(key: string, value?: string) {
   try {
@@ -56,8 +49,8 @@ export function CapturePage() {
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [keyword, setKeyword] = useState('');
   const [lastSaved, setLastSaved] = useState<{ studentId: string; name: string } | null>(null);
-  const [pending, setPending] = useState<PendingUpload[]>([]);
-  const pendingSeq = useRef(0);
+  const userId = useAppSelector(selectProfile)?.id;
+  const pending = usePhotoQueue(userId);
 
   // Mở từ trang bài kiểm tra (?examId=): chọn đúng lớp của bài đó
   useEffect(() => {
@@ -86,7 +79,7 @@ export function CapturePage() {
   }, [classId, examId]);
 
   const rows = useMemo(() => (subs.data ?? []).filter((r) => r.inClass), [subs.data]);
-  const pendingFor = useCallback((studentId: string) => pending.some((p) => p.studentId === studentId), [pending]);
+  const pendingFor = useCallback((studentId: string) => pending.some((p) => p.studentId === studentId && p.examId === examId), [pending, examId]);
   const hasImage = useCallback((r: SubmissionRow) => r.imageCount > 0 || pendingFor(r.studentId), [pendingFor]);
   const present = rows.filter((r) => r.status !== 'ABSENT');
   const done = present.filter(hasImage).length;
@@ -120,47 +113,21 @@ export function CapturePage() {
     refresh();
   };
 
-  // Mạng chập chờn: ảnh chờ trên điện thoại và tự tải lại (FR-CAP-09)
+  // Mạng chập chờn: ảnh chờ trên máy và tự tải lại (FR-CAP-09); việc tải chạy trong AppLayout ở mọi trang
   const queueUpload = (row: SubmissionRow, blob: Blob) => {
-    pendingSeq.current += 1;
-    setPending((p) => [...p, { id: pendingSeq.current, examId: examId!, studentId: row.studentId, studentName: row.fullName, blob }]);
+    if (userId) void enqueuePhoto({ userId, examId: examId!, studentId: row.studentId, studentName: row.fullName, blob });
   };
 
-  const retryPending = useCallback(async () => {
-    for (const item of pending) {
-      if (item.error) continue;
-      try {
-        await upload(`/exams/${item.examId}/submissions/${item.studentId}/images`, item.blob, 'bai.jpg');
-        setPending((p) => p.filter((x) => x.id !== item.id));
-        refresh();
-      } catch (err) {
-        if (isNetworkError(err)) return; // vẫn mất mạng, lần sau thử tiếp
-        setPending((p) => p.map((x) => (x.id === item.id ? { ...x, error: errorMessage(err) } : x)));
-      }
-    }
-  }, [pending, refresh]);
+  const filtered = rows.filter((r) => matches(keyword, r.fullName, r.studentCode));
 
-  useEffect(() => {
-    if (pending.length === 0) return;
-    const timer = window.setInterval(() => void retryPending(), 5000);
-    const onOnline = () => void retryPending();
-    window.addEventListener('online', onOnline);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener('online', onOnline);
-    };
-  }, [pending.length, retryPending]);
-
-  useEffect(() => {
-    if (pending.length === 0) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [pending.length]);
-
-  const filtered = keyword
-    ? rows.filter((r) => r.fullName.toLowerCase().includes(keyword.toLowerCase()) || r.studentCode.toLowerCase().includes(keyword.toLowerCase()))
-    : rows;
+  const waiting = pending.filter((p) => !p.error).length;
+  const pendingTitle = [
+    waiting > 0 && `${waiting} ảnh đang chờ, sẽ tự tải khi có mạng.`,
+    waiting < pending.length && `${pending.length - waiting} ảnh bị lỗi, cần xử lý.`,
+    pending.some((p) => p.id < 0) ? 'Đừng đóng trang này.' : 'Ảnh đã được giữ trên máy.',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   const pendingBanner = pending.length > 0 && (
     <Alert
@@ -168,19 +135,19 @@ export function CapturePage() {
       showIcon
       icon={<CloudUploadOutlined />}
       className="mb-12"
-      title={`${pending.filter((p) => !p.error).length} ảnh đang chờ tải lại khi có mạng. Đừng đóng trang này.`}
+      title={pendingTitle}
       description={pending
         .filter((p) => p.error)
         .map((p) => (
           <div key={p.id}>
             {p.studentName}: {p.error}{' '}
-            <Button size="small" type="link" onClick={() => setPending((x) => x.filter((y) => y.id !== p.id))}>
+            <Button size="small" type="link" onClick={() => void discardPhoto(p.id)}>
               Bỏ ảnh này
             </Button>
           </div>
         ))}
       action={
-        <Button size="small" onClick={() => void retryPending()}>
+        <Button size="small" onClick={() => void flushPhotos(true)}>
           Thử ngay
         </Button>
       }
@@ -204,7 +171,7 @@ export function CapturePage() {
           onUploaded={() => afterSaved(current)}
           onQueued={(blob) => {
             queueUpload(current, blob);
-            message.warning('Mạng yếu: ảnh sẽ tự tải lại khi có mạng');
+            message.warning('Chưa tải được: ảnh được giữ lại và sẽ tự tải khi có mạng');
             afterSaved(current);
           }}
           onChanged={refresh}
@@ -215,11 +182,13 @@ export function CapturePage() {
 
   return (
     <div className="page-narrow">
+      <h1 className="sr-only">Chụp bài</h1>
       {pendingBanner}
       <Space orientation="vertical" className="w-full" size={8}>
         <Select
           size="large"
           className="w-full"
+          aria-label="Chọn lớp"
           placeholder="Chọn lớp"
           loading={classes.isLoading}
           // Mã lớp đã nhớ từ lần trước chưa có trong danh sách (đang tải) thì để trống, không hiện chuỗi mã
@@ -234,6 +203,7 @@ export function CapturePage() {
         <Select
           size="large"
           className="w-full"
+          aria-label="Chọn bài kiểm tra"
           placeholder="Chọn bài kiểm tra"
           loading={exams.isLoading}
           value={examId}
@@ -259,7 +229,7 @@ export function CapturePage() {
                 Mở trang chấm
               </Button>
             </Flex>
-            <Progress percent={present.length ? Math.round((done / present.length) * 100) : 0} showInfo={false} />
+            <Progress aria-label="Số học sinh đã có ảnh" percent={present.length ? Math.round((done / present.length) * 100) : 0} showInfo={false} />
           </div>
 
           {present.length > 0 && done === present.length && (

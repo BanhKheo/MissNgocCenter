@@ -1,6 +1,6 @@
 import { ArrowRightOutlined, SearchOutlined } from '@ant-design/icons';
 import { Card, Flex, Input, Pagination, Select, Table, Tag } from 'antd';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PMS, RoutePaths } from '@missngoc/core';
 import { useClassOptions, useExams } from '../../api/queries';
@@ -10,17 +10,12 @@ import { LOAD_FAILED_TEXT, QueryError } from '../../components/LoadError';
 import { MobileCards } from '../../components/MobileCards';
 import { PageHeader } from '../../components/PageHeader';
 import { useIsMobile } from '../../hooks/useIsMobile';
+import { useSearchKeyword } from '../../hooks/useSearchKeyword';
 import { useCan } from '../../store';
 import { formatDate } from '../../utils/format';
 import { ExamFormModal } from './ExamFormModal';
+import { keyStatus } from './keyStatus';
 import { clickableRow } from '../../utils/rowProps';
-
-export function keyStatus(e: ExamRow) {
-  if (e.gradingMode === 'MANUAL') return <Tag color="purple">Nhập điểm tay</Tag>;
-  if (e.answerKeys.length === 0) return <Tag color="red">Chưa có đáp án</Tag>;
-  if (e.answerKeys.some((k) => !k.complete)) return <Tag color="orange">Đáp án thiếu câu</Tag>;
-  return <Tag color="green">{e.answerKeys.length > 1 ? `${e.answerKeys.length} mã đề` : 'Có đáp án'}</Tag>;
-}
 
 export function ExamListPage() {
   const navigate = useNavigate();
@@ -29,20 +24,11 @@ export function ExamListPage() {
   const classes = useClassOptions();
   const [page, setPage] = useState(1);
   const [classId, setClassId] = useState<string | undefined>();
-  const [text, setText] = useState('');
-  const [keyword, setKeyword] = useState('');
+  const { text, setText, keyword } = useSearchKeyword(() => setPage(1));
   const [status, setStatus] = useState<'OPEN' | 'ARCHIVED'>('OPEN');
   const [formOpen, setFormOpen] = useState(false);
   const exams = useExams({ page, pageSize: 20, classId, keyword: keyword || undefined, status });
 
-  // Gõ xong 300 ms mới tìm, không gọi API mỗi phím
-  useEffect(() => {
-    const t = window.setTimeout(() => {
-      setKeyword(text.trim());
-      setPage(1);
-    }, 300);
-    return () => window.clearTimeout(t);
-  }, [text]);
 
   return (
     <div>
@@ -62,6 +48,7 @@ export function ExamListPage() {
         <Select
           allowClear
           size="large"
+          aria-label="Lọc theo lớp"
           placeholder="Tất cả lớp"
           style={{ minWidth: 220 }}
           value={classId}
@@ -74,6 +61,7 @@ export function ExamListPage() {
         />
         <Select
           size="large"
+          aria-label="Lọc theo trạng thái"
           value={status}
           style={{ minWidth: 170 }}
           onChange={(v) => {
@@ -158,7 +146,7 @@ export function ExamListPage() {
               },
             },
             {
-              title: '',
+              title: <span className="sr-only">Thao tác</span>,
               key: 'go',
               width: 60,
               render: (_: unknown, e: ExamRow) => (

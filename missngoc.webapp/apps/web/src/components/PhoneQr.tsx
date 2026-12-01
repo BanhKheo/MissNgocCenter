@@ -51,6 +51,7 @@ export function PhoneQr() {
           {candidates.length > 1 && (
             <Select
               size="small"
+              aria-label="Địa chỉ mạng"
               style={{ width: '100%', marginTop: 6 }}
               value={url}
               onChange={setPicked}

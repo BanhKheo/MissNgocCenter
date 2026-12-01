@@ -4,14 +4,17 @@ import { App, Button, Card, Checkbox, Flex, Input, Select, Table, Tabs, Tag } fr
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { useMemo, useState } from 'react';
-import { Link, useBeforeUnload, useParams } from 'react-router-dom';
-import { PMS, RoutePaths, WEEKDAY_LABEL } from '@missngoc/core';
+import { Link, useParams } from 'react-router-dom';
+import { RoutePaths, WEEKDAY_LABEL } from '@missngoc/core';
 import { errorMessage, put } from '../../api/client';
 import { qk, useGradebookTemplate, useSession } from '../../api/queries';
 import type { SessionDetail } from '../../api/types';
 import { QueryError } from '../../components/LoadError';
 import { PageHeader } from '../../components/PageHeader';
+import { EDIT_SESSIONS } from '../../auth/permissions';
 import { useIsMobile } from '../../hooks/useIsMobile';
+import { useUnsavedGuard } from '../../hooks/useUnsavedGuard';
+import { matches } from '../../utils/text';
 import { useCan } from '../../store';
 
 type Student = SessionDetail['students'][number];
@@ -64,21 +67,13 @@ function ScoreText({ cell, maxScore }: { cell?: { status: string; score: number 
   );
 }
 
-/** Bỏ dấu và chữ hoa để tìm tên không cần gõ dấu */
-const fold = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .replace(/đ/g, 'd')
-    .toLowerCase();
-
 /** Điểm danh và bài tập về nhà của một buổi học */
 export function SessionPage() {
   const { id = '', sessionId = '' } = useParams();
   const { message } = App.useApp();
   const queryClient = useQueryClient();
   const isMobile = useIsMobile();
-  const canEdit = useCan(PMS.ATT_USER, PMS.GRD_USER);
+  const canEdit = useCan(...EDIT_SESSIONS);
   const session = useSession(sessionId);
   const template = useGradebookTemplate();
   const [edits, setEdits] = useState<Record<string, Edit>>({});
@@ -88,7 +83,7 @@ export function SessionPage() {
   const [saving, setSaving] = useState(false);
 
   const s = session.data;
-  const attCodes = template.data?.attendanceCodes ?? [];
+  const attCodes = useMemo(() => template.data?.attendanceCodes ?? [], [template.data]);
   const exams = s?.exams ?? [];
   const hwCodes = template.data?.homeworkCodes ?? [];
   const presentCode = attCodes.find((c) => c.present)?.code;
@@ -113,8 +108,7 @@ export function SessionPage() {
     return { total: list.length, here, away, none };
   }, [s, edits, attCodes]);
 
-  const q = fold(keyword.trim());
-  const shown = (s?.students ?? []).filter((st) => !q || fold(st.fullName).includes(q) || fold(st.studentCode).includes(q));
+  const shown = (s?.students ?? []).filter((st) => matches(keyword, st.fullName, st.studentCode));
 
   // Các học sinh có thay đổi so với dữ liệu đã lưu (tính cả "Còn lại: ...")
   const changes = (s?.students ?? [])
@@ -126,10 +120,7 @@ export function SessionPage() {
     .filter((i) => i.changed)
     .map(({ studentId, status, homework }) => ({ studentId, status, homework }));
 
-  // Đóng tab hay tải lại khi còn thay đổi chưa lưu thì trình duyệt hỏi lại
-  useBeforeUnload((e) => {
-    if (changes.length > 0) e.preventDefault();
-  });
+  useUnsavedGuard(changes.length > 0);
 
   const save = async () => {
     if (!s) return;
@@ -278,6 +269,7 @@ export function SessionPage() {
                   disabled={!canEdit}
                   placeholder="Chưa ghi nhận"
                   className="w-full"
+                  aria-label={`Điểm danh ${st.fullName}`}
                   value={statusOf(st) ?? undefined}
                   onChange={(v) => setEdit(st.studentId, { status: v ?? null })}
                   options={attCodes.map((c) => ({ value: c.code, label: `${c.code} · ${c.label}` }))}
@@ -294,6 +286,7 @@ export function SessionPage() {
                   disabled={!canEdit}
                   placeholder="Chưa ghi nhận"
                   className="w-full"
+                  aria-label={`Bài tập về nhà ${st.fullName}`}
                   value={homeworkOf(st) ?? undefined}
                   onChange={(v) => setEdit(st.studentId, { homework: v ?? null })}
                   options={hwCodes.map((c) => ({ value: c.code, label: `${c.code} · ${c.label}` }))}

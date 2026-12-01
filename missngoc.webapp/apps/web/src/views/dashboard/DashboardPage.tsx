@@ -1,9 +1,11 @@
 import { ArrowRightOutlined } from '@ant-design/icons';
-import { Card, Col, Row, Skeleton, Table, Tag } from 'antd';
+import { Button, Card, Skeleton, Table, Tag } from 'antd';
 import { useNavigate } from 'react-router-dom';
-import { PMS, RoutePaths } from '@missngoc/core';
+import { RoutePaths } from '@missngoc/core';
 import { useClasses, useExams } from '../../api/queries';
 import type { ClassRow, ExamRow } from '../../api/types';
+import { VIEW_CLASSES, VIEW_EXAMS } from '../../auth/permissions';
+import { BubbleMeter } from '../../components/BubbleMeter';
 import { RowAction } from '../../components/buttons';
 import { LOAD_FAILED_TEXT, QueryError } from '../../components/LoadError';
 import { MobileCards } from '../../components/MobileCards';
@@ -13,8 +15,6 @@ import { selectProfile, useAppSelector, useCan } from '../../store';
 import { formatDate } from '../../utils/format';
 import { clickableRow, pressable } from '../../utils/rowProps';
 
-const VIEW_EXAMS = [PMS.EXAM_AD, PMS.GRD_USER, PMS.RPT_AD, PMS.RPT_USER, PMS.CLS_AD, PMS.ATT_USER];
-const VIEW_CLASSES = [PMS.CLS_AD, PMS.ATT_USER, PMS.EXAM_AD, PMS.GRD_USER, PMS.RPT_AD, PMS.RPT_USER];
 
 /** Ô số liệu: khung chờ khi đang tải, "—" khi tải lỗi (không để khung chờ quay mãi) */
 function Tile({ label, value, tone, failed, onClick }: { label: string; value: React.ReactNode; tone?: 'good' | 'warn'; failed?: boolean; onClick?: () => void }) {
@@ -35,10 +35,11 @@ function Tile({ label, value, tone, failed, onClick }: { label: string; value: R
   );
 }
 
-const gradedText = (e: ExamRow) => `${e.counts.GRADED} / ${e.counts.total - e.counts.ABSENT}`;
+const expectedOf = (e: ExamRow) => e.counts.total - e.counts.ABSENT;
+const gradedText = (e: ExamRow) => `${e.counts.GRADED} / ${expectedOf(e)}`;
 const reviewTag = (e: ExamRow) =>
   e.counts.NEEDS_REVIEW > 0 ? (
-    <Tag color="gold" className="ml-8">
+    <Tag color="gold">
       {e.counts.NEEDS_REVIEW} cần duyệt
     </Tag>
   ) : null;
@@ -58,6 +59,11 @@ export function DashboardPage() {
   const students = classItems.reduce((sum, c) => sum + c.studentCount, 0);
   const needsReview = examItems.reduce((sum, e) => sum + e.counts.NEEDS_REVIEW, 0);
   const awaiting = examItems.reduce((sum, e) => sum + e.counts.UPLOADED + e.counts.FAILED, 0);
+  const graded = examItems.reduce((sum, e) => sum + e.counts.GRADED, 0);
+  const expected = examItems.reduce((sum, e) => sum + expectedOf(e), 0);
+  // Việc gấp nhất trước: có bài cần duyệt, rồi tới bài chờ chấm
+  const nextExam = examItems.find((e) => e.counts.NEEDS_REVIEW > 0) ?? examItems.find((e) => e.counts.UPLOADED + e.counts.FAILED > 0);
+  const lead = needsReview > 0 ? `${needsReview} bài cần duyệt` : awaiting > 0 ? `${awaiting} bài chờ chấm` : 'Không có bài nào đang chờ';
   const recent = [...examItems].sort((a, b) => b.examDate.localeCompare(a.examDate)).slice(0, 6);
   const topClasses = classItems.slice(0, 6);
   const openExam = (e: ExamRow) => navigate(RoutePaths.examDetail(e.id));
@@ -65,30 +71,47 @@ export function DashboardPage() {
 
   return (
     <div>
-      <PageHeader title="Tổng quan" subtitle={profile ? `Xin chào, ${profile.fullName}` : undefined} />
+      <PageHeader title="Tổng quan" subtitle={profile && !canExams ? `Xin chào, ${profile.fullName}` : undefined} />
       <QueryError query={[classes, exams]} what="số liệu" />
-      <Row gutter={[12, 12]} className="mb-16">
-        {canClasses && (
-          <>
-            <Col xs={12} md={6}>
-              <Tile label="Lớp đang hoạt động" value={classes.data?.total} failed={classes.isLoadingError} onClick={() => navigate(RoutePaths.classes)} />
-            </Col>
-            <Col xs={12} md={6}>
-              <Tile label="Học sinh" value={classes.data ? students : undefined} failed={classes.isLoadingError} />
-            </Col>
-          </>
-        )}
+      <div className="dash-top">
         {canExams && (
-          <>
-            <Col xs={12} md={6}>
-              <Tile label="Bài kiểm tra đang mở" value={exams.data?.total} failed={exams.isLoadingError} onClick={() => navigate(RoutePaths.exams)} />
-            </Col>
-            <Col xs={12} md={6}>
-              <Tile label="Bài chờ chấm / cần duyệt" value={exams.data ? `${awaiting} / ${needsReview}` : undefined} failed={exams.isLoadingError} tone={needsReview > 0 ? 'warn' : undefined} />
-            </Col>
-          </>
+          <section className="dash-ink" aria-label="Việc cần làm">
+            {profile && <p className="hello">Xin chào, {profile.fullName}</p>}
+            {exams.data ? (
+              <>
+                <p className="lead">{lead}</p>
+                {needsReview > 0 && awaiting > 0 && <p className="sub">và {awaiting} bài chờ chấm</p>}
+                {nextExam && (
+                  <Button className="dash-go" size="large" onClick={() => openExam(nextExam)}>
+                    Mở {nextExam.title}
+                  </Button>
+                )}
+                {expected > 0 && (
+                  <div className="dash-meter">
+                    <BubbleMeter value={graded} total={expected} count={30} />
+                    <p className="meter-text">
+                      Đã chấm {graded} / {expected} bài của các bài kiểm tra đang mở
+                    </p>
+                  </div>
+                )}
+              </>
+            ) : exams.isLoadingError ? (
+              <p className="lead">{LOAD_FAILED_TEXT}</p>
+            ) : (
+              <Skeleton active title={{ width: '60%' }} paragraph={{ rows: 2 }} />
+            )}
+          </section>
         )}
-      </Row>
+        <div className={canExams ? 'dash-tiles' : 'dash-tiles alone'}>
+          {canClasses && (
+            <>
+              <Tile label="Lớp đang hoạt động" value={classes.data?.total} failed={classes.isLoadingError} onClick={() => navigate(RoutePaths.classes)} />
+              <Tile label="Học sinh" value={classes.data ? students : undefined} failed={classes.isLoadingError} />
+            </>
+          )}
+          {canExams && <Tile label="Bài kiểm tra đang mở" value={exams.data?.total} failed={exams.isLoadingError} onClick={() => navigate(RoutePaths.exams)} />}
+        </div>
+      </div>
 
       {canExams && (
         <Card title="Bài kiểm tra gần đây" styles={{ body: { padding: 8 } }} className="mb-16">
@@ -127,16 +150,17 @@ export function DashboardPage() {
                 {
                   title: 'Đã chấm',
                   key: 'graded',
-                  width: 190,
+                  width: 340,
                   render: (_: unknown, e: ExamRow) => (
-                    <>
-                      {gradedText(e)}
+                    <div className="graded-cell">
+                      <BubbleMeter value={e.counts.GRADED} total={expectedOf(e)} />
+                      <span>{gradedText(e)}</span>
                       {reviewTag(e)}
-                    </>
+                    </div>
                   ),
                 },
                 {
-                  title: '',
+                  title: <span className="sr-only">Thao tác</span>,
                   key: 'go',
                   width: 60,
                   render: (_: unknown, e: ExamRow) => (

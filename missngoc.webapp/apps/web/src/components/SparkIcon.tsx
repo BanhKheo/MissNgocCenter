@@ -11,5 +11,5 @@ const SparkSvg = () => (
 
 /** Biểu tượng "lấp lánh" của Trợ lý AI (bộ icon antd không có) */
 export function SparkIcon(props: Partial<GetProps<typeof Icon>>) {
-  return <Icon component={SparkSvg} {...props} />;
+  return <Icon component={SparkSvg} aria-hidden {...props} />;
 }

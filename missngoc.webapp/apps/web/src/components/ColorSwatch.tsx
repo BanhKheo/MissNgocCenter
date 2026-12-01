@@ -20,7 +20,7 @@ export function ColorSwatch({
       onChange={(c) => onChange?.(hex(c))}
       onClear={() => onChange?.(undefined)}
       showText
-      disabledAlpha
+      disabledAlpha={value !== undefined} // ô chưa chọn màu là màu trong suốt, antd cảnh báo nếu khoá độ trong
     />
   );
 }

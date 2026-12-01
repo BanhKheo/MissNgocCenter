@@ -91,7 +91,7 @@ export function ReportPage() {
           {s.needsReview > 0 && <Statistic title="Cần duyệt" value={s.needsReview} />}
           {s.absent > 0 && <Statistic title="Vắng" value={s.absent} />}
         </Flex>
-        {s.needsReview > 0 && <Tag color="gold" className="mt-8">Dòng tô vàng là bài chưa duyệt xong, điểm có thể còn đổi</Tag>}
+        {s.needsReview > 0 && <Tag color="gold" className="mt-8 tag-wrap">Dòng tô vàng là bài chưa duyệt xong, điểm có thể còn đổi</Tag>}
       </Card>
 
       <Card styles={{ body: { paddingTop: 0 } }}>

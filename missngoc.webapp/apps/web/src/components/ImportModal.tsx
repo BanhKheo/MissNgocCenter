@@ -250,7 +250,7 @@ export function ImportModal<E = unknown>({ open, onClose, type, specParams, uplo
           tạo file Excel, bạn tải về rồi chọn file đó ở ô bên dưới. Nếu chatbot chỉ trả về CSV, lưu thành file .csv rồi chọn như file Excel.
         </p>
         {d?.privacyNote && <Alert type="warning" showIcon className="mb-12" title={d.privacyNote} />}
-        <Input.TextArea value={d?.prompt} readOnly autoSize={{ minRows: 10, maxRows: 22 }} style={{ fontFamily: 'ui-monospace, Consolas, monospace' }} />
+        <Input.TextArea aria-label="Prompt mẫu" value={d?.prompt} readOnly autoSize={{ minRows: 10, maxRows: 22 }} style={{ fontFamily: 'ui-monospace, Consolas, monospace' }} />
       </Modal>
     </Modal>
   );

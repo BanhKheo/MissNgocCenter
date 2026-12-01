@@ -111,7 +111,7 @@ export function RolesPage() {
             { title: 'Quyền', dataIndex: 'permissions', render: (ps: string[]) => ps.map((p) => <Tag key={p} title={PERM_LABEL[p]}>{p}</Tag>) },
             { title: 'Tài khoản', dataIndex: 'userCount', width: 90 },
             {
-              title: '',
+              title: <span className="sr-only">Thao tác</span>,
               key: 'actions',
               width: 150,
               render: (_, r) => (
@@ -152,7 +152,7 @@ export function RolesPage() {
         <QueryError query={role} what="quyền của vai trò" />
         {role.data && (
           <>
-            <Input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Mô tả" disabled={!role.data.editable} className="mb-12" />
+            <Input aria-label="Mô tả vai trò" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Mô tả" disabled={!role.data.editable} className="mb-12" />
             <PermissionMatrix groups={role.data.groups} value={selected} onChange={setSelected} disabled={!role.data.editable} />
           </>
         )}

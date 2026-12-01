@@ -13,6 +13,7 @@ import type { MenuProps } from 'antd';
 import { useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { hasAnyPermission, PMS, RoutePaths } from '@missngoc/core';
+import { VIEW_CLASSES, VIEW_EXAMS } from '../auth/permissions';
 import { SparkIcon } from '../components/SparkIcon';
 import { selectProfile, useAppSelector } from '../store';
 
@@ -20,8 +21,6 @@ import { selectProfile, useAppSelector } from '../store';
 
 type Item = { key: string; label: string; icon: React.ReactNode; perms: PMS[] };
 
-export const VIEW_EXAMS = [PMS.EXAM_AD, PMS.GRD_USER, PMS.RPT_AD, PMS.RPT_USER, PMS.CLS_AD, PMS.ATT_USER];
-export const VIEW_CLASSES = [PMS.CLS_AD, PMS.ATT_USER, PMS.EXAM_AD, PMS.GRD_USER, PMS.RPT_AD, PMS.RPT_USER];
 
 const HOME: Item[] = [{ key: RoutePaths.home, label: 'Tổng quan', icon: <AppstoreOutlined />, perms: [...VIEW_EXAMS, ...VIEW_CLASSES] }];
 
@@ -44,11 +43,11 @@ const ADMIN: Item[] = [
 const SUPPORT: Item[] = [{ key: RoutePaths.feedback, label: 'Góp ý & báo lỗi', icon: <CommentOutlined />, perms: [] }];
 
 const GROUPS: { label: string; items: Item[] }[] = [
-  { label: 'CHÍNH', items: HOME },
-  { label: 'ĐÀO TẠO', items: MAIN },
-  { label: 'NHÂN SỰ', items: STAFF },
-  { label: 'QUẢN TRỊ HỆ THỐNG', items: ADMIN },
-  { label: 'HỖ TRỢ', items: SUPPORT },
+  { label: 'Chính', items: HOME },
+  { label: 'Đào tạo', items: MAIN },
+  { label: 'Nhân sự', items: STAFF },
+  { label: 'Quản trị hệ thống', items: ADMIN },
+  { label: 'Hỗ trợ', items: SUPPORT },
 ];
 
 /**

@@ -11,6 +11,7 @@ import { MobileCards } from '../../components/MobileCards';
 import { LOAD_FAILED_TEXT, QueryError } from '../../components/LoadError';
 import { PageHeader } from '../../components/PageHeader';
 import { useIsMobile } from '../../hooks/useIsMobile';
+import { useSearchKeyword } from '../../hooks/useSearchKeyword';
 import { useCan } from '../../store';
 import { ClassFormModal } from './ClassFormModal';
 import { clickableRow } from '../../utils/rowProps';
@@ -26,8 +27,7 @@ export function ClassListPage() {
   const [page, setPage] = useState(1);
   const [params] = useSearchParams();
   const urlKeyword = params.get('keyword') ?? '';
-  const [text, setText] = useState(urlKeyword);
-  const [keyword, setKeyword] = useState(urlKeyword);
+  const { text, setText, keyword } = useSearchKeyword(() => setPage(1), urlKeyword);
   const [teacherId, setTeacherId] = useState<string | undefined>();
   const [status, setStatus] = useState<StatusFilter>();
   const [todayOnly, setTodayOnly] = useState(false);
@@ -36,16 +36,8 @@ export function ClassListPage() {
   const classes = useClasses({ page, pageSize: 20, keyword: keyword || undefined, status: status ?? 'ALL', teacherId, todayOnly: todayOnly || undefined });
 
   // Ô tìm kiếm trên đầu trang đưa từ khoá vào địa chỉ: ?keyword=...
-  useEffect(() => setText(urlKeyword), [urlKeyword]);
+  useEffect(() => setText(urlKeyword), [urlKeyword, setText]);
 
-  // Gõ xong 300 ms mới tìm, không gọi API mỗi phím
-  useEffect(() => {
-    const t = window.setTimeout(() => {
-      setKeyword(text.trim());
-      setPage(1);
-    }, 300);
-    return () => window.clearTimeout(t);
-  }, [text]);
 
   const setArchived = async (c: ClassRow, archived: boolean) => {
     try {
@@ -75,6 +67,7 @@ export function ClassListPage() {
           <Select
             allowClear
             size="large"
+            aria-label="Lọc theo giáo viên"
             placeholder="Tất cả giáo viên"
             style={{ minWidth: 210 }}
             value={teacherId}
@@ -89,6 +82,7 @@ export function ClassListPage() {
         <Select
           allowClear
           size="large"
+          aria-label="Lọc theo trạng thái"
           placeholder="Tất cả trạng thái"
           style={{ minWidth: 190 }}
           value={status}
@@ -175,7 +169,7 @@ export function ClassListPage() {
               render: (v: ClassRow['status']) => (v === 'ACTIVE' ? <Tag color="green">Đang hoạt động</Tag> : <Tag color="blue">Đã kết thúc</Tag>),
             },
             {
-              title: '',
+              title: <span className="sr-only">Thao tác</span>,
               key: 'actions',
               width: 100,
               render: (_: unknown, c: ClassRow) => (

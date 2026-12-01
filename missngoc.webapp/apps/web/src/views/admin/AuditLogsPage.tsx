@@ -44,7 +44,7 @@ export function AuditLogsPage() {
     <div>
       <PageHeader title="Nhật ký thao tác" />
       <QueryError query={logs} what="nhật ký" />
-      <Input.Search allowClear placeholder="Lọc theo thao tác, ví dụ answer-key" style={{ maxWidth: 320, marginBottom: 12 }} onSearch={(v) => { setKeyword(v); setPage(1); }} />
+      <Input.Search allowClear aria-label="Lọc theo thao tác" placeholder="Lọc theo thao tác, ví dụ answer-key" style={{ maxWidth: 320, marginBottom: 12 }} onSearch={(v) => { setKeyword(v); setPage(1); }} />
       <Card styles={{ body: { padding: 0 } }}>
         <Table<AuditLogRow>
           rowKey="id"
@@ -55,6 +55,7 @@ export function AuditLogsPage() {
           pagination={{ current: page, pageSize: 50, total: logs.data?.total, onChange: setPage, hideOnSinglePage: true }}
           scroll={{ x: true }}
           expandable={{
+            columnTitle: <span className="sr-only">Chi tiết</span>,
             expandedRowRender: (r) => (
               <pre className="json-pre">{JSON.stringify({ trước: r.before, sau: r.after }, null, 2)}</pre>
             ),

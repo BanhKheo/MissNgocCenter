@@ -1,4 +1,6 @@
 import imageCompression from 'browser-image-compression';
+// Mã của luồng nén ảnh: lấy từ chính máy chủ. Mặc định thư viện tải từ cdn.jsdelivr.net, không hợp với mạng LAN
+import workerLibUrl from 'browser-image-compression/dist/browser-image-compression.js?url';
 
 export interface PreparedImage {
   blob: Blob;
@@ -17,6 +19,7 @@ export async function prepareImage(file: File): Promise<PreparedImage> {
     initialQuality: 0.85,
     fileType: 'image/jpeg',
     useWebWorker: true,
+    libURL: new URL(workerLibUrl, location.origin).href,
   });
   const warnings = await checkQuality(blob).catch(() => []);
   return { blob, previewUrl: URL.createObjectURL(blob), warnings };

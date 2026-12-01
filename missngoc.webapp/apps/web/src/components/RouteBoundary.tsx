@@ -1,7 +1,8 @@
 import { ReloadOutlined } from '@ant-design/icons';
 import { Button, Result, Skeleton } from 'antd';
 import { Component, Suspense, type ErrorInfo, type ReactNode } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useRouteError } from 'react-router-dom';
+import { pageKindOf } from '../utils/pageKind';
 
 /** Khung chờ khi mã của trang đang tải lần đầu: giữ dáng đầu trang + một thẻ, không nhảy bố cục */
 export function PageSkeleton() {
@@ -16,8 +17,6 @@ export function PageSkeleton() {
   );
 }
 
-const UUID = /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi;
-
 interface Props {
   children: ReactNode;
   /** Đổi giá trị thì xoá lỗi đang hiện */
@@ -30,6 +29,28 @@ interface State {
 
 /** Bản mới vừa triển khai thì tệp mã cũ không còn: tải lại trang là đủ */
 const isChunkError = (e: Error) => /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(e.message);
+
+function CrashScreen({ error, hint }: { error: Error; hint: string }) {
+  const chunk = isChunkError(error);
+  return (
+    <Result
+      status={chunk ? 'info' : 'error'}
+      title={chunk ? 'Ứng dụng vừa được cập nhật' : 'Trang này gặp lỗi'}
+      subTitle={chunk ? 'Tải lại trang để dùng phiên bản mới.' : hint}
+      extra={
+        <Button type="primary" icon={<ReloadOutlined />} onClick={() => window.location.reload()}>
+          Tải lại trang
+        </Button>
+      }
+    />
+  );
+}
+
+/** Lỗi ngoài khung trang (menu, đầu trang, đăng nhập): router hiện màn này thay cho trang trắng */
+export function RouterCrash() {
+  const error = useRouteError();
+  return <CrashScreen error={error instanceof Error ? error : new Error(String(error))} hint="Thử tải lại, nếu vẫn lỗi hãy báo quản trị." />;
+}
 
 class ErrorBoundary extends Component<Props, State> {
   state: State = { error: null };
@@ -49,19 +70,7 @@ class ErrorBoundary extends Component<Props, State> {
   render() {
     const { error } = this.state;
     if (!error) return this.props.children;
-    const chunk = isChunkError(error);
-    return (
-      <Result
-        status={chunk ? 'info' : 'error'}
-        title={chunk ? 'Ứng dụng vừa được cập nhật' : 'Trang này gặp lỗi'}
-        subTitle={chunk ? 'Tải lại trang để dùng phiên bản mới.' : 'Menu và các trang khác vẫn dùng được. Thử tải lại, nếu vẫn lỗi hãy gửi Góp ý & báo lỗi.'}
-        extra={
-          <Button type="primary" icon={<ReloadOutlined />} onClick={() => window.location.reload()}>
-            Tải lại trang
-          </Button>
-        }
-      />
-    );
+    return <CrashScreen error={error} hint="Menu và các trang khác vẫn dùng được. Thử tải lại, nếu vẫn lỗi hãy gửi Góp ý & báo lỗi." />;
   }
 }
 
@@ -74,7 +83,7 @@ export function RouteBoundary({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   return (
     <ErrorBoundary resetKey={pathname}>
-      <Suspense key={pathname.replace(UUID, ':id')} fallback={<PageSkeleton />}>{children}</Suspense>
+      <Suspense key={pageKindOf(pathname)} fallback={<PageSkeleton />}>{children}</Suspense>
     </ErrorBoundary>
   );
 }

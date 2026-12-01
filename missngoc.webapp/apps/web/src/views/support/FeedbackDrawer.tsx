@@ -73,6 +73,7 @@ export function FeedbackDrawer({ id, onClose }: { id: string | null; onClose: ()
             <Flex gap={8} align="center" className="mb-12">
               <span>Trạng thái:</span>
               <Select<FeedbackStatus>
+                aria-label="Trạng thái góp ý"
                 value={f.status}
                 style={{ width: 170 }}
                 onChange={setStatus}
@@ -89,7 +90,7 @@ export function FeedbackDrawer({ id, onClose }: { id: string | null; onClose: ()
             </Space>
           )}
 
-          <h4 style={{ margin: '20px 0 8px' }}>Phản hồi ({f.replies.length})</h4>
+          <h2 className="panel-sub">Phản hồi ({f.replies.length})</h2>
           {f.replies.length === 0 && <p className="muted">Chưa có phản hồi. Quản trị hệ thống sẽ trả lời tại đây.</p>}
           <div className="fb-thread">
             {f.replies.map((r) => (
@@ -109,6 +110,7 @@ export function FeedbackDrawer({ id, onClose }: { id: string | null; onClose: ()
               <Input.TextArea
                 autoSize={{ minRows: 2, maxRows: 6 }}
                 maxLength={5000}
+                aria-label="Nội dung phản hồi"
                 placeholder={canAdmin ? 'Viết phản hồi...' : 'Trả lời thêm...'}
                 value={text}
                 onChange={(e) => setText(e.target.value)}

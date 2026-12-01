@@ -1,40 +1,61 @@
-import { theme, type ThemeConfig } from 'antd';
-
-export type ThemeMode = 'light' | 'dark';
+import type { ThemeConfig } from 'antd';
 
 /**
- * Nơi duy nhất khai báo màu và cỡ chữ của app, cho cả giao diện sáng và tối.
+ * Nơi duy nhất khai báo màu và cỡ chữ của app.
+ * Ý tưởng: phiếu trả lời trắc nghiệm. Mực xanh trên giấy ô ly, vàng bóng đèn làm điểm nhấn.
  * Trang không tự viết mã màu hay fontSize: dùng class trong styles.css (đọc biến --mn-*) hoặc component dùng chung.
  */
-const light = {
-  primary: '#2563EB',
-  primarySoft: '#EAF1FF',
-  text: '#1F2937',
-  heading: '#111827',
-  success: '#15803D',
+export const palette = {
+  primary: '#1F44B5',
+  primarySoft: '#E3EAFB',
+  onPrimary: '#FFFFFF', // chữ đặt trên nền primary
+  // Vàng bóng đèn trong logo: điểm nhấn (mục menu đang chọn, nút Trợ lý AI)
+  accent: '#FFC83D',
+  onAccent: '#14205A',
+  // Khối mực: cột menu, khối đầu trang Tổng quan, nửa trái trang đăng nhập
+  ink: '#17307F',
+  inkText: '#F4F7FF',
+  inkMuted: '#B9C7F0',
+  inkLine: 'rgba(255, 255, 255, 0.16)',
+  // Khung Trợ lý AI: nền, viên gợi ý, màu chữ chào và các mảng màu của quả cầu
+  chatBg: '#FBFBFD',
+  chatPill: '#F0F1F5',
+  chatFrom: '#1668D8',
+  chatTo: '#8A3FD6',
+  orbCyan: '#5FF0EE',
+  orbSky: '#7CC4FB',
+  orbIce: '#D5F1FF',
+  orbBlue: '#3F7BFF',
+  orbViolet: '#8B6BFF',
+  orbPink: '#E43BF0',
+  // Kẻ ô ly trên nền trang
+  grid: 'rgba(31, 68, 181, 0.07)',
+  text: '#1D2747',
+  heading: '#14205A',
+  success: '#137536',
   successBright: '#52C41A',
   danger: '#C62828',
   warning: '#B45309',
-  muted: '#6B7280',
-  iconMuted: '#9CA3AF',
-  border: '#E5E7EB',
-  divider: '#F0F2F5',
-  bg: '#F5F7FB',
+  muted: '#5A6688',
+  iconMuted: '#7C87A9',
+  border: '#CBD5EA',
+  divider: '#E2E8F5',
+  bg: '#EFF3FB',
   surface: '#FFFFFF',
-  tableHead: '#F8FAFC',
-  pressed: '#EEF3F8',
+  tableHead: '#F3F6FD',
+  pressed: '#E6ECF9',
   uncertainBg: '#FFF2CC',
   uncertainBorder: '#F0B400',
   errorRow: '#FFF1F0',
   scoreHighBg: '#DCFCE7',
-  imageBg: '#FAFAFA',
+  imageBg: '#F7F9FE',
   // Tô màu mã nguồn ExamDSL ở trang Soạn đề
   codeKeyword: '#0F766E',
   codeString: '#9A3412',
-  codeNumber: '#1D4ED8',
+  codeNumber: '#1F44B5',
   codeLetter: '#7C3AED',
   codeColor: '#BE185D',
-  codeComment: '#9CA3AF',
+  codeComment: '#6B7280',
   codeErrorBg: 'rgba(192, 57, 43, 0.08)',
   // Chữ nhãn trạng thái (Tag màu) và huy hiệu: antd mặc định chỉ đạt khoảng 2,8–3,4:1 trên nền nhạt
   badge: '#C62828',
@@ -47,63 +68,26 @@ const light = {
   tagPurple: '#531DAB',
 } as const;
 
-const dark: Record<keyof typeof light, string> = {
-  primary: '#5B94FF',
-  primarySoft: '#1B2A4A',
-  text: '#E5E7EB',
-  heading: '#F9FAFB',
-  success: '#4ADE80',
-  successBright: '#52C41A',
-  danger: '#F87171',
-  warning: '#FBBF24',
-  muted: '#9CA3AF',
-  iconMuted: '#6B7280',
-  border: '#2B3445',
-  divider: '#232B3A',
-  bg: '#0B1220',
-  surface: '#111A2B',
-  tableHead: '#162033',
-  pressed: '#1B2A44',
-  uncertainBg: '#3A2F10',
-  uncertainBorder: '#B8860B',
-  errorRow: '#3A1A1A',
-  scoreHighBg: '#12351F',
-  imageBg: '#0F172A',
-  codeKeyword: '#5EEAD4',
-  codeString: '#FDBA74',
-  codeNumber: '#93C5FD',
-  codeLetter: '#C4B5FD',
-  codeColor: '#F9A8D4',
-  codeComment: '#6B7280',
-  codeErrorBg: 'rgba(248, 113, 113, 0.15)',
-  badge: '#DC2626',
-  tagGreen: '#73D13D',
-  tagGold: '#FFC53D',
-  tagCyan: '#5CDBD3',
-  tagOrange: '#FFA940',
-  tagBlue: '#69B1FF',
-  tagRed: '#FF7875',
-  tagPurple: '#B37FEB',
-};
-
-export const palettes: Record<ThemeMode, Record<keyof typeof light, string>> = { light, dark };
-
-export const FONT_FAMILY = "Inter, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
+export const FONT_FAMILY = "'Be Vietnam Pro', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
+/** Chữ tiêu đề và số lớn: nét tròn như chữ trong logo, đủ dấu tiếng Việt */
+export const FONT_DISPLAY = "'Baloo 2 Variable', 'Be Vietnam Pro', 'Segoe UI', sans-serif";
 
 /**
  * `reducedMotion`: người dùng tắt hiệu ứng chuyển động trong hệ điều hành (Windows: Hiệu ứng hoạt ảnh = Tắt).
  * Khi đó tắt hẳn chuyển động của antd (`motion: false`) — cách antd khuyên dùng. Nếu chỉ ép thời gian
  * animation về gần 0 bằng CSS, ô chọn / menu xổ xuống không tính được vị trí và nằm ngoài màn hình.
  */
-export function buildAntdTheme(mode: ThemeMode, reducedMotion = false): ThemeConfig {
-  const p = palettes[mode];
+export function buildAntdTheme(reducedMotion = false): ThemeConfig {
+  const p = palette;
   return {
-    algorithm: mode === 'dark' ? theme.darkAlgorithm : theme.defaultAlgorithm,
     token: {
       colorPrimary: p.primary,
+      colorLink: p.primary,
+      colorTextLightSolid: p.onPrimary,
       colorText: p.text,
       colorBgLayout: p.bg,
       colorBgContainer: p.surface,
+      colorTextDescription: p.muted, // nhãn số liệu, dòng phụ dưới ô nhập: mặc định chỉ 3,4:1
       colorTextPlaceholder: p.muted, // mặc định của antd quá nhạt (tương phản khoảng 2:1)
       colorBorder: p.border,
       borderRadius: 10,
@@ -114,9 +98,15 @@ export function buildAntdTheme(mode: ThemeMode, reducedMotion = false): ThemeCon
       motion: !reducedMotion,
     },
     components: {
-      Button: { controlHeightLG: 48, fontWeight: 500 },
+      Button: { controlHeightLG: 48, fontWeight: 600, borderRadius: 999, borderRadiusLG: 999, borderRadiusSM: 999, primaryColor: p.onPrimary, colorPrimary: p.primary, primaryShadow: 'none', defaultShadow: 'none' },
+      // Viền ô nhập đủ 3:1 để thấy rõ chỗ nhập; thẻ và bảng vẫn viền nhạt
+      Input: { colorBorder: p.iconMuted },
+      InputNumber: { colorBorder: p.iconMuted },
+      Select: { colorBorder: p.iconMuted },
+      DatePicker: { colorBorder: p.iconMuted },
+      Checkbox: { colorBorder: p.iconMuted },
       Card: { borderRadiusLG: 14 },
-      Layout: { lightSiderBg: p.surface, headerBg: p.surface, bodyBg: p.bg },
+      Layout: { lightSiderBg: p.ink, headerBg: p.surface, bodyBg: p.bg },
       Table: {
         headerBg: p.tableHead,
         headerColor: p.text,
@@ -128,12 +118,16 @@ export function buildAntdTheme(mode: ThemeMode, reducedMotion = false): ThemeCon
       Tabs: { titleFontSize: 16, horizontalItemGutter: 36, itemSelectedColor: p.primary, inkBarColor: p.primary },
       Menu: {
         itemBg: 'transparent',
-        itemBorderRadius: 10,
+        itemBorderRadius: 999,
+        itemColor: p.inkText,
+        itemHoverColor: p.inkText,
+        itemHoverBg: p.inkLine,
+        itemActiveBg: p.inkLine,
         itemHeight: 44,
         itemMarginInline: 12,
-        itemSelectedBg: p.primarySoft,
-        itemSelectedColor: p.primary,
-        groupTitleColor: p.muted,
+        itemSelectedBg: p.accent,
+        itemSelectedColor: p.onAccent,
+        groupTitleColor: p.inkMuted,
         groupTitleFontSize: 12,
       },
     },
@@ -141,11 +135,12 @@ export function buildAntdTheme(mode: ThemeMode, reducedMotion = false): ThemeCon
 }
 
 /** Đưa bảng màu thành biến CSS --mn-* để styles.css dùng chung một nguồn với antd */
-export function applyCssVars(mode: ThemeMode) {
+export function applyCssVars() {
   const root = document.documentElement;
-  for (const [name, value] of Object.entries(palettes[mode])) {
+  for (const [name, value] of Object.entries(palette)) {
     root.style.setProperty(`--mn-${name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`, value);
   }
-  root.dataset.theme = mode;
-  root.style.colorScheme = mode;
+  root.style.setProperty('--mn-font', FONT_FAMILY);
+  root.style.setProperty('--mn-font-display', FONT_DISPLAY);
+  root.style.colorScheme = 'light';
 }

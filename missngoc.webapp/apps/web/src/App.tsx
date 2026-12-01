@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { PMS, RoutePaths } from '@missngoc/core';
 import { AuthRehydrator } from './auth/AuthRehydrator';
 import { RequireAuth, RequirePermission } from './auth/guards';
+import { CAPTURE, VIEW_CLASSES, VIEW_EXAMS, VIEW_REPORT, VIEW_SUBMISSION } from './auth/permissions';
 import { PhoneQr } from './components/PhoneQr';
 import { AppLayout } from './layouts/AppLayout';
 import { useCan } from './store';
@@ -34,10 +35,8 @@ const ReviewQueuePage = page(() => import('./views/review/ReviewQueuePage'), 'Re
 const SubmissionReviewPage = page(() => import('./views/review/SubmissionReviewPage'), 'SubmissionReviewPage');
 const FeedbackPage = page(() => import('./views/support/FeedbackPage'), 'FeedbackPage');
 
-const VIEW_EXAMS = [PMS.EXAM_AD, PMS.GRD_USER, PMS.RPT_AD, PMS.RPT_USER, PMS.CLS_AD, PMS.ATT_USER];
-const VIEW_CLASSES = [PMS.CLS_AD, PMS.ATT_USER, PMS.EXAM_AD, PMS.GRD_USER, PMS.RPT_AD, PMS.RPT_USER];
 
-/** Màn hình đầu: Dashboard. Chụp bài mở từ trang bài kiểm tra trong Quản lý lớp học */
+/** Màn hình đầu: Dashboard. Trên điện thoại, người chấm bài vào thẳng Chụp bài (AppLayout) */
 function Home() {
   const canView = useCan(...VIEW_EXAMS, ...VIEW_CLASSES);
   const canUsers = useCan(PMS.USER_AD);
@@ -60,7 +59,7 @@ export function App() {
           }
         >
           <Route index element={<Home />} />
-          <Route path="capture" element={<RequirePermission any={[PMS.GRD_USER]}><CapturePage /></RequirePermission>} />
+          <Route path="capture" element={<RequirePermission any={CAPTURE}><CapturePage /></RequirePermission>} />
           <Route path="classes" element={<RequirePermission any={VIEW_CLASSES}><ClassListPage /></RequirePermission>} />
           <Route path="classes/:id" element={<RequirePermission any={VIEW_CLASSES}><ClassDetailPage /></RequirePermission>} />
           <Route path="classes/:id/gradebook" element={<RequirePermission any={VIEW_CLASSES}><GradebookPage /></RequirePermission>} />
@@ -71,9 +70,9 @@ export function App() {
           <Route path="exams/:id/review" element={<RequirePermission any={[PMS.GRD_USER]}><ReviewQueuePage /></RequirePermission>} />
           <Route
             path="exams/:id/review/:submissionId"
-            element={<RequirePermission any={[PMS.GRD_USER, PMS.EXAM_AD, PMS.RPT_AD, PMS.RPT_USER]}><SubmissionReviewPage /></RequirePermission>}
+            element={<RequirePermission any={VIEW_SUBMISSION}><SubmissionReviewPage /></RequirePermission>}
           />
-          <Route path="exams/:id/report" element={<RequirePermission any={[PMS.RPT_AD, PMS.RPT_USER]}><ReportPage /></RequirePermission>} />
+          <Route path="exams/:id/report" element={<RequirePermission any={VIEW_REPORT}><ReportPage /></RequirePermission>} />
           <Route path="admin/users" element={<RequirePermission any={[PMS.USER_AD]}><UsersPage /></RequirePermission>} />
           <Route path="admin/roles" element={<RequirePermission any={[PMS.USER_AD]}><RolesPage /></RequirePermission>} />
           <Route path="admin/audit-logs" element={<RequirePermission any={[PMS.SYS_AD]}><AuditLogsPage /></RequirePermission>} />

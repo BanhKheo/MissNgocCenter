@@ -63,14 +63,14 @@ export function ReportTemplatePage() {
         <Card size="small" title="Tiêu đề và cột">
           <Form layout="vertical">
             <Form.Item label="Tiêu đề" extra="{className} là tên lớp, {examTitle} là tên bài kiểm tra">
-              <Input value={config.title} onChange={(e) => set({ title: e.target.value })} />
+              <Input aria-label="Tiêu đề bảng điểm" value={config.title} onChange={(e) => set({ title: e.target.value })} />
             </Form.Item>
             <Form.Item label="Cột hiển thị">
               <Checkbox.Group value={config.columns} options={COLUMN_OPTIONS} onChange={(v) => set({ columns: COLUMN_OPTIONS.map((o) => o.value).filter((k) => v.includes(k)) })} />
             </Form.Item>
             <Flex gap={24} wrap>
               <Form.Item label="Hiện đáp án từng câu">
-                <Switch checked={config.showPerQuestion} onChange={(v) => set({ showPerQuestion: v })} />
+                <Switch aria-label="Hiện đáp án từng câu" checked={config.showPerQuestion} onChange={(v) => set({ showPerQuestion: v })} />
               </Form.Item>
               <Form.Item label="Nền tiêu đề cột">
                 <Swatch value={config.header.fill} onChange={(v) => set({ header: { ...config.header, fill: v } })} />
@@ -106,15 +106,16 @@ export function ReportTemplatePage() {
             size="small"
             pagination={false}
             rowKey="key"
+            scroll={{ x: true }}
             dataSource={config.scoreBands.map((b, i) => ({ ...b, key: i }))}
             columns={[
-              { title: 'Từ điểm', key: 'min', render: (_, b, i) => <InputNumber min={0} max={10} step={0.5} value={b.min} onChange={(v) => setBand(i, { min: Number(v ?? 0) })} /> },
-              { title: 'Xếp loại', key: 'label', render: (_, b, i) => <Input value={b.label} onChange={(e) => setBand(i, { label: e.target.value })} /> },
+              { title: 'Từ điểm', key: 'min', render: (_, b, i) => <InputNumber aria-label={`Từ điểm, dải ${i + 1}`} min={0} max={10} step={0.5} value={b.min} onChange={(v) => setBand(i, { min: Number(v ?? 0) })} /> },
+              { title: 'Xếp loại', key: 'label', onCell: () => ({ style: { minWidth: 140 } }), render: (_, b, i) => <Input aria-label={`Xếp loại, dải ${i + 1}`} value={b.label} onChange={(e) => setBand(i, { label: e.target.value })} /> },
               { title: 'Nền', key: 'fill', render: (_, b, i) => <Swatch value={b.fill} onChange={(v) => setBand(i, { fill: v })} /> },
               { title: 'Chữ', key: 'font', render: (_, b, i) => <Swatch value={b.font} onChange={(v) => setBand(i, { font: v })} /> },
               { title: 'Xem', key: 'preview', render: (_, b) => <Tag style={{ background: b.fill, color: b.font, borderColor: b.fill }}>{b.label}</Tag> },
               {
-                title: '',
+                title: <span className="sr-only">Thao tác</span>,
                 key: 'del',
                 render: (_, __, i) => (
                   <RowAction

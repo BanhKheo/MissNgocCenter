@@ -71,6 +71,7 @@ export function FeedbackPage() {
           />
           <Select<FeedbackStatus>
             allowClear
+            aria-label="Lọc theo trạng thái"
             placeholder="Mọi trạng thái"
             style={{ width: 190 }}
             value={status}
@@ -79,6 +80,7 @@ export function FeedbackPage() {
           />
           <Select<FeedbackType>
             allowClear
+            aria-label="Lọc theo loại"
             placeholder="Mọi loại"
             style={{ width: 170 }}
             value={type}
@@ -100,7 +102,7 @@ export function FeedbackPage() {
             render={(r) => ({
               title: (
                 <>
-                  {r.unread && <span className="fb-dot" aria-label="Có phản hồi mới" style={{ display: 'inline-block', marginRight: 8 }} />}
+                  {r.unread && <span className="fb-dot" role="img" aria-label="Có phản hồi mới" style={{ display: 'inline-block', marginRight: 8 }} />}
                   {r.title}
                 </>
               ),
@@ -130,7 +132,7 @@ export function FeedbackPage() {
               render: (_: unknown, r) => (
                 <div className="fb-title-cell">
                   <div className="fb-title">
-                    {r.unread && <span className="fb-dot" aria-label="Có phản hồi mới" />}
+                    {r.unread && <span className="fb-dot" role="img" aria-label="Có phản hồi mới" />}
                     <span className="fb-title-text">{r.title}</span>
                     {r.imageCount > 0 && <PictureOutlined className="muted" aria-label="Có ảnh" />}
                   </div>

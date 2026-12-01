@@ -10,9 +10,9 @@ export function QuestionStats({ examId, enabled }: { examId: string; enabled: bo
       {versions.map((v) => (
         <div key={v.versionCode} className="mb-16">
           {versions.length > 1 && (
-            <h3>
+            <h2 className="panel-title">
               {v.versionCode ? `Mã đề ${v.versionCode}` : 'Mã đề chung'} · {v.submissions} bài
-            </h3>
+            </h2>
           )}
           <Table
             rowKey="q"

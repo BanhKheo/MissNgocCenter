@@ -1,4 +1,4 @@
-import { Alert, App, Button, Card, Form, Input, Typography } from 'antd';
+import { Alert, App, Button, Card, Form, Input } from 'antd';
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { RoutePaths } from '@missngoc/core';
@@ -37,9 +37,9 @@ export function ChangePasswordPage() {
   };
 
   return (
-    <div className="center-screen">
+    <main className="center-screen">
       <Card style={{ width: '100%', maxWidth: 420 }}>
-        <Typography.Title level={4}>Đổi mật khẩu</Typography.Title>
+        <h1 className="page-title mb-16">Đổi mật khẩu</h1>
         {profile.mustChangePassword && (
           <Alert
             type="info"
@@ -96,6 +96,6 @@ export function ChangePasswordPage() {
           </Button>
         </div>
       </Card>
-    </div>
+    </main>
   );
 }

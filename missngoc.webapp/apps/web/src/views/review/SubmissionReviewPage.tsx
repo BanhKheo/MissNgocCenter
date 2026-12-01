@@ -22,7 +22,7 @@ function TextAnswerForm({ value, saving, onSave }: { value: string | null; savin
   return (
     <div style={{ width: 280 }}>
       <Space.Compact className="w-full">
-        <Input autoFocus value={text} maxLength={MAX_TEXT_ANSWER} placeholder="Chữ học sinh viết" onChange={(e) => setText(e.target.value)} onPressEnter={submit} />
+        <Input autoFocus aria-label="Chữ học sinh viết" value={text} maxLength={MAX_TEXT_ANSWER} placeholder="Chữ học sinh viết" onChange={(e) => setText(e.target.value)} onPressEnter={submit} />
         <Button type="primary" loading={saving} onClick={submit}>
           Lưu
         </Button>
@@ -124,6 +124,7 @@ export function SubmissionReviewPage() {
       <Select
         style={{ width: 140 }}
         value={d.versionCode ?? undefined}
+        aria-label="Mã đề"
         placeholder="Chọn mã đề"
         disabled={!canEdit}
         status={d.versionCode ? undefined : 'warning'}
@@ -274,7 +275,7 @@ export function SubmissionReviewPage() {
                 {versionSelect || <span>Kết quả từng câu</span>}
                 {uncertainCount > 0 && (
                   <span className="card-title-control">
-                    Chỉ câu cần duyệt <Switch size="small" checked={onlyUncertain} onChange={setOnlyUncertain} />
+                    Chỉ câu cần duyệt <Switch size="small" aria-label="Chỉ câu cần duyệt" checked={onlyUncertain} onChange={setOnlyUncertain} />
                   </span>
                 )}
               </Flex>

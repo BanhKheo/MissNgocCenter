@@ -59,7 +59,7 @@ function UsageTab() {
               {u.percent !== null && <div className={`ai-percent${u.percent >= 100 ? ' over' : ''}`}>{u.percent}%</div>}
             </Flex>
             {u.percent !== null && (
-              <div className="ai-bar" role="progressbar" aria-valuenow={u.percent} aria-valuemin={0} aria-valuemax={100}>
+              <div className="ai-bar" role="progressbar" aria-label="Ngân sách AI đã dùng" aria-valuenow={u.percent} aria-valuemin={0} aria-valuemax={100}>
                 <div className="ai-bar-fill" style={{ width: `${u.percent}%` }} />
               </div>
             )}
@@ -204,7 +204,7 @@ function SettingsTab() {
           <div className="muted mb-8">
             Chạm ngân sách thì AI tự tạm dừng đến ngày 1 tháng sau. Nhập 0 nếu không giới hạn.
           </div>
-          <InputNumber min={0} max={10000} step={1} precision={2} value={budget} onChange={setBudget} suffix="$" style={{ width: 180 }} />
+          <InputNumber aria-label="Ngân sách mỗi tháng (USD)" min={0} max={10000} step={1} precision={2} value={budget} onChange={setBudget} suffix="$" style={{ width: 180 }} />
         </div>
         <Button type="primary" loading={saving} disabled={!dirty} onClick={save}>
           Lưu cài đặt

@@ -1,12 +1,13 @@
-import { KeyOutlined, LockOutlined, SearchOutlined, UnlockOutlined, UserAddOutlined } from '@ant-design/icons';
+import { EditOutlined, KeyOutlined, LockOutlined, SearchOutlined, UnlockOutlined, UserAddOutlined } from '@ant-design/icons';
 import { App, Button, Card, Flex, Form, Input, Modal, Select, Space, Table, Tabs, Tag, Typography } from 'antd';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { errorMessage, patch, post } from '../../api/client';
 import { useApiMutation, useRoleOptions, useUsers } from '../../api/queries';
 import type { UserRow } from '../../api/types';
-import { AddButton, EditButton } from '../../components/buttons';
+import { AddButton, RowAction } from '../../components/buttons';
 import { LOAD_FAILED_TEXT, QueryError } from '../../components/LoadError';
 import { PageHeader } from '../../components/PageHeader';
+import { useSearchKeyword } from '../../hooks/useSearchKeyword';
 import { selectProfile, useAppSelector } from '../../store';
 import { copyText } from '../../utils/clipboard';
 import { formatDateTime } from '../../utils/format';
@@ -24,18 +25,9 @@ export function UsersPage() {
   const { message, modal } = App.useApp();
   const me = useAppSelector(selectProfile);
   const [page, setPage] = useState(1);
-  const [text, setText] = useState('');
-  const [keyword, setKeyword] = useState('');
+  const { text, setText, keyword } = useSearchKeyword(() => setPage(1));
   const users = useUsers({ page, pageSize: 20, keyword: keyword || undefined });
 
-  // Gõ xong 300 ms mới tìm, không gọi API mỗi phím
-  useEffect(() => {
-    const t = window.setTimeout(() => {
-      setKeyword(text.trim());
-      setPage(1);
-    }, 300);
-    return () => window.clearTimeout(t);
-  }, [text]);
   const roles = useRoleOptions();
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<UserRow | null>(null);
@@ -147,24 +139,33 @@ export function UsersPage() {
             },
             { title: 'Đăng nhập gần nhất', dataIndex: 'lastLoginAt', render: (v: string | null) => formatDateTime(v) || '—' },
             {
-              title: '',
+              title: <span className="sr-only">Thao tác</span>,
               key: 'actions',
               render: (_, u) => (
-                <Space size={4} wrap>
-                  <EditButton size="small" onClick={() => setEditing(u)} />
-                  <Button size="small" icon={<KeyOutlined />} onClick={() => { resetForm.setFieldsValue({ password: randomPassword() }); setResetFor(u); }}>
-                    Đặt lại mật khẩu
-                  </Button>
-                  {u.id !== me?.id &&
-                    (u.status === 'ACTIVE' ? (
-                      <Button size="small" danger icon={<LockOutlined />} onClick={() => modal.confirm({ title: `Khoá tài khoản ${u.username}?`, content: 'Người này bị đăng xuất ngay và không đăng nhập được nữa.', okText: 'Khoá', okButtonProps: { danger: true }, cancelText: 'Huỷ', onOk: () => update(u, { status: 'BANNED' }, 'Đã khoá tài khoản') })}>
-                        Khoá
-                      </Button>
-                    ) : (
-                      <Button size="small" icon={<UnlockOutlined />} onClick={() => update(u, { status: 'ACTIVE' }, 'Đã mở khoá')}>
-                        Mở khoá
-                      </Button>
-                    ))}
+                <Space size={0}>
+                  <RowAction icon={<EditOutlined />} label="Sửa" onClick={() => setEditing(u)} />
+                  <RowAction
+                    icon={<KeyOutlined />}
+                    label="Đặt lại mật khẩu"
+                    onClick={() => {
+                      resetForm.setFieldsValue({ password: randomPassword() });
+                      setResetFor(u);
+                    }}
+                  />
+                  <RowAction
+                    isRender={u.id !== me?.id && u.status === 'ACTIVE'}
+                    danger
+                    icon={<LockOutlined />}
+                    label="Khoá"
+                    confirm={{ title: `Khoá tài khoản ${u.username}?`, description: 'Người này bị đăng xuất ngay và không đăng nhập được nữa.', okText: 'Khoá' }}
+                    onClick={() => update(u, { status: 'BANNED' }, 'Đã khoá tài khoản')}
+                  />
+                  <RowAction
+                    isRender={u.id !== me?.id && u.status !== 'ACTIVE'}
+                    icon={<UnlockOutlined />}
+                    label="Mở khoá"
+                    onClick={() => update(u, { status: 'ACTIVE' }, 'Đã mở khoá')}
+                  />
                 </Space>
               ),
             },

@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, update-ui-ai]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  node:
+    name: Web và API
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Build core và Prisma client
+        run: npm run build -w @missngoc/core && npm run prisma:generate -w missngoc.api
+      - name: Lint web
+        run: npm run lint -w missngoc.web
+      - name: Kiểm tra kiểu
+        run: npm run typecheck -w missngoc.web && npm run typecheck -w missngoc.api
+      - name: Test web
+        run: npm run test:unit -w missngoc.web
+      - name: Test API
+        run: npm run test:unit -w missngoc.api
+      - name: Build web
+        run: npm run build -w missngoc.web
+
+  dsl:
+    name: ExamDSL
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r missngoc.dsl/requirements.txt
+      - run: python -m unittest discover -s tests
+        working-directory: missngoc.dsl
