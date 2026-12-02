@@ -115,7 +115,9 @@ Holds everything else from the web's menu and account menu. Two columns when wid
 
 Groups and items keep the web's names and order; empty groups disappear. Opening a screen without permission shows "Không có quyền" / "Tài khoản của bạn không được mở trang này."
 
-**Đăng xuất** asks when there are unsaved changes (web text) or photos waiting: "Còn %d ảnh chưa tải lên. Ảnh được giữ trên máy cho tài khoản này." Buttons "Ở lại" / "Đăng xuất".
+**Đăng xuất** asks when there are unsaved changes (web text) or photos waiting: title "Còn ảnh chưa tải lên", text "Còn %d ảnh chưa tải lên. Ảnh được giữ trên máy cho tài khoản này." Buttons "Ở lại" / "Đăng xuất". Both texts are the app's own; the web has no waiting photos.
+
+Until a screen is built (phases 2–8), its tab or row opens a placeholder with the screen's title and "Màn hình này sẽ có trong bản cập nhật sau. Trong lúc chờ, bạn dùng chức năng này trên web."
 
 ## 2. Layout rules
 
@@ -165,13 +167,16 @@ Compact                              Medium / Expanded
 
 - Web: [LoginPage](../apps/web/src/views/auth/LoginPage.tsx).
 - Logo 72dp circle, 4dp `bg` ring, overlapping the ink edge by 36dp (not in two panes). Title `displayMedium`, tagline `titleSmall` weight 400 `muted`. Form max 400dp.
-- Errors: "Nhập tên đăng nhập", "Nhập mật khẩu"; refusal as an error banner above the form.
-- With the keyboard open the page scrolls; the art scrolls away.
-- The web splits at 860 px; the app at 600dp so phone landscape is usable.
+- Compact: the ink header is 220dp **below the status bar** (it also fills behind the status bar, whose icons are light there). The bulb fits between the status bar and the half of the logo that overlaps the edge, so the whole bulb shows; the web lets the logo cover its base ([WEB-PARITY](WEB-PARITY.md#4-where-the-app-differs-and-why)). The circles cover the whole header.
+- Two panes: the art starts below the status bar, so the status bar is paper across the whole width with dark icons. The form is centered while it fits and scrolls when it doesn't.
+- Errors: "Nhập tên đăng nhập", "Nhập mật khẩu"; refusal as an error banner above the form. On submit, focus goes to the first wrong field.
+- Keyboard: Tên đăng nhập "Next", Mật khẩu "Done" (submits). With the keyboard open the page scrolls so the focused field stays above it; the art scrolls away. Autofill hints for username and password.
+- The web splits at 860 px; the app at 600dp (any width class above compact) so phone landscape is usable.
+- Login is not a navigation route: the session decides between Login, the forced Đổi mật khẩu and the app, and signing in or out replaces the whole app (no old back stack).
 
 ## 5. Đổi mật khẩu
 
-Web: [ChangePasswordPage](../apps/web/src/views/auth/ChangePasswordPage.tsx). Card, max 420dp, on grid paper. Three password fields, "Lưu mật khẩu mới", "Đăng xuất".
+Web: [ChangePasswordPage](../apps/web/src/views/auth/ChangePasswordPage.tsx). Card, max 420dp, on grid paper, centered while it fits and scrolling when it doesn't. Three password fields, "Lưu mật khẩu mới", then "Quay lại" and "Đăng xuất". No bottom bar on this screen.
 
 | Field | Errors |
 | --- | --- |

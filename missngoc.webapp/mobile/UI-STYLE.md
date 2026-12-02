@@ -352,7 +352,7 @@ Other tags: `MANUAL` exam → "Nhập điểm tay", Purple. Student no longer in
 
 ### Icons
 
-The web uses Ant Design Icons, outlined. The app uses **the same icons**, converted from the SVG files already installed in `node_modules/@ant-design/icons-svg` (MIT) to Android vector drawables named `ic_<name>`. Do not add Material's extended icon library, icon fonts, emoji or text characters as icons, and do not draw icons by hand.
+The web uses Ant Design Icons, outlined. The app uses **the same icons**, converted from the SVG files already installed in the monorepo root's `node_modules/@ant-design/icons-svg` (MIT; not in `missngoc.webapp/node_modules`) to Android vector drawables named `ic_<name>`. Do not add Material's extended icon library, icon fonts, emoji or text characters as icons, and do not draw icons by hand.
 
 | Use | Icon |
 | --- | --- |

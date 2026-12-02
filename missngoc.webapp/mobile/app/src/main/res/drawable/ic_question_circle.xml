@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ant Design Icons (MIT), @ant-design/icons-svg outlined/question-circle.svg. Converted, not redrawn. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="896"
+    android:viewportHeight="896">
+    <group android:translateX="-64" android:translateY="-64">
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M 512 64 C 264.6 64 64 264.6 64 512 s 200.6 448 448 448 448 -200.6 448 -448 S 759.4 64 512 64 z m 0 820 c -205.4 0 -372 -166.6 -372 -372 s 166.6 -372 372 -372 372 166.6 372 372 -166.6 372 -372 372 z" />
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M 623.6 316.7 C 593.6 290.4 554 276 512 276 s -81.6 14.5 -111.6 40.7 C 369.2 344 352 380.7 352 420 v 7.6 c 0 4.4 3.6 8 8 8 h 48 c 4.4 0 8 -3.6 8 -8 V 420 c 0 -44.1 43.1 -80 96 -80 s 96 35.9 96 80 c 0 31.1 -22 59.6 -56.1 72.7 -21.2 8.1 -39.2 22.3 -52.1 40.9 -13.1 19 -19.9 41.8 -19.9 64.9 V 620 c 0 4.4 3.6 8 8 8 h 48 c 4.4 0 8 -3.6 8 -8 v -22.7 a 48.3 48.3 0 0 1 30.9 -44.8 c 59 -22.7 97.1 -74.7 97.1 -132.5 .1 -39.3 -17.1 -76 -48.3 -103.3 z M 472 732 a 40 40 0 1 0 80 0 40 40 0 1 0 -80 0 z" />
+    </group>
+</vector>

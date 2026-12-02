@@ -438,8 +438,8 @@ Room 2.7 replaced the lesson's `fallbackToDestructiveMigration()` with this over
 | `pending_uploads`: add `user_id`, `student_name`, `exam_title`; add status `UPLOADING` | Photos belong to the account that took them, as on the web. **Today the next account to log in would upload them.** Names are for the banner and notifications |
 | Claim a photo with one `UPDATE … SET status = 'UPLOADING' WHERE _id = :id AND status = 'PENDING'`; reset leftover `UPLOADING` rows at app start, before work is scheduled | The Capture screen uploads at once while `UploadWorker` may run; a photo must not be sent twice |
 | "đã tải lên cho học sinh này" on a resend counts as done | The photo had arrived but the answer was lost; same rule as the web |
-| `exams`: add `max_score` (default 10) and the graded, review, missing and waiting counts | Score colors and the default exam on Chụp bài, also offline |
-| Photos: 2,400 px long side and quality warnings, then crop, as on the web (today 2,000 px, no crop) | Same input to the AI from both apps |
+| `exams`: add `max_score` (default 10) and the graded, review, missing and waiting counts (**phase 2**, migration 2 → 3) | Score colors and the default exam on Chụp bài, also offline |
+| Photos: 2,400 px long side and quality warnings, then crop, as on the web (today 2,000 px, no crop) (**phase 2**) | Same input to the AI from both apps |
 | Database `version = 2` with a real `Migration(1, 2)` and a test that waiting photos survive. Old rows have no owner; the account signed in at the first start after the update becomes the owner | A destructive migration would lose photos |
 | DAO queries return `Flow`; DTOs complete the web's types | `StateFlow`; no schema change |
 
@@ -447,7 +447,9 @@ Room keeps only the offline set; other data stays in memory (see [Architecture](
 
 On logout: token, profile, remembered choices and cached lists are deleted; waiting photos stay for their owner.
 
-The entity and database code above shows database version 1, the current schema.
+Done in phase 1: the `pending_uploads` columns and `UPLOADING`, claiming, the resend rule and the migration 1 → 2 ([Migrations.kt](app/src/main/java/com/missngoc/mobile/data/local/Migrations.kt), schemas exported to `app/schemas`). The entity and database code above still shows version 1; the `exams` columns and the photo size come with Chụp bài in phase 2.
+
+**Old XML screens.** The XML activities and fragments still compile until phase 8 but nothing opens them. Their LiveData queries (`getByExam`, `getForStudent`) list every account's photos; do not open those screens again. New screens use the per-account queries (`getWaiting(userId)`, `countForUser(userId)`).
 
 ### Coroutines
 
@@ -556,7 +558,7 @@ One `MainActivity` (`ComponentActivity`) calls `setContent { MissNgocTheme { Mis
 
 | Route | Web path | Screen |
 | --- | --- | --- |
-| `LoginRoute`, `ChangePasswordRoute` | `/login`, `/change-password` | Đăng nhập, Đổi mật khẩu |
+| Session gate (not a route), `ChangePasswordRoute` | `/login`, `/change-password` | Đăng nhập, Đổi mật khẩu |
 | `HomeRoute` | `/` | Tổng quan |
 | `ReviewInboxRoute`, `AccountRoute` | header bell, left menu | Cần duyệt, Tài khoản |
 | `CaptureRoute(examId?)`, `StudentCaptureRoute(examId, studentId)` | `/capture` | Chụp bài |
@@ -572,7 +574,7 @@ One `MainActivity` (`ComponentActivity`) calls `setContent { MissNgocTheme { Mis
 
 Full-screen forms (class, student, exam, import, AI answer key, feedback, user, role) are routes too, so rotation and Back work.
 
-- Start: the saved session decides Login or the first screen ([Shell](UI-SCREENS.md#1-shell-and-navigation)). After login or a 401, `popUpTo(0) { inclusive = true }`.
+- Start: the saved session decides Login or the first screen ([Shell](UI-SCREENS.md#1-shell-and-navigation)). Login and the forced password change are **not routes**: `MissNgocApp` shows Login, the forced Đổi mật khẩu or the shell from `AuthRepository.state` (`SessionState`). Signing in, signing out and a 401 replace the whole shell, so no old back stack is left and Back from Login closes the app. Đổi mật khẩu from Tài khoản is the normal `ChangePasswordRoute`.
 - Each permission-limited route checks it and shows "Không có quyền" otherwise.
 - Deep links for notifications: `missngoc://app/exams/{id}` and `missngoc://app/capture?examId={id}`; an unsigned-in user goes to Login first.
 - Unsaved changes use `BackHandler` and a guard on bottom tabs and logout.
@@ -673,15 +675,31 @@ Permission: on Android 13+ (API 33) the app asks for `POST_NOTIFICATIONS` the fi
 | 🔧 `SearchFilterTest` | JVM | Accent-insensitive search ("nguyen" → "Nguyễn"), status filter, search + filter together, counts, sort by name and score |
 | 🔧 Rule tests, one class per feature | JVM | Every rule in [WEB-PARITY.md](WEB-PARITY.md#5-web-rules-to-port), with the web's own test examples |
 | 🔧 ViewModel tests | JVM | Capture results (accepted, offline, refused), review conflict (412), attendance changes, permission-based actions |
-| 🔧 `PermissionsTest` | JVM | Bottom bar, Tài khoản items and first screen for Admin, Staff and Teacher |
+| `PermissionsTest` (9 tests) | JVM | Bottom bar, Tài khoản items and first screen for Admin, Staff and Teacher; group lists match the web |
+| `LoginRulesTest` (5 tests) | JVM | Login and Đổi mật khẩu field rules and messages, as on the web |
+| `ShellRulesTest` (4 tests) | JVM | Avatar initials, Login bulb timing and fit, "đã tải lên" resend rule |
+| `ShellUiTest` (4 tests) | Instrumented (Compose) | Staff and teacher bottom bars, teacher's Tài khoản, Login field messages |
 | 🔧 Compose tests | Instrumented | Capture and review in portrait and landscape; rotation keeps edits; unsaved-changes dialog |
-| `MissNgocDatabaseTest` (3 tests, 🔧 plus migration 1 → 2, owner of photos, no double upload) | Instrumented (Room in memory) | Upload queue order, FAILED photos leave the automatic queue, same student in two classes |
+| `MissNgocDatabaseTest` (7 tests) | Instrumented (Room in memory) | Upload queue order, FAILED photos leave the automatic queue, same student in two classes, owner of photos, no double upload, reset after a killed process, photos without owner |
+| `MigrationTest` (2 tests) | Instrumented (`MigrationTestHelper`) | Waiting photos survive version 1 → 2; the app opens a migrated database |
 
 `MissNgocDatabaseTest` follows the lesson's `DatabaseTest`: an in-memory database created before each test and closed after it ([MissNgocDatabaseTest.kt](app/src/androidTest/java/com/missngoc/mobile/MissNgocDatabaseTest.kt)). DAO functions are `suspend`, so each test body runs in `runBlocking`. With `Flow` DAOs, read the first value with `.first()`.
 
 Run JVM tests with `gradlew testDebugUnitTest`, database tests with an emulator started and `gradlew connectedDebugAndroidTest`.
 
 ## What has been tested
+
+### Phase 1 (02/12/2026, Compose shell)
+
+| Check | Result |
+| --- | --- |
+| `testDebugUnitTest` | 26 of 26 passed |
+| `connectedDebugAndroidTest` on Pixel_8 (Android 17, API 37) | 13 of 13 passed |
+| `lintDebug` | 0 errors; warnings are newer library versions, Vietnamese "plurals" (Vietnamese has none), long icon paths copied from Ant Design, and old XML resources |
+| By hand on Pixel_8, against a mock of the three auth endpoints | Login: bulb plays once, field messages, Next/Done keys, focused field scrolls above the keyboard, autofill offers to save the password. Staff: Chụp bài first, bar with the raised button, Tài khoản without administration, Đổi mật khẩu without the bar, sign-out keeps the username. Landscape: two panes |
+| Real API and photo upload | Not tested: the backend was not running |
+
+The emulator must use the computer's graphics card (`-gpu host`); with software graphics every app window is black.
 
 ### Phase 0 baseline (01/12/2026, XML version, no code changed)
 

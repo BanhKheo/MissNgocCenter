@@ -1,14 +1,17 @@
 package com.missngoc.mobile.data.remote
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
-/** Tells MainActivity that the server rejected the saved token, from any thread. */
+/** Tells the auth repository that the server rejected the saved token (HTTP 401), from any thread. */
 class SessionEvents {
-    private val _expired = MutableLiveData(false)
-    val expired: LiveData<Boolean> = _expired
+    private val _expired = MutableStateFlow(false)
+    val expired: StateFlow<Boolean> = _expired.asStateFlow()
 
-    fun onExpired() = _expired.postValue(true)
+    fun onExpired() {
+        _expired.value = true
+    }
 
     fun handled() {
         _expired.value = false

@@ -11,6 +11,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.missngoc.mobile.data.local.MissNgocDatabase
+import com.missngoc.mobile.data.local.SessionStore
 import com.missngoc.mobile.data.local.entity.PendingUpload
 import com.missngoc.mobile.data.local.entity.StudentEntity
 import com.missngoc.mobile.data.local.entity.UploadStatus
@@ -22,6 +23,7 @@ import com.missngoc.mobile.data.remote.requireData
 import com.missngoc.mobile.util.ImageUtils
 import com.missngoc.mobile.work.UploadWorker
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
@@ -31,6 +33,7 @@ class SubmissionRepository(
     private val context: Context,
     private val api: MissNgocApi,
     private val db: MissNgocDatabase,
+    private val sessionStore: SessionStore,
 ) {
     private val uploadDao = db.pendingUploadDao()
     private val capturesDir = File(context.filesDir, "captures")
@@ -57,8 +60,21 @@ class SubmissionRepository(
 
     suspend fun submissionRows(examId: String): List<SubmissionRowDto> = api.submissions(examId).requireData()
 
-    /** Shrinks the photo, keeps it in app-specific storage and queues it for upload. */
-    suspend fun addPhoto(source: Uri, examId: String, studentId: String) {
+    /** Every photo of [userId] still on the phone, waiting or refused. */
+    fun countForUser(userId: String): Flow<Int> = uploadDao.countForUser(userId)
+
+    /** Photos saved by a build before database version 2 have no owner; [userId] is the first account signed in since. */
+    suspend fun adoptOrphanPhotos(userId: String): Int = uploadDao.adoptOrphans(userId)
+
+    /** Shrinks the photo, keeps it in app-specific storage and queues it for upload, for the signed-in account. */
+    suspend fun addPhoto(
+        source: Uri,
+        examId: String,
+        studentId: String,
+        studentName: String? = null,
+        examTitle: String? = null,
+    ) {
+        val userId = checkNotNull(sessionStore.profile()?.id) { "Not signed in" }
         val bytes = withContext(Dispatchers.Default) { ImageUtils.resizeAndCompress(context, source) } // CPU work
         val file = withContext(Dispatchers.IO) { // disk work
             File(capturesDir, "${UUID.randomUUID()}.jpg").apply {
@@ -66,7 +82,12 @@ class SubmissionRepository(
                 writeBytes(bytes)
             }
         }
-        uploadDao.insert(PendingUpload(examId = examId, studentId = studentId, filePath = file.path))
+        uploadDao.insert(
+            PendingUpload(
+                examId = examId, studentId = studentId, filePath = file.path,
+                userId = userId, studentName = studentName, examTitle = examTitle,
+            )
+        )
         enqueueUploads()
     }
 

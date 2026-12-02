@@ -128,6 +128,8 @@ Only these. Anything else that differs is a bug.
 | Photos resent while the web page is open | Also sent in the background by WorkManager | Platform benefit |
 | In-page messages only | Also notifications: grading finished, upload refused | Course requirement |
 | Drag and drop a file | File picker | Platform |
+| Login: the logo covers the bottom of the bulb on phones | The bulb fits above the logo | The base of the bulb is part of the picture |
+| — | Texts the web has no need for: "Còn ảnh chưa tải lên" before signing out with waiting photos, and the note on screens not built yet (until phase 8) | App only: photos waiting on the phone; screens built phase by phase |
 | ExamDSL editor beside the preview | Editor and preview as tabs in portrait, side by side in wide landscape | Space. Everything works, but long editing is easier on a computer |
 
 ## 5. Web rules to port
@@ -164,7 +166,7 @@ Each phase ends with a working app, tests, and a review. Phases 0–3 already co
 | --- | --- |
 | 0 | Build and run tests of the current app; settle the Gradle version |
 | 1 | Compose, theme, navigation, bottom bar and Tài khoản by permission, Login, Đổi mật khẩu, database migration |
-| 2 | Chụp bài complete, class and exam lists, Bài làm, grading, notifications |
+| 2 | Chụp bài complete, class and exam lists, Bài làm, grading, notifications; database 2 → 3 (`exams.max_score` and counts) |
 | 3 | Duyệt bài, Cần duyệt, Tổng quan; portrait and landscape of everything so far |
 | 4 | Class details, students, sessions, attendance, exam forms |
 | 5 | Sổ điểm, Bảng điểm, statistics, Excel saving |

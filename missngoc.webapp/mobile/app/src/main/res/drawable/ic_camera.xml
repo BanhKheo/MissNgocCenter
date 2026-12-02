@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ant Design Icons (MIT), @ant-design/icons-svg outlined/camera.svg. Converted, not redrawn. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="896"
+    android:viewportHeight="896">
+    <group android:translateX="-64" android:translateY="-64">
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M 864 248 H 728 l -32.4 -90.8 a 32.07 32.07 0 0 0 -30.2 -21.2 H 358.6 c -13.5 0 -25.6 8.5 -30.1 21.2 L 296 248 H 160 c -44.2 0 -80 35.8 -80 80 v 456 c 0 44.2 35.8 80 80 80 h 704 c 44.2 0 80 -35.8 80 -80 V 328 c 0 -44.2 -35.8 -80 -80 -80 z m 8 536 c 0 4.4 -3.6 8 -8 8 H 160 c -4.4 0 -8 -3.6 -8 -8 V 328 c 0 -4.4 3.6 -8 8 -8 h 186.7 l 17.1 -47.8 22.9 -64.2 h 250.5 l 22.9 64.2 17.1 47.8 H 864 c 4.4 0 8 3.6 8 8 v 456 z M 512 384 c -88.4 0 -160 71.6 -160 160 s 71.6 160 160 160 160 -71.6 160 -160 -71.6 -160 -160 -160 z m 0 256 c -53 0 -96 -43 -96 -96 s 43 -96 96 -96 96 43 96 96 -43 96 -96 96 z" />
+    </group>
+</vector>

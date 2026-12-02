@@ -16,6 +16,9 @@ interface MissNgocApi {
     @POST("auth/login")
     suspend fun login(@Body body: LoginRequest): ApiResponse<LoginResult>
 
+    @GET("auth/me") // the profile with today's permissions; also allowed while a password change is pending
+    suspend fun me(): ApiResponse<AuthUser>
+
     @PUT("auth/me/password") // 204, no body
     suspend fun changePassword(@Body body: ChangePasswordRequest): Response<Unit>
 

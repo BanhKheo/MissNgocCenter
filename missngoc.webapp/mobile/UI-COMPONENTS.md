@@ -95,7 +95,8 @@ fun BubbleMeter(value: Int, total: Int, modifier: Modifier = Modifier, count: In
 
 A `Canvas` port of the web illustration: 47 × 34 grid of 24-unit cells, circles of radius 9, letters A–D in the empty ones, and the 15 × 18 bulb pattern copied from `LoginArt.tsx`.
 
-- Viewport 456 × 504 units centered on the bulb, scaled to fit; extra cells cover the rest of the block.
+- Viewport 456 × 504 units centered on the bulb, scaled to fit inside `contentPadding` (status bar, the logo overlapping the bottom edge, side insets). The circles are tiled over the whole block at the same scale, past the sheet's 47 × 34 cells, so any size or padding is covered.
+- `LoginArt(modifier, shape, contentPadding, finished)`. `finished = true` draws the end state (previews, tests). Decorative: no content description.
 - Outlines `inkLine`, 1.2 units. Letters `inkMuted` at 45 %. Bulb dots `accent`; base dots `inkText`.
 - Dot delay: `200 + (26 - row) * 55 + ((col * 7) % 5) * 24` ms, where `row` is the sheet row (8–25).
 - Plays once per app start. Rotation or returning to Login shows the finished bulb.

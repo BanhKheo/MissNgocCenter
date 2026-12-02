@@ -1,0 +1,88 @@
+package com.missngoc.mobile.core.navigation
+
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import com.missngoc.mobile.R
+import com.missngoc.mobile.core.auth.AccountItem
+import com.missngoc.mobile.core.auth.MainTab
+import com.missngoc.mobile.core.auth.PermissionGroups
+import kotlinx.serialization.Serializable
+
+// Type-safe routes, named after the web's paths (packages/core/src/routes.ts). Login and the forced password change
+// are not routes: the session state decides them (see MissNgocApp), so no back stack can lead past them.
+
+// One nested graph per bottom tab, so each tab keeps its own back stack
+@Serializable data object HomeGraph
+@Serializable data object ClassesGraph
+@Serializable data object CaptureGraph
+@Serializable data object ReviewInboxGraph
+@Serializable data object ExamsGraph
+@Serializable data object UsersGraph
+@Serializable data object AccountGraph
+
+// Tab roots
+@Serializable data object HomeRoute // "/"
+@Serializable data object ClassesRoute // "/classes"
+@Serializable data object CaptureRoute // "/capture"
+@Serializable data object ReviewInboxRoute // header bell
+@Serializable data object ExamsRoute // "/exams"
+@Serializable data object UsersTabRoute // "/admin/users", as a tab for accounts with only USER.AD
+
+// Under Tài khoản
+@Serializable data object AccountRoute
+@Serializable data object ChangePasswordRoute // "/change-password", opened voluntarily
+@Serializable data object UsersRoute // "/admin/users"
+@Serializable data object RolesRoute // "/admin/roles"
+@Serializable data object AiAdminRoute // "/admin/ai"
+@Serializable data object ReportTemplateRoute // "/admin/report-template"
+@Serializable data object GradebookSettingsRoute // "/admin/gradebook-settings"
+@Serializable data object AuditRoute // "/admin/audit-logs"
+@Serializable data object FeedbackRoute // "/feedback"
+
+/** What a bottom tab opens and how it looks. */
+data class TabDestination(
+    val graph: Any,
+    val root: Any,
+    @StringRes val label: Int,
+    @DrawableRes val icon: Int,
+)
+
+val MainTab.destination: TabDestination
+    get() = when (this) {
+        MainTab.Home -> TabDestination(HomeGraph, HomeRoute, R.string.tab_home, R.drawable.ic_appstore)
+        MainTab.Classes -> TabDestination(ClassesGraph, ClassesRoute, R.string.tab_classes, R.drawable.ic_team)
+        MainTab.Capture -> TabDestination(CaptureGraph, CaptureRoute, R.string.tab_capture, R.drawable.ic_camera)
+        MainTab.ReviewInbox -> TabDestination(ReviewInboxGraph, ReviewInboxRoute, R.string.tab_review, R.drawable.ic_bell)
+        MainTab.Exams -> TabDestination(ExamsGraph, ExamsRoute, R.string.tab_exams, R.drawable.ic_file_text)
+        MainTab.Users -> TabDestination(UsersGraph, UsersTabRoute, R.string.tab_users, R.drawable.ic_team)
+        MainTab.Account -> TabDestination(AccountGraph, AccountRoute, R.string.tab_account, R.drawable.ic_user)
+    }
+
+/** Screens reachable from Tài khoản: route, title, icon, permission. */
+data class AccountDestination(val route: Any?, @StringRes val title: Int, @DrawableRes val icon: Int)
+
+val AccountItem.destination: AccountDestination
+    get() = when (this) {
+        AccountItem.Users -> AccountDestination(UsersRoute, R.string.title_users, R.drawable.ic_user)
+        AccountItem.Roles -> AccountDestination(RolesRoute, R.string.title_roles, R.drawable.ic_safety)
+        AccountItem.AiAdmin -> AccountDestination(AiAdminRoute, R.string.title_ai_admin, R.drawable.ic_spark)
+        AccountItem.ReportTemplate -> AccountDestination(ReportTemplateRoute, R.string.title_report_template, R.drawable.ic_bg_colors)
+        AccountItem.GradebookSettings -> AccountDestination(GradebookSettingsRoute, R.string.title_gradebook_settings, R.drawable.ic_table)
+        AccountItem.AuditLogs -> AccountDestination(AuditRoute, R.string.title_audit, R.drawable.ic_audit)
+        AccountItem.Feedback -> AccountDestination(FeedbackRoute, R.string.title_feedback, R.drawable.ic_comment)
+        AccountItem.Guide -> AccountDestination(null, R.string.guide_title, R.drawable.ic_question_circle)
+        AccountItem.Reload -> AccountDestination(null, R.string.reload_data, R.drawable.ic_reload)
+        AccountItem.ChangePassword -> AccountDestination(ChangePasswordRoute, R.string.change_password_title, R.drawable.ic_key)
+        AccountItem.Logout -> AccountDestination(null, R.string.logout, R.drawable.ic_logout)
+    }
+
+/** Permission of each route that needs one; a route opened without it shows "Không có quyền". */
+fun requiredFor(route: Any): List<String> = when (route) {
+    HomeRoute -> MainTab.Home.required
+    ClassesRoute -> MainTab.Classes.required
+    CaptureRoute, ReviewInboxRoute -> PermissionGroups.CAPTURE
+    ExamsRoute -> PermissionGroups.VIEW_EXAMS
+    UsersTabRoute, UsersRoute, RolesRoute -> PermissionGroups.USERS
+    AiAdminRoute, ReportTemplateRoute, GradebookSettingsRoute, AuditRoute -> PermissionGroups.SYSTEM
+    else -> emptyList()
+}

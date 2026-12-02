@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ant Design Icons (MIT), @ant-design/icons-svg outlined/bell.svg. Converted, not redrawn. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="896"
+    android:viewportHeight="896">
+    <group android:translateX="-64" android:translateY="-64">
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M 816 768 h -24 V 428 c 0 -141.1 -104.3 -257.7 -240 -277.1 V 112 c 0 -22.1 -17.9 -40 -40 -40 s -40 17.9 -40 40 v 38.9 c -135.7 19.4 -240 136 -240 277.1 v 340 h -24 c -17.7 0 -32 14.3 -32 32 v 32 c 0 4.4 3.6 8 8 8 h 216 c 0 61.8 50.2 112 112 112 s 112 -50.2 112 -112 h 216 c 4.4 0 8 -3.6 8 -8 v -32 c 0 -17.7 -14.3 -32 -32 -32 z M 512 888 c -26.5 0 -48 -21.5 -48 -48 h 96 c 0 26.5 -21.5 48 -48 48 z M 304 768 V 428 c 0 -55.6 21.6 -107.8 60.9 -147.1 S 456.4 220 512 220 c 55.6 0 107.8 21.6 147.1 60.9 S 720 372.4 720 428 v 340 H 304 z" />
+    </group>
+</vector>

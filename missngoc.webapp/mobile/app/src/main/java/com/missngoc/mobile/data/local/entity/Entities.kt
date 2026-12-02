@@ -36,7 +36,10 @@ data class StudentEntity(
     val position: Int = 0, // the server's order: Vietnamese names sort by given name, which SQL can't do
 )
 
-/** A photo saved on the phone and waiting to be uploaded. Exists only on the phone, so its key is generated. */
+/**
+ * A photo saved on the phone and waiting to be uploaded. Exists only on the phone, so its key is generated.
+ * It belongs to the account that took it ([userId]): another account on the same phone neither sees nor sends it.
+ */
 @Entity(tableName = "pending_uploads")
 data class PendingUpload(
     @PrimaryKey(autoGenerate = true) val _id: Int = 0,
@@ -46,9 +49,14 @@ data class PendingUpload(
     val status: String = UploadStatus.PENDING,
     val error: String? = null,
     @ColumnInfo(name = "created_at") val createdAt: Long = System.currentTimeMillis(),
+    // Added in database version 2. Rows from version 1 have no owner until the next signed-in account adopts them.
+    @ColumnInfo(name = "user_id") val userId: String? = null,
+    @ColumnInfo(name = "student_name") val studentName: String? = null, // for the banner and notifications
+    @ColumnInfo(name = "exam_title") val examTitle: String? = null,
 )
 
 object UploadStatus {
     const val PENDING = "PENDING" // the upload worker will send it
+    const val UPLOADING = "UPLOADING" // claimed by one uploader, so it is never sent twice at the same time
     const val FAILED = "FAILED" // the server refused it; the user retries or deletes it
 }
