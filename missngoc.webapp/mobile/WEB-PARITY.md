@@ -1,0 +1,183 @@
+# Ms Ngoc Mobile: same functions as the web
+
+Goal: **a person who knows the web app can use the Android app without learning anything new, and can switch between them at any moment.** Same functions, same names, same order of steps, same permissions, same server data.
+
+> **Status (01/12/2026): specification.** The app in `app/` today only covers login, change password, class, exam and student lists, photo upload, grading and scores. "Now" in the tables below says what exists (as XML screens).
+
+Layouts are in [UI-SCREENS.md](UI-SCREENS.md), components in [UI-COMPONENTS.md](UI-COMPONENTS.md), architecture and course rules in the [README](README.md). Web files were read on 01/12/2026 at commit `b63d2af`.
+
+## 1. Same way to use
+
+| Rule | How |
+| --- | --- |
+| Same functions, phone navigation | Every item of the web's left menu exists, with the same name and permission ([nav.tsx](../apps/web/src/layouts/nav.tsx)), in the bottom bar or under Tài khoản ([Shell](UI-SCREENS.md#1-shell-and-navigation)) |
+| Same first screen | Accounts that can photograph papers (`GRD.USER`) open on **Chụp bài**, as on the web's phone layout; others open on **Tổng quan** |
+| Same steps | A task has the same steps, in the same order, as on the web's **phone** layout |
+| Same words | Titles, tabs, buttons, confirmations, results, empty and error texts are copied from the web |
+| Same defaults | Preselected class, exam, filter, tab, date and "Chỉ câu cần duyệt" match |
+| Same rules | Same button conditions, validation and sorting (see [section 5](#5-web-rules-to-port)) |
+| Same data | Both read and write only through the API; nothing important lives only in one app |
+| Same safety | Same confirmations, the same "Còn thay đổi chưa lưu" warning, the same conflict handling (412) |
+| Same look | [UI-STYLE.md](UI-STYLE.md) |
+
+When the web offers a desktop table and a phone card list, the app follows the **phone version in portrait** and may use two panes or more columns in landscape. A table that the web also keeps as a table on phones (gradebook) stays a table.
+
+### Switching between web and app
+
+| Situation | Behavior |
+| --- | --- |
+| Data changed on the web while the app is open | Every screen reloads when it returns to the front and on pull to refresh. Photo status reloads every 15 s and grading every 2 s while visible, as on the web |
+| Both edit the same paper | The app sends `If-Match` with the paper's `version`. On 412: "Bài này vừa được người khác sửa. Đã tải lại bản mới nhất", then reload |
+| Continue a task on the other device | Saved work is there at once. Unsaved edits and photos still waiting stay on the device where they were made, and are labeled as such |
+| Last class and exam on Chụp bài | Remembered per device on both (web: `localStorage`; app: DataStore) |
+| Account locked, role or permission changed | The bottom bar and Tài khoản follow `GET auth/me`, reloaded on start and on return to the front. 401 → Login, 403 → "Không có quyền" screen |
+| Two accounts on one phone | Photos waiting belong to the account that took them; another account neither sees nor uploads them |
+
+## 2. Roles
+
+Permissions come from the server (`user.permissions`). Default roles ([permissions.ts](../packages/core/src/permissions.ts)); the admin can change them:
+
+| Role | Default permissions | What it can do in the app |
+| --- | --- | --- |
+| Admin | All | Everything |
+| Giáo vụ (Staff) | `CLS.AD`, `ATT.USER`, `GRD.USER`, `RPT.AD` | Classes, students, sessions, attendance, manual scores, capture, grading, review, reports of every class |
+| Giáo viên (Teacher) | `ATT.USER`, `RPT.USER` | Own classes only: attendance, homework, manual scores, reports |
+
+Permission groups, as in [permissions.ts](../apps/web/src/auth/permissions.ts): `VIEW_CLASSES`, `VIEW_EXAMS`, `VIEW_REPORT`, `VIEW_SUBMISSION`, `EDIT_SESSIONS` (`ATT.USER` or `GRD.USER`), `CAPTURE` (`GRD.USER`). Keep them in one Kotlin file, `core/auth/Permissions.kt`.
+
+Hidden when not allowed, like the web's `isRender={false}`; disabled with a reason when allowed but not possible now.
+
+## 3. Function map
+
+Phase numbers refer to [section 6](#6-build-order).
+
+### Account and shell
+
+| Web function | App screen | Permission | Endpoint | Now | Phase |
+| --- | --- | --- | --- | --- | --- |
+| Log in | Login | | `POST auth/login` | XML | 1 |
+| Forced and voluntary password change | Đổi mật khẩu | signed in | `PUT auth/me/password` | Forced only | 1 |
+| Reload profile | Start, return to front | signed in | `GET auth/me` | No | 1 |
+| Menu by permission, account menu, quick guide, reload data, log out | Bottom bar, Tài khoản | signed in | | Log out only | 1 |
+| Bell: exams with papers to review | Cần duyệt tab | `GRD.USER` | `GET exams?status=OPEN` | No | 3 |
+| Search classes | Quản lý lớp học | `VIEW_CLASSES` | `GET classes?keyword=` | No | 2 |
+
+### Overview and classes
+
+| Web function | App screen | Permission | Endpoint | Now | Phase |
+| --- | --- | --- | --- | --- | --- |
+| Work to do, totals, recent exams, classes | Tổng quan | `VIEW_EXAMS` / `VIEW_CLASSES` | `GET classes`, `GET exams` | No | 3 |
+| List and filter classes (keyword, teacher, status, today) | Quản lý lớp học | `VIEW_CLASSES` | `GET classes`, `iam/users/options` | List only | 2 |
+| Create, edit, archive, reopen a class | Quản lý lớp học, Lớp | `CLS.AD` | `POST classes`, `PATCH classes/{id}` | No | 4 |
+| Class info and tracking tabs | Lớp | `VIEW_CLASSES` | `GET classes/{id}` | No | 4 |
+| Students: search, show left, add, edit, transfer, leave | Lớp → Học sinh | view; `CLS.AD` to edit | `classes/{id}/students…`, `PATCH students/{id}` | Read only | 4 |
+| Import students from Excel | Lớp → Học sinh | `CLS.AD` | `import-specs/students`, `students/import` | No | 6 |
+| Weekly schedule | Lớp → Lịch học | `CLS.AD` | `PATCH classes/{id}` | No | 4 |
+| Create sessions from schedule, sync, add, delete | Lớp → Lịch học | `EDIT_SESSIONS` | `classes/{id}/sessions…`, `class-sessions/{id}` | No | 4 |
+| Attendance and homework | Buổi học | `EDIT_SESSIONS` | `PUT class-sessions/{id}/attendance` | No | 4 |
+| Gradebook: period, attendance, homework, manual scores, add session or column | Sổ điểm | view; `EDIT_SESSIONS` | `classes/{id}/gradebook`, `PUT exams/{id}/scores/{studentId}` | No | 5 |
+| Gradebook to Excel | Sổ điểm | `VIEW_CLASSES` | `gradebook?format=xlsx` | No | 5 |
+
+### Exams, capture, grading, review
+
+| Web function | App screen | Permission | Endpoint | Now | Phase |
+| --- | --- | --- | --- | --- | --- |
+| List and filter exams | Bài kiểm tra | `VIEW_EXAMS` | `GET exams` | By class | 2 |
+| Create, edit, archive an exam | Lớp → Kiểm tra, Bài kiểm tra | `EXAM.AD`, or `ATT.USER` for manual | `POST exams`, `PATCH exams/{id}` | No | 4 |
+| Papers: statistics, search, filter, sort, absent, clear photos | Bài kiểm tra → Bài làm | `VIEW_EXAMS`; `GRD.USER` to act | `GET exams/{id}/submissions` | Partly | 2 |
+| Take, choose, check and crop a photo; offline queue; next student | Chụp bài | `GRD.USER` | `POST …/{studentId}/images` | No crop | 2 |
+| Absent, move or delete an uploaded photo | Chụp bài | `GRD.USER` | `PUT …/absent`, `submission-images/{id}…` | No | 2 |
+| Grade new, regrade, progress | Bài làm | `GRD.USER` (progress also `EXAM.AD`) | `exams/{id}/grading-runs…` | XML | 2 |
+| Review queue | Bài cần duyệt | `GRD.USER` | `GET exams/{id}/submissions` | No | 3 |
+| View a paper; correct answers, version code, confirm, skip | Duyệt bài | view `VIEW_SUBMISSION`; edit `GRD.USER` | `submissions/{id}…` | No | 3 |
+| Wrong-answer statistics | Thống kê câu sai | `VIEW_REPORT` | `GET exams/{id}/stats` | No | 5 |
+| Score report, Excel | Bảng điểm | `VIEW_REPORT` | `GET exams/{id}/report` | No | 5 |
+| Answer keys: versions, choices, text answers, quick paste | Bài kiểm tra → Đáp án | view `EXAM.AD`/`GRD.USER`; edit `EXAM.AD` | `exams/{id}/answer-keys…` | No | 6 |
+| Import answer keys from Excel | Đáp án | `EXAM.AD` | `answer-keys/import` | No | 6 |
+| Answer key with AI (template, prompt, read, apply) | Đáp án | `EXAM.AD` | `exams/{id}/ai-answer…` | No | 6 |
+| ExamDSL: edit, check, preview, simulate, save, download | Soạn đề bằng ExamDSL | `EXAM.AD` | `exams/{id}/dsl…`, ExamDSL service | No | 8 |
+
+### Support and administration
+
+| Web function | App screen | Permission | Endpoint | Now | Phase |
+| --- | --- | --- | --- | --- | --- |
+| Feedback: list, filter, send with photos, replies, unread dot | Góp ý & báo lỗi | signed in; status `SYS.AD` | `feedback…` | No | 7 |
+| AI assistant chat | Trợ lý AI | signed in, when enabled | `assistant/status`, `assistant/chat` | No | 7 |
+| Accounts: create, edit, reset password, lock | Quản lý nhân sự | `USER.AD` | `iam/users…` | No | 7 |
+| Roles and permissions | Vai trò và quyền | `USER.AD` | `iam/roles…`, `iam/permissions` | No | 7 |
+| AI usage, budget, connection test | Trợ lý AI (quản trị) | `SYS.AD` | `ai/usage`, `ai/settings`, `ai/test` | No | 8 |
+| Report template | Mẫu bảng điểm | `SYS.AD` | `report-templates/default` | No | 8 |
+| Gradebook settings | Sổ điểm và trọng số | `SYS.AD` | `gradebook-template`, `assessment-categories` | No | 8 |
+| Audit log | Nhật ký thao tác | `SYS.AD` | `GET audit-logs` | No | 8 |
+
+The web's menu title "Sổ điểm và trọng số" opens a page titled "Sổ điểm và hệ số". The app keeps both texts; it does not correct the web.
+
+## 4. Where the app differs, and why
+
+Only these. Anything else that differs is a bug.
+
+| Web | App | Reason |
+| --- | --- | --- |
+| Left menu, header bell and avatar | Bottom bar with a raised Chụp bài button; the rest under Tài khoản. Hidden on focused tasks | Requested; easier to reach with one hand |
+| Bell for everyone with `VIEW_EXAMS` | Cần duyệt only with `GRD.USER`; others get Bài kiểm tra there | The web's bell leads people without `GRD.USER` to "Không có quyền" |
+| QR code to open the web on a phone (`PhoneQr`) | Not present | The user is already on the phone |
+| Keyboard arrows in the gradebook, hover tooltips, breadcrumbs | Touch, inline text, Back arrow | Platform |
+| Dropdown, popover, modal form | Exposed menu, bottom sheet, full-screen form | Material Design on phones |
+| Save file by browser download | Android "save to" picker, then Share | Platform |
+| App blocked when the server is unreachable at start | Opens with saved data and a warning banner; capturing still works | Classrooms with weak Wi-Fi; existing app behavior |
+| Photos resent while the web page is open | Also sent in the background by WorkManager | Platform benefit |
+| In-page messages only | Also notifications: grading finished, upload refused | Course requirement |
+| Drag and drop a file | File picker | Platform |
+| ExamDSL editor beside the preview | Editor and preview as tabs in portrait, side by side in wide landscape | Space. Everything works, but long editing is easier on a computer |
+
+## 5. Web rules to port
+
+These run in the browser, so they must be rewritten in Kotlin as pure functions with unit tests that use the same examples as the web's tests.
+
+| Rule | Web source |
+| --- | --- |
+| Accent-insensitive search (`fold`, `matches`) | [text.ts](../apps/web/src/utils/text.ts) |
+| Bubble fill | [bubbles.ts](../apps/web/src/utils/bubbles.ts) |
+| Score color and rating (Giỏi ≥ 8, Khá ≥ 6.5, Trung bình ≥ 5, Yếu) | [SubmissionsTab.tsx](../apps/web/src/views/exams/SubmissionsTab.tsx) |
+| Statistics tiles | [SubmissionStats.tsx](../apps/web/src/views/exams/SubmissionStats.tsx) |
+| Next student without a photo; default exam; progress | [CapturePage.tsx](../apps/web/src/views/capture/CapturePage.tsx) |
+| Photo size (2,400 px long side, JPEG 0.85, about 0.6 MB), dark and blurred warnings, crop | [image.ts](../apps/web/src/utils/image.ts), [CropBox.tsx](../apps/web/src/components/CropBox.tsx) |
+| Queue: own photos only; "đã tải lên cho học sinh này" on resend counts as success | [photoQueue.ts](../apps/web/src/uploads/photoQueue.ts) |
+| New and regrade counts | [GeneratePanel.tsx](../apps/web/src/views/exams/GeneratePanel.tsx) |
+| Schedule text ("T3 + T5 (18h00-19h30)") | [schedule.ts](../packages/core/src/schedule.ts) |
+| Session order "Gần nhất trước", next session | [ClassScheduleTab.tsx](../apps/web/src/views/classes/ClassScheduleTab.tsx) |
+| Attendance changes, "Còn lại: …" | [SessionPage.tsx](../apps/web/src/views/classes/SessionPage.tsx) |
+| Exam date ↔ session link | [ExamFormModal.tsx](../apps/web/src/views/exams/ExamFormModal.tsx) |
+| Answer key grid, quick paste, text answers, unsaved check | [answerKeyGrid.ts](../apps/web/src/views/exams/answerKeyGrid.ts) |
+| ExamDSL source and prompt from an exam | [dslSource.ts](../apps/web/src/views/exams/dslSource.ts) |
+| Next task and headline on Tổng quan | [DashboardPage.tsx](../apps/web/src/views/dashboard/DashboardPage.tsx) |
+| Temporary password, initials | [UsersPage.tsx](../apps/web/src/views/admin/UsersPage.tsx), [AppHeader.tsx](../apps/web/src/layouts/AppHeader.tsx) |
+| Audit action names | [AuditLogsPage.tsx](../apps/web/src/views/admin/AuditLogsPage.tsx) |
+
+The server still decides everything: scores, averages, ranks, permissions and cell colors come from the API and are only displayed.
+
+## 6. Build order
+
+Each phase ends with a working app, tests, and a review. Phases 0–3 already cover the five course rules; later phases add parity.
+
+| Phase | Content |
+| --- | --- |
+| 0 | Build and run tests of the current app; settle the Gradle version |
+| 1 | Compose, theme, navigation, bottom bar and Tài khoản by permission, Login, Đổi mật khẩu, database migration |
+| 2 | Chụp bài complete, class and exam lists, Bài làm, grading, notifications |
+| 3 | Duyệt bài, Cần duyệt, Tổng quan; portrait and landscape of everything so far |
+| 4 | Class details, students, sessions, attendance, exam forms |
+| 5 | Sổ điểm, Bảng điểm, statistics, Excel saving |
+| 6 | Answer keys, Excel import, AI answer key |
+| 7 | Góp ý, Trợ lý AI, accounts, roles |
+| 8 | ExamDSL, admin settings, audit log; remove XML code |
+
+## 7. Keeping them the same
+
+- A web change that affects users updates this file and the app in the same pull request, or adds a row to the list below.
+- Each release: one tester performs every function in section 3 on both, with an Admin, a Staff and a Teacher account, switching device halfway.
+- Labels are compared against the web sources in a unit test where they come from a shared list (statuses, weekdays, feedback types).
+
+| Known gap | Since |
+| --- | --- |
+| All functions marked "No" or "Partly" in section 3 | 01/12/2026 |

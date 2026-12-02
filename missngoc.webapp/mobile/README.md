@@ -1,42 +1,46 @@
-# MissNgoc Mobile (Android, Kotlin + Jetpack Compose)
+# Ms Ngoc Mobile (Android, Kotlin + Jetpack Compose)
 
-Android client for staff who photograph student answer sheets. It calls the same REST API as the React web app (`missngoc.webapp/apps/web`), so **no backend code is needed**: the app logs in, lists classes, exams and students, uploads photos, starts grading, shows scores, and sends a notification when grading finishes.
+Android app with the **same functions as the React web app** (`missngoc.webapp/apps/web`), used the same way, so people can switch between the two without learning anything new. It calls the same REST API, so **no backend code is needed**.
 
-Admin features stay on the web app: users and roles, ExamDSL editor, answer keys, reviewing uncertain answers, Excel export.
+## Documents
 
-UI rules (colors, type, components, status tags, layouts, notifications) that keep the app consistent with the web: [UI-STYLE.md](UI-STYLE.md).
+| File | Contents |
+| --- | --- |
+| README.md (this file) | Setup, architecture, data layer, course requirements, tests |
+| [UI-STYLE.md](UI-STYLE.md) | Design system: brand, tokens, type, wording, icons, accessibility, **decisions waiting for review** |
+| [UI-COMPONENTS.md](UI-COMPONENTS.md) | Shared composables and their states |
+| [WEB-PARITY.md](WEB-PARITY.md) | Every web function, where it is in the app, permissions, endpoints, differences, build order |
+| [UI-SCREENS.md](UI-SCREENS.md) | Every screen in portrait and landscape, server rules |
+| [SKILL.md](SKILL.md) | Short entry point for AI coding agents |
 
-> **Status (29/11/2026):** the code in `app/` still uses XML layouts, ViewBinding and Fragments. This README describes the Compose version that meets the course requirements. Items marked 🔧 are planned and not in the code yet; everything else already exists and only moves from Fragments to Compose screens. The data layer (Retrofit, Room, DataStore, WorkManager, repositories) stays as it is.
+> **Status (01/12/2026):** the code in `app/` still uses XML layouts, ViewBinding and Fragments. This README describes the Compose version that meets the course requirements and matches the web. Items marked 🔧 are planned and not in the code yet; everything else exists in the XML app and moves to Compose. Which web functions exist today: [WEB-PARITY.md](WEB-PARITY.md#3-function-map). The data layer (Retrofit, Room, DataStore, WorkManager, repositories) stays, except for the changes in [Data layer changes](#data-layer-changes-).
 
 ## Course requirements
 
-Where each requirement and rubric item is met.
+The rules given for the course (items 2–5), and where each one is met.
 
-| Requirement / rubric item | How MissNgoc meets it | Where | Status |
+| Course rule | How the app meets it | Where | Status |
 | --- | --- | --- | --- |
-| Jetpack Compose UI | Every screen is a `@Composable`; one `ComponentActivity` | `ui/*/…Screen.kt` | 🔧 |
-| Material Design | Material 3 components, `MissNgocTheme` with light and dark color schemes | `ui/theme/` | 🔧 (Material 3 exists in XML today) |
-| Portrait and landscape | Layout chosen from `WindowSizeClass`: one column on phones in portrait, two panes or a grid in landscape | [Responsive layout](#responsive-layout-portrait-and-landscape) | 🔧 |
-| MVVM: ViewModel, LiveData, StateFlow | `AndroidViewModel` exposes `StateFlow<UiState>`; the upload queue's WorkManager status is `LiveData` | [Architecture](#architecture) | 🔧 StateFlow (ViewModel + LiveData exist) |
-| Separate module or class per feature | One package per feature: screen, ViewModel, UI state | [Package layout](#package-layout) | ✅ |
-| Room / Retrofit + Coroutines | Retrofit `suspend` calls to the NestJS API, Room cache and upload queue | Sections [1](#1-connecting-to-the-api) and [2](#2-persistence-room--coroutines-lesson-9) | ✅ |
-| DataStore / SharedPreferences | Login token and the last opened class in DataStore Preferences | `TokenStore` | ✅ token, 🔧 last class |
-| Jetpack Navigation, 2–3+ screens | Navigation Compose with type-safe routes, 7 screens | [Screens](#3-screens-and-navigation) | 🔧 (Navigation with Fragments exists) |
-| Interactivity: form, search, filter | Login and change-password forms with validation; search on classes and students; status filter chips on students | [Search, filters and forms](#4-search-filters-and-forms) | ✅ forms, 🔧 search and filters |
-| Notifications | "Grading finished" and "photo upload failed" notifications | [Notifications](#6-notifications) | 🔧 |
-| Error handling | Server messages, 401/403/429, offline mode, upload retry | [Session rules](#login-token-and-session-rules), [Offline upload](#5-offline-photos-and-background-upload-lesson-12) | ✅ |
-| Unit tests (3+ on core functions) | JSON parsing, error messages, image sizing, formatting, search and filter | [Tests](#7-tests) | ✅ (filter test 🔧) |
+| **2. UI & UX:** Jetpack Compose | Every screen is a `@Composable`; one `ComponentActivity`; no XML layouts or Fragments at the end | `feature/*/…Screen.kt` | 🔧 |
+| Material Design | Material 3 components with the Ms Ngoc theme | [UI-STYLE.md](UI-STYLE.md), `core/designsystem/` | 🔧 (Material 3 exists in XML) |
+| Responsive, portrait and landscape | Layout from `WindowSizeClass`; a wide layout for every screen; state kept on rotation | [Responsive layout](#responsive-layout-portrait-and-landscape) | 🔧 |
+| **3. Architecture:** MVVM with ViewModel, LiveData, StateFlow | One `ViewModel` per screen exposing `StateFlow<UiState>`; `LiveData` for background upload and grading status | [StateFlow and LiveData](#stateflow-and-livedata) | 🔧 StateFlow (ViewModel, LiveData exist) |
+| Each feature in a separate module or class | One package per feature with its own screen, ViewModel and state; features do not import each other | [Package layout](#package-layout) | 🔧 |
+| **4. Data:** Room, or Retrofit + coroutines, real-time | Both: Retrofit `suspend` calls; Room for saved lists and the photo queue; live updates by `Flow` and polling | [Real-time updates](#real-time-updates), sections [1](#1-connecting-to-the-api), [2](#2-persistence-room--coroutines-lesson-9) | ✅ base, 🔧 new features |
+| SharedPreferences or DataStore for preferences | DataStore: login, profile, last class and exam | [Storage](#where-each-kind-of-data-is-stored) | ✅ token, 🔧 the rest |
+| **5. Navigation:** Jetpack Navigation, 2–3+ screens | Navigation Compose, type-safe routes, about 25 destinations | [Screens](#3-screens-and-navigation) | 🔧 |
+
+Also provided: forms, search and filters ([section 4](#4-search-filters-and-forms)), offline upload ([5](#5-offline-photos-and-background-upload-lesson-12)), notifications ([6](#6-notifications-)), unit and database tests ([7](#7-tests)).
 
 ## Scope
 
-| In the app | Web only |
-| --- | --- |
-| Login, change password on first login | Users, roles, permissions |
-| Class list → exam list → student list, with search and filters | ExamDSL editor, answer key import |
-| Take or pick photos, upload per student (works offline) | Reviewing answers the AI wasn't sure about |
-| Start grading, watch progress, view scores, get notified when done | Report and gradebook templates, Excel export |
+Same functions as the web, limited only by the account's permissions. The complete list, the few differences and their reasons, and the build order are in [WEB-PARITY.md](WEB-PARITY.md).
 
-Main flow: **log in → pick class → pick exam → pick student → take photos → (auto upload) → Results → Grade → notification "Đã chấm xong"**.
+Main flow (staff): **log in → Chụp bài → pick class and exam → tap a student → photo, crop, "Dùng ảnh này" → next student → Mở trang chấm → Chấm bài mới → notification → Duyệt bài → Bảng điểm**.
+
+Main flow (teacher): **log in → Tổng quan → class → Lịch học → Buổi học → điểm danh → Sổ điểm**.
+
+The course rules are met by phases 0–3 of the build order; later phases complete parity.
 
 ## Run it
 
@@ -50,6 +54,12 @@ Requirements: Android Studio (or JDK 17 + Android SDK 35), an emulator or a phon
    missngoc.apiUrl=http://10.0.2.2:3000/api/v1/
    # Real phone on the same Wi-Fi: the PC's IP, and allow port 3000 in Windows Firewall
    # missngoc.apiUrl=http://192.168.1.20:3000/api/v1/
+   # ExamDSL compiler (only for Soạn đề bằng ExamDSL); dev service on port 8010
+   missngoc.dslUrl=http://10.0.2.2:8010/api/
+
+   # Center server: only port 80 is open (deploy/nginx.conf)
+   # missngoc.apiUrl=http://<server>/api/v1/
+   # missngoc.dslUrl=http://<server>/dsl/api/
    ```
 
 3. Run the app (▶ in Android Studio, or `gradlew installDebug`). Log in with an account the Admin created on the web. On Android 13+, allow notifications when asked.
@@ -71,9 +81,10 @@ The login screen shows the API address the build uses, at the bottom.
 | UI | Jetpack Compose (Compose BOM), Material 3, `activity-compose` | UI and UX |
 | Responsive layout | `material3-window-size-class` (`WindowSizeClass`) | Responsiveness |
 | Navigation | Navigation Compose 2.8.5, type-safe routes (`@Serializable`, `kotlinx-serialization` plugin) | Ease of use |
-| State | `AndroidViewModel` + `StateFlow` (`collectAsStateWithLifecycle`), `LiveData` (`observeAsState`) for WorkManager status, lifecycle 2.8.7 | Architecture |
+| State | `AndroidViewModel` + `StateFlow` (`collectAsStateWithLifecycle`), `LiveData` (`observeAsState`) for WorkManager status; `lifecycle-runtime-compose` and `lifecycle-viewmodel-compose` 2.8.7, `compose.runtime:runtime-livedata` (version from the Compose BOM) | Architecture |
 | Network | Retrofit 2.11.0 + Moshi 1.15.1 + OkHttp 4.12.0 | Remote data |
 | Images | Coil 2.7.0 (`coil-compose`) | UI |
+| Fonts and icons | Baloo 2 and Be Vietnam Pro (bundled static TTF, OFL), Ant Design Icons as vector drawables (MIT) | UI |
 | Local database | Room 2.7.1 (Entity, DAO, Database) with kapt, `Flow` queries | Data persistence |
 | Async work | Coroutines: `suspend`, `viewModelScope`, `Dispatchers`, `withContext`, `Flow` | Architecture |
 | Preferences | DataStore Preferences 1.1.1 | Data persistence |
@@ -81,85 +92,147 @@ The login screen shows the API address the build uses, at the bottom.
 | Notifications | `NotificationCompat`, notification channels, `POST_NOTIFICATIONS` permission | User interactivity |
 | Tests | JUnit 4, in-memory Room + AndroidJUnit4 | Testing |
 
-Build: Android Gradle Plugin 8.9.2, Gradle 8.14.1, compileSdk/targetSdk 35, minSdk 24. Use the latest stable Compose BOM that works with Kotlin 2.1.20 when adding Compose.
+Build: Android Gradle Plugin 8.9.2, Gradle 9.7.1 (wrapper), compileSdk/targetSdk 35, minSdk 24. Builds were verified on Android Studio's bundled JDK (25.0.3); the app itself targets JVM 17.
+
+> **Verified in phase 0 (01/12/2026):** this toolchain builds the app from clean, and compiles Compose in a trial copy with Compose BOM 2025.04.01, activity-compose 1.9.3, Navigation Compose 2.8.5 with type-safe routes (kotlinx-serialization-json 1.7.3), lifecycle-compose 2.8.7, runtime-livedata and window size classes. Keep Gradle 9.7.1. Deprecation warnings say it will not work with Gradle 10.
 
 ## Architecture
 
-MVVM with a repository layer:
+MVVM with a repository layer. Every feature has the same shape:
 
 ```text
-Composable screen (stateless content + Screen wrapper)
-   │ collects StateFlow<UiState>, sends events (onQueryChange, onRefresh, onTakePhoto…)
-   ▼
-AndroidViewModel ── viewModelScope.launch { ... }
-   │ combines repository Flows into one UiState with stateIn(...)
-   ▼
-Repository (AuthRepository, ClassRepository, SubmissionRepository)
-   │                          │
-   ▼                          ▼
-Room DAOs (Flow queries,    Retrofit MissNgocApi (NestJS REST API)
- local cache, upload queue)   + AuthInterceptor (Bearer token)
-   ▲
-   ├── UploadWorker (WorkManager) sends queued photos when there is network
-   └── GradingWatchWorker checks the grading run and posts the "done" notification
+feature/<name>                                  UI (Jetpack Compose)
+  XxxContent   stateless, draws UiState, sends events
+  XxxScreen    collects state from the ViewModel
+      │  StateFlow<UiState>  (screen state)
+      │  LiveData<WorkInfo>  (background work, where the feature has any)
+      ▼
+  XxxViewModel ── viewModelScope.launch { … }   ViewModel
+      ▼
+data/repository                                 one repository per area (see Package layout)
+      │                                   │
+      ▼                                   ▼
+Retrofit + coroutines (NestJS API)   Room (Flow queries)      DataStore
+all features                         offline set only:        token, profile,
+                                     classes, exams,          last class and exam
+                                     students, photo queue
+      ▲                                   ▲
+      └──────────── work/ ────────────────┘
+        UploadWorker       sends waiting photos when there is network
+        GradingWatchWorker watches a grading run and posts the notification
 ```
 
 Rules:
 
-- Screens never call Retrofit or Room. They get one `UiState` from their ViewModel and call its functions.
-- Each screen is split in two: `ClassListScreen(viewModel)` collects state, and `ClassListContent(state, onEvent…)` only draws it. The content composable has no ViewModel, so it has `@Preview`s for portrait, landscape and dark mode.
-- Lists show data from Room. A refresh downloads from the API and writes into Room, and Room's `Flow` updates the screen.
-- `AppContainer` creates one instance of each repository, the database, the API client, the token store and the notifier; ViewModels and workers get them from `application.appContainer` (manual dependency injection).
+- Screens never call Retrofit, Room, DataStore or WorkManager. They read their ViewModel and call its functions.
+- Each screen is split in two: `ClassListScreen(viewModel)` collects state, and `ClassListContent(state, onEvent…)` only draws it. The content composable has no ViewModel, so it has `@Preview`s for portrait, landscape and large font.
+- **Two kinds of data, decided by whether capturing needs it offline:**
+
+| Data | Where it is kept | How a screen gets it |
+| --- | --- | --- |
+| **Offline set:** classes, exams, students, waiting photos | Room | Room `Flow` → `StateFlow`. A refresh downloads from the API into Room, and the `Flow` updates the screen |
+| **Online data:** everything else (papers and scores, sessions, gradebook, reports, answer keys, accounts, feedback, settings) | Memory, in the ViewModel | Retrofit `suspend` call → `StateFlow`. Not stored on the phone, because it contains personal data |
+
+- `AppContainer` creates one instance of each repository, the database, the API client, the stores and the notifier; ViewModels and workers get them from `application.appContainer` (manual dependency injection).
 
 ### StateFlow and LiveData
 
-| Type | Used for | Read in Compose with |
+| Type | Exposed by the ViewModel for | Read in Compose with |
 | --- | --- | --- |
-| `StateFlow<UiState>` | Everything a screen shows: lists, query, filter, refreshing, message | `collectAsStateWithLifecycle()` |
-| `Flow<List<…>>` from Room | Inputs to the ViewModel's state | combined in the ViewModel, not read by screens |
-| `LiveData<List<WorkInfo>>` | Whether the upload worker is running, from `WorkManager.getWorkInfosForUniqueWorkLiveData` | `observeAsState()` on the Capture screen |
+| `StateFlow<UiState>` | Everything a screen shows: data, query, filter, refreshing, message. One per ViewModel | `collectAsStateWithLifecycle()` |
+| `LiveData<List<WorkInfo>>` | Status of background work, which WorkManager provides as `LiveData` | `observeAsState()` |
 
-A one-time message (Snackbar) is a nullable `message` field in the state. The screen shows it, then calls `viewModel.messageShown()`. This replaces the old `Event` wrapper.
+`LiveData` is used in two ViewModels:
+
+| ViewModel | Property | Shows |
+| --- | --- | --- |
+| `CaptureViewModel` | `uploadWork` | Whether waiting photos are being sent now, waiting for network, or waiting to retry |
+| `ExamViewModel` | `gradingWork` | Whether the app is watching a grading run in the background |
+
+```kotlin
+class CaptureViewModel(application: Application) : AndroidViewModel(application) {
+    private val uploads = application.appContainer.uploadRepository
+
+    val uiState: StateFlow<CaptureUiState> = /* Room Flow + inputs, stateIn(...) */
+
+    /** From WorkManager.getWorkInfosForUniqueWorkLiveData(UploadWorker.NAME), wrapped by the repository. */
+    val uploadWork: LiveData<List<WorkInfo>> = uploads.workStatus()
+}
+
+@Composable
+fun CaptureScreen(viewModel: CaptureViewModel = viewModel()) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val work by viewModel.uploadWork.observeAsState(emptyList())
+    CaptureContent(state, sending = work.any { it.state == WorkInfo.State.RUNNING })
+}
+```
+
+Room `Flow`s are inputs to the ViewModel and are not read by screens. A one-time message (Snackbar) is a nullable `message` field in the state. The screen shows it, then calls `viewModel.messageShown()`. This replaces the old `Event` wrapper.
+
+### Real-time updates
+
+The API has no push channel, so live data is polled **while its screen is visible** (`repeatOnLifecycle(STARTED)`), at the web's intervals. This is the only place that defines them.
+
+| Data | Screen | Updates | How |
+| --- | --- | --- | --- |
+| Waiting photos and their errors | Chụp bài | Immediately | Room `Flow` |
+| Is a photo being sent? | Chụp bài | Immediately | `LiveData` from WorkManager |
+| Upload progress of the current photo | Chụp một học sinh | Continuously | OkHttp progress → `StateFlow` |
+| Paper status of each student | Chụp bài | Every 15 s | `exams/{id}/submissions` |
+| Grading progress and new scores | Bài kiểm tra → Bài làm | Every 2 s until finished | `grading-runs/{runId}`, then `submissions` |
+| Grading finished, app in background | Notification | About every 30 s | `GradingWatchWorker` |
+| Permissions and profile | Whole app | On start and return to the front | `auth/me` |
+| Cần duyệt count | Bottom bar | On return to the front, after grading, after each review | `exams?status=OPEN` |
+| Feedback dot | Bottom bar | On return to the front, after reading a reply | `feedback/unread-count` |
+| Everything else | Its screen | When opened, on return to the front, on pull to refresh, after saving | API call |
+
+Polling stops when the screen is hidden and is skipped while a previous call is still running. A failed poll keeps the data on screen and tries again at the next interval.
 
 ### Package layout
 
+One Gradle module (`app`), one package per feature ("separate module or class"). `feature.*` may use `core.*` and `data.*`, never another feature; they meet only through navigation routes. `data.*` never uses UI.
+
 ```text
 app/src/main/java/com/missngoc/mobile/
-├─ MainActivity.kt          ComponentActivity: setContent { MissNgocTheme { MissNgocApp(windowSizeClass) } }
-├─ MissNgocApplication.kt   creates AppContainer and the notification channels
-├─ AppContainer.kt          shared instances (manual dependency injection)
+├─ MainActivity.kt, MissNgocApplication.kt, AppContainer.kt
+├─ core/
+│  ├─ designsystem/  theme/ (Color, Type, Shape, Dimens, Motion, Theme), components/ (UI-COMPONENTS.md)
+│  ├─ auth/          Permissions.kt (groups as on the web), Session
+│  ├─ navigation/    Routes.kt, MissNgocNavHost.kt, deep links
+│  ├─ notifications/ Notifier
+│  └─ util/          ImageUtils, PhotoQuality, Format, Search, Bubbles, Schedule
 ├─ data/
-│  ├─ remote/      MissNgocApi, ApiModels (DTOs), ApiClient, AuthInterceptor, SessionEvents, ApiErrors
-│  ├─ local/       MissNgocDatabase, TokenStore, entity/Entities.kt, dao/*Dao.kt
-│  └─ repository/  AuthRepository, ClassRepository, SubmissionRepository
-├─ ui/
-│  ├─ theme/       Color.kt, Type.kt, Shape.kt, Theme.kt (MissNgocTheme)
-│  ├─ components/  ListCard, StatusTag, ScoreBadge, StatTile, SearchField, StatusFilterChips,
-│  │               EmptyState, LoadingCards, MissNgocTopBar, AdaptiveList
-│  ├─ navigation/  Routes.kt (type-safe routes), MissNgocNavHost.kt
-│  ├─ login/       LoginScreen, LoginViewModel, ChangePasswordScreen, ChangePasswordViewModel
-│  ├─ classes/     ClassListScreen, ClassListViewModel, ClassListUiState
-│  ├─ exams/       ExamListScreen, ExamListViewModel, ExamListUiState
-│  ├─ students/    StudentListScreen, StudentListViewModel, StudentItem, StudentFilter
-│  ├─ capture/     CaptureScreen, CaptureViewModel
-│  ├─ results/     ResultsScreen, ResultsViewModel
-│  └─ UiErrors.kt  message for a failed refresh
-├─ notifications/  Notifier (channels, grading finished, upload failed)
-├─ util/           ImageUtils (resize, EXIF rotation), Format (dates, scores), Search (accent-insensitive match)
-└─ work/           UploadWorker, GradingWatchWorker
-
-app/src/main/res/  values/strings.xml (Vietnamese), values/themes.xml (splash/window only), xml/, drawable/
-app/src/test/      ApiParsingTest, ImageUtilsTest, StudentFilterTest
-app/src/androidTest/  MissNgocDatabaseTest
+│  ├─ remote/        ApiClient, AuthInterceptor, ApiErrors; one Retrofit interface and DTO file per area
+│  ├─ local/         MissNgocDatabase, dao/, entity/, SessionStore and PreferencesStore (DataStore)
+│  └─ repository/    Auth, Class, Student, Session, Gradebook, Exam, AnswerKey, Submission, Upload,
+│                    Grading, Review, Report, Import, Dsl, Assistant, Feedback, User, Role, Settings, Audit
+├─ feature/
+│  ├─ shell/         bottom bar, top bar, Cần duyệt, Tài khoản
+│  ├─ login/         Login, ChangePassword
+│  ├─ dashboard/
+│  ├─ capture/       class and exam choice, student capture, crop
+│  ├─ classes/       list, detail tabs, class and student forms
+│  ├─ sessions/      attendance
+│  ├─ gradebook/
+│  ├─ exams/         list, detail, papers, grading, exam form
+│  ├─ answerkeys/    answer keys, AI answer key
+│  ├─ dsl/
+│  ├─ review/        queue, paper review
+│  ├─ report/        score report, question statistics
+│  ├─ importer/      Excel import
+│  ├─ assistant/
+│  ├─ feedback/
+│  └─ admin/         users, roles, ai, reporttemplate, gradebooksettings, audit
+└─ work/             UploadWorker, GradingWatchWorker
 ```
 
-`res/layout/`, `res/navigation/` and `res/menu/` are removed after the migration: layouts are composables, the navigation graph is `MissNgocNavHost`, and menus are top bar actions.
+Each feature package: `XxxRoute` wiring, `XxxScreen` (ViewModel), `XxxContent` (stateless), `XxxViewModel`, `XxxUiState`, and pure rule files with their tests. `res/layout/`, `res/navigation/` and `res/menu/` are removed at the end; until then the XML screens keep working beside the Compose ones.
 
 ## 1. Connecting to the API
 
 ### HTTP and the base URL
 
-The API listens on port 3000 with the prefix `/api/v1` ([main.ts](../../missngoc.services/api/src/main.ts)). The base URL comes from `local.properties` through `BuildConfig.API_BASE_URL` ([app/build.gradle.kts](app/build.gradle.kts)).
+The API listens on port 3000 with the prefix `/api/v1` ([main.ts](../../missngoc.services/api/src/main.ts)). The base URL comes from `local.properties` through `BuildConfig.API_BASE_URL` ([app/build.gradle.kts](app/build.gradle.kts)). On the center's server only port 80 is open: [nginx.conf](../../deploy/nginx.conf) forwards `/api/` to the API and `/dsl/` to the ExamDSL compiler.
 
 The center runs the API over plain HTTP on its LAN, and Android blocks `http://` by default, so [network_security_config.xml](app/src/main/res/xml/network_security_config.xml) allows cleartext traffic and the manifest references it.
 
@@ -175,20 +248,25 @@ List endpoints return a page inside `data` ([pagination.ts](../../missngoc.servi
 
 ### Endpoints used
 
-All of these already exist in `missngoc.services/api` ([MissNgocApi.kt](app/src/main/java/com/missngoc/mobile/data/remote/MissNgocApi.kt)):
+The current app uses the calls below ([MissNgocApi.kt](app/src/main/java/com/missngoc/mobile/data/remote/MissNgocApi.kt)). The endpoints for the remaining functions already exist too and are listed per function in [WEB-PARITY.md](WEB-PARITY.md#3-function-map); DTOs follow the web's [types.ts](../apps/web/src/api/types.ts).
+
+- Changes to a paper send `If-Match: {version}`; 412 means someone else changed it.
+- Excel files are streamed to a location the user picks (`CreateDocument`), then can be shared; imports use `OpenDocument`. No storage permission.
+- Photos on the server (`submission-images/{id}/file`, `feedback-images/{id}/file`) need the token, so Coil uses the same OkHttp client. They are kept in memory only, not in the disk cache, because they show student names.
+- Timeouts: 60 s, uploads and files 120 s, ExamDSL 20 s, as on the web.
 
 | Call | Endpoint | Returns |
 | --- | --- | --- |
 | Login | `POST auth/login` | `{ accessToken, user }` |
 | Change password | `PUT auth/me/password` | 204, no body |
 | Classes | `GET classes?pageSize=200` | page of classes (with `studentCount`) |
-| Exams of a class | `GET exams?classId=…&pageSize=200` | page of open exams (with `gradingMode`) |
+| Exams of a class | `GET exams?classId=…&pageSize=200` | page of open exams (the server's default `status`), with `gradingMode` and `maxScore` |
 | Students + their status | `GET exams/{examId}/submissions` | plain list: one row per student with `status`, `imageCount`, `score` |
 | Upload a photo | `POST exams/{examId}/submissions/{studentId}/images` | multipart, part name **`file`**, max 15 MB |
 | Start grading | `POST exams/{examId}/grading-runs` body `{ "regrade": false }` | run progress |
 | Grading progress | `GET exams/{examId}/grading-runs/latest` | run progress or `null` (also used by `GradingWatchWorker`) |
 
-`exams/{id}/submissions` already includes every enrolled student, so the app doesn't call `classes/{id}/students`. Search and filters run on the phone over this list and the cached classes; no new endpoint is needed.
+`exams/{id}/submissions` already includes every enrolled student, so Chụp bài doesn't call `classes/{id}/students` (which the class screen uses, because it also returns birth dates, phones and students who left).
 
 ### Login token and session rules
 
@@ -197,6 +275,7 @@ All of these already exist in `missngoc.services/api` ([MissNgocApi.kt](app/src/
 - **`mustChangePassword = true`**: the app opens Change Password and keeps the token in memory only until the password is changed, so restarting the app can't skip that step. Until then the API answers other calls with 403 `PASSWORD_CHANGE_REQUIRED`.
 - **HTTP 401** on any request (account locked, token expired after 30 days): the interceptor clears the token and the app navigates to Login (clearing the back stack) with "Phiên đăng nhập hết hạn".
 - **HTTP 403** otherwise (missing permission, or a teacher opening a class they don't teach): the server's message is shown.
+- 🔧 **Profile:** `GET auth/me` runs at start and when the app returns to the front, and its permissions decide the bottom bar and buttons. The last profile is kept in DataStore so the app can open offline; the server still checks every call.
 - **HTTP 429** on login (more than 10 attempts per minute): "Thử quá nhiều lần".
 - Error messages come from the server's `message` field (Vietnamese), parsed in [ApiErrors.kt](app/src/main/java/com/missngoc/mobile/data/remote/ApiErrors.kt). No network: "Không kết nối được máy chủ".
 
@@ -204,7 +283,7 @@ There is no sign-up or forgot-password flow. Accounts are created by the Admin o
 
 ## 2. Persistence: Room + coroutines (Lesson 9)
 
-This part follows Lesson 9, *App architecture (persistence)*. The server (NestJS + PostgreSQL) stays the source of truth; the phone keeps a local copy so lists open without network, and photos survive weak Wi-Fi until they are uploaded.
+This part follows Lesson 9, *App architecture (persistence)*. The server (NestJS + PostgreSQL) stays the source of truth; the phone keeps a local copy of what capturing needs (classes, exams, students), so it works without network, and photos survive weak Wi-Fi until they are uploaded.
 
 ### Where each kind of data is stored
 
@@ -213,7 +292,7 @@ Lesson 9 lists four ways to store data in an Android app. MissNgoc uses three:
 | Storage (Lesson 9) | MissNgoc data | Why |
 | --- | --- | --- |
 | App-specific storage | Photos waiting to upload (`filesDir/captures/`); the camera's full-size shot (`cacheDir/camera/`, deleted after resizing) | Private to the app; deleted after upload |
-| Preferences (DataStore) | Login token; 🔧 last opened class and exam, so the app reopens where the user stopped (the web does the same with `localStorage`) | Small key–value data |
+| Preferences (DataStore) | Login token; 🔧 profile and permissions; 🔧 last class, and last exam of each class, on Chụp bài (the web uses `localStorage`) | Small key–value data |
 | Database (Room on SQLite) | Classes, exams, students, upload queue | Structured, queried, survives app restarts |
 | Shared storage | Not used | Answer sheets show student names; keep them out of the Gallery |
 
@@ -352,6 +431,24 @@ Room 2.7 replaced the lesson's `fallbackToDestructiveMigration()` with this over
 
 **About destructive migration:** when you change an entity and bump `version`, Room deletes every table and starts empty. That's fine for classes, exams and students, which are downloaded again, but photos still waiting in `pending_uploads` would be forgotten. Make sure the queue is empty before installing a build with a new database version, or write a `Migration` instead. Changing DAO return types from `LiveData` to `Flow` doesn't change the schema, so it needs no new version.
 
+### Data layer changes 🔧
+
+| Change | Why |
+| --- | --- |
+| `pending_uploads`: add `user_id`, `student_name`, `exam_title`; add status `UPLOADING` | Photos belong to the account that took them, as on the web. **Today the next account to log in would upload them.** Names are for the banner and notifications |
+| Claim a photo with one `UPDATE … SET status = 'UPLOADING' WHERE _id = :id AND status = 'PENDING'`; reset leftover `UPLOADING` rows at app start, before work is scheduled | The Capture screen uploads at once while `UploadWorker` may run; a photo must not be sent twice |
+| "đã tải lên cho học sinh này" on a resend counts as done | The photo had arrived but the answer was lost; same rule as the web |
+| `exams`: add `max_score` (default 10) and the graded, review, missing and waiting counts | Score colors and the default exam on Chụp bài, also offline |
+| Photos: 2,400 px long side and quality warnings, then crop, as on the web (today 2,000 px, no crop) | Same input to the AI from both apps |
+| Database `version = 2` with a real `Migration(1, 2)` and a test that waiting photos survive. Old rows have no owner; the account signed in at the first start after the update becomes the owner | A destructive migration would lose photos |
+| DAO queries return `Flow`; DTOs complete the web's types | `StateFlow`; no schema change |
+
+Room keeps only the offline set; other data stays in memory (see [Architecture](#architecture)).
+
+On logout: token, profile, remembered choices and cached lists are deleted; waiting photos stay for their owner.
+
+The entity and database code above shows database version 1, the current schema.
+
 ### Coroutines
 
 Network calls, database access and file writes are long-running tasks; on the main thread they would freeze the app. The lesson's dispatcher table, applied to MissNgoc:
@@ -364,7 +461,7 @@ Network calls, database access and file writes are long-running tasks; on the ma
 
 #### ViewModel with `StateFlow`
 
-ViewModels extend `AndroidViewModel`, launch coroutines in `viewModelScope` (cancelled when the screen leaves the back stack), and expose a single `StateFlow` built from Room's `Flow` plus the screen's own inputs ([ClassListViewModel.kt](app/src/main/java/com/missngoc/mobile/ui/classes/ClassListViewModel.kt)):
+ViewModels extend `AndroidViewModel`, launch coroutines in `viewModelScope` (cancelled when the screen leaves the back stack), and expose a single `StateFlow`. For the offline set it is built from Room's `Flow` plus the screen's own inputs, as below; for online data the API result takes the place of the Room `Flow` ([ClassListViewModel.kt](app/src/main/java/com/missngoc/mobile/ui/classes/ClassListViewModel.kt)):
 
 ```kotlin
 data class ClassListUiState(
@@ -455,93 +552,96 @@ suspend fun addPhoto(source: Uri, examId: String, studentId: String) {
 
 ## 3. Screens and navigation
 
-One `MainActivity` (`ComponentActivity`) calls `setContent { MissNgocTheme { MissNgocApp(windowSizeClass) } }`. `MissNgocNavHost` holds every screen. Routes are type-safe (Navigation Compose 2.8):
+One `MainActivity` (`ComponentActivity`) calls `setContent { MissNgocTheme { MissNgocApp(windowSizeClass) } }`. The shell (top bar, bottom bar, AI button) surrounds `MissNgocNavHost`; each tab is a nested graph with `saveState` / `restoreState`. Routes are type-safe and mirror the web's paths ([routes.ts](../packages/core/src/routes.ts)):
 
-```kotlin
-@Serializable object LoginRoute
-@Serializable object ChangePasswordRoute
-@Serializable object ClassesRoute
-@Serializable data class ExamsRoute(val classId: String)
-@Serializable data class StudentsRoute(val classId: String, val examId: String)
-@Serializable data class CaptureRoute(val examId: String, val studentId: String)
-@Serializable data class ResultsRoute(val examId: String)
-```
+| Route | Web path | Screen |
+| --- | --- | --- |
+| `LoginRoute`, `ChangePasswordRoute` | `/login`, `/change-password` | Đăng nhập, Đổi mật khẩu |
+| `HomeRoute` | `/` | Tổng quan |
+| `ReviewInboxRoute`, `AccountRoute` | header bell, left menu | Cần duyệt, Tài khoản |
+| `CaptureRoute(examId?)`, `StudentCaptureRoute(examId, studentId)` | `/capture` | Chụp bài |
+| `ClassesRoute(keyword?)`, `ClassRoute(id)` | `/classes`, `/classes/:id` | Quản lý lớp học, Lớp |
+| `GradebookRoute(classId)` | `/classes/:id/gradebook` | Sổ điểm |
+| `SessionRoute(classId, sessionId)` | `/classes/:id/sessions/:sessionId` | Buổi học |
+| `ExamsRoute`, `ExamRoute(id)` | `/exams`, `/exams/:id` | Danh sách, Bài kiểm tra |
+| `DslRoute(examId)` | `/exams/:id/dsl` | Soạn đề bằng ExamDSL |
+| `ReviewQueueRoute(examId)`, `ReviewRoute(examId, submissionId)` | `/exams/:id/review…` | Bài cần duyệt, Duyệt bài |
+| `ReportRoute(examId)` | `/exams/:id/report` | Bảng điểm |
+| `FeedbackRoute(id?)`, `AssistantRoute` | `/feedback`, chat panel | Góp ý, Trợ lý AI |
+| `UsersRoute`, `RolesRoute`, `AiAdminRoute`, `ReportTemplateRoute`, `GradebookSettingsRoute`, `AuditRoute` | `/admin/…` | Quản trị |
 
-- Start destination: `ClassesRoute` when a token is saved, otherwise `LoginRoute`.
-- After login or a 401, navigate with `popUpTo(0) { inclusive = true }` so Back doesn't return to a screen that needs the old session.
-- `ResultsRoute` has a deep link `missngoc://exams/{examId}/results`, which the "grading finished" notification opens.
-- Transitions: Navigation Compose's default fade, and slide horizontally between list levels (classes → exams → students). Respect the system's "Remove animations" setting.
+Full-screen forms (class, student, exam, import, AI answer key, feedback, user, role) are routes too, so rotation and Back work.
 
-Texts are in Vietnamese in [strings.xml](app/src/main/res/values/strings.xml), read with `stringResource()`, with the same status labels as the web app.
+- Start: the saved session decides Login or the first screen ([Shell](UI-SCREENS.md#1-shell-and-navigation)). After login or a 401, `popUpTo(0) { inclusive = true }`.
+- Each permission-limited route checks it and shows "Không có quyền" otherwise.
+- Deep links for notifications: `missngoc://app/exams/{id}` and `missngoc://app/capture?examId={id}`; an unsigned-in user goes to Login first.
+- Unsaved changes use `BackHandler` and a guard on bottom tabs and logout.
+- Transitions follow [Motion](UI-STYLE.md#7-motion).
 
-| Screen | What it shows | User input | Data |
-| --- | --- | --- | --- |
-| Login | Username, password, API address | Form with validation | `auth/login` |
-| Change password | Current, new (min 8 characters), confirm | Form with validation | `auth/me/password` |
-| Classes | Cards with level and student count; pull to refresh; top bar → Log out | 🔧 Search by class name | Room ← `classes` |
-| Exams | Open exams, date and question count. MANUAL exams are greyed out (scores are entered on the web) | | Room ← `exams?classId=` |
-| Students | Each student with status tag, score, or "Chờ tải N ảnh" / "Tải ảnh lỗi"; top bar → Results | 🔧 Search by name or code, 🔧 status filter chips | Room students + `exams/{id}/submissions` + upload queue |
-| Capture | Student name in large type; take a photo (camera) or pick one; photos waiting to upload with Retry/Delete | Camera, gallery, retry, delete | `pending_uploads` |
-| Results | Latest grading run with progress bar, "Chấm bài mới" / "Chấm lại tất cả", stat tiles (graded, needs review, average) and scores | Start grading, confirm regrade | `grading-runs`, `submissions` |
+Texts are in Vietnamese in [strings.xml](app/src/main/res/values/strings.xml), read with `stringResource()`, with the web's words. Every screen is described in [UI-SCREENS.md](UI-SCREENS.md).
 
 ### Responsive layout (portrait and landscape)
 
-🔧 `MainActivity` computes `calculateWindowSizeClass(this)` and passes it down. Screens don't check orientation directly; they check the width class:
+🔧 `MainActivity` computes `calculateWindowSizeClass(this)` and passes it down. Screens check width and height class, not orientation:
 
-| Width class | Typical device | Lists (classes, exams, students) | Capture | Results |
+| Class | Typical device | Bottom bar | Lists | Capture, review, grading |
 | --- | --- | --- | --- | --- |
-| Compact | Phone, portrait | One column (`LazyColumn`) | Name on top, buttons below, queue below | Tiles in a row, scores below |
-| Medium / Expanded | Phone in landscape, tablet | Grid (`LazyVerticalGrid(GridCells.Adaptive(320.dp))`) | Two panes: name and status left, buttons and queue right | Two panes: progress and tiles left, scores right |
+| Compact width | Phone, portrait | 72dp | One column | Stacked |
+| Medium or wider, short height | Phone, landscape | 56dp, icon beside label | Grid | Two panes, 56dp bar |
+| Medium, tall | Small tablet | 72dp, items within 640dp | Grid | Two panes |
+| Expanded, tall | Tablet | 72dp, items within 640dp | Grid or list and detail | Two panes |
 
 - The orientation is **not** locked in the manifest.
-- State survives rotation: screen data is in the ViewModel; text fields and the selected filter use `rememberSaveable`; the camera's output `Uri` is kept in `SavedStateHandle`, because the system may destroy the activity while the camera app is open.
-- Phone landscape is short, so the top bar uses the small variant and long screens scroll.
+- State survives rotation and process death: data and unsaved edits in the ViewModel (with `SavedStateHandle` for input), UI state in `rememberSaveable`, camera `Uri` and crop frame in `SavedStateHandle`.
 
-Details in [UI-STYLE.md](UI-STYLE.md#4-layout-portrait-and-landscape).
+Wireframes in [UI-SCREENS.md](UI-SCREENS.md#2-layout-rules).
 
 ## 4. Search, filters and forms
 
 ### Forms
 
-Login and Change password validate before calling the API, and show errors under the field (`OutlinedTextField` with `isError` and `supportingText`), not in a dialog:
+All forms validate before calling the API with the web's rules and messages ([UI-SCREENS.md](UI-SCREENS.md#3-common-states-and-forms)). Login and Change password, for example, and show errors under the field (`OutlinedTextField` with `isError` and `supportingText`), not in a dialog:
 
 | Field | Rule | Message |
 | --- | --- | --- |
-| Username, password | Not empty | "Nhập tên đăng nhập và mật khẩu" |
-| New password | At least 8 characters | "Mật khẩu mới phải có ít nhất 8 ký tự" |
-| Confirm | Same as new password | "Hai lần nhập mật khẩu mới không giống nhau" |
+| Username / password | Not empty | "Nhập tên đăng nhập" / "Nhập mật khẩu" |
+| Current password | Not empty | "Nhập mật khẩu hiện tại" |
+| New password | Not empty, at least 8 characters | "Nhập mật khẩu mới" / "Ít nhất 8 ký tự" |
+| Confirm | Not empty, same as new password | "Nhập lại mật khẩu mới" / "Hai mật khẩu chưa khớp" |
 
 The keyboard's action button moves to the next field, and on the last field submits (`ImeAction.Next` / `ImeAction.Done`). The submit button shows progress and is disabled while the request runs.
 
 ### Search 🔧
 
-- **Classes:** search field above the list, matches the class name.
-- **Students:** search field, matches the full name or the student code.
+- **On the phone** (students, papers, attendance, teachers and class pickers): matches name or code as you type.
+- **On the server** (classes, exams, accounts, feedback, audit log): sends `keyword`, with paging, like the web.
 - Matching ignores case and Vietnamese accents ("nguyen" finds "Nguyễn", "d" finds "đ"), the same as the web's search. It lives in `util/Search.kt` (`matchesQuery`) and is unit tested.
-- Search runs on the cached list, so it works offline and needs no new API.
-- The query stays in the ViewModel, so it survives rotation and coming back from Capture.
+- The query stays in the ViewModel, so it survives rotation and coming back. Needs no new API.
 
-### Status filter 🔧
+### Filters 🔧
 
-Filter chips above the student list, one selected at a time:
+Same filters, order and defaults as the web:
 
-| Chip | Shows |
+| Screen | Filters |
 | --- | --- |
-| Tất cả | Everyone |
-| Chưa có ảnh | `NO_IMAGE` and no photo waiting on the phone |
-| Chờ tải | Photos waiting or failed on the phone |
-| Cần duyệt | `NEEDS_REVIEW` |
-| Đã chấm | `GRADED` |
+| Quản lý lớp học | Teacher, status, "Có lịch học hôm nay" |
+| Bài kiểm tra (list) | Class, status |
+| Bài làm | Status with counts (only statuses present), sort by name or score |
+| Học sinh | "Hiển thị học sinh đã nghỉ / đã chuyển lớp" |
+| Lịch học | "Gần nhất trước" / "Theo số buổi" |
+| Sổ điểm | Whole course or month |
+| Duyệt bài | "Chỉ câu cần duyệt" |
+| Góp ý | Mine or everyone, status, type |
 
-Each chip shows its count ("Chưa có ảnh (5)"). Search and filter combine. The filter logic is a pure function in `ui/students/StudentFilter.kt`, so it can be tested without Android.
+Filter and sort logic on the phone is in pure functions, tested without Android.
 
 ## 5. Offline photos and background upload (Lesson 12)
 
 Staff take photos in classrooms where Wi-Fi can be weak:
 
-1. A photo is resized, saved in `filesDir/captures/` and added to `pending_uploads` as PENDING, even with no network.
+1. A photo is resized (🔧 checked and cropped), saved in `filesDir/captures/` and added to `pending_uploads` as PENDING for the signed-in account, even with no network. 🔧 With network, the Capture screen then uploads it at once and shows progress.
 2. `enqueueUploads()` schedules [UploadWorker](app/src/main/java/com/missngoc/mobile/work/UploadWorker.kt) with a "network connected" constraint and exponential backoff (10 s, 20 s, 40 s, …). Unique work with `APPEND_OR_REPLACE` makes sure a photo saved while the worker runs still gets uploaded.
-3. The worker uploads each PENDING photo, oldest first. On success it deletes the file and the row.
+3. The worker uploads each PENDING photo 🔧 of the signed-in account, oldest first. On success it deletes the file and the row.
 4. If the network or server fails (timeout, 5xx), the photo stays PENDING and WorkManager retries later.
 5. If the server refuses it (400/409: duplicate photo, student not in class, exam archived, grading in progress), the photo becomes FAILED with the server's message. The user taps **Thử lại** (retry) or **Xoá** (delete). 🔧 If the app is in the background, a notification says so (see below).
 6. If the token is rejected (401), the worker stops; uploads resume after the next login.
@@ -557,12 +657,12 @@ Two notification channels, created in `MissNgocApplication.onCreate()` by `Notif
 
 | Notification | Title | Text | Tap opens |
 | --- | --- | --- | --- |
-| Grading finished | "Đã chấm xong {exam title}" | "{graded}/{total} bài · {needsReview} cần duyệt" | Results for that exam (deep link) |
-| Upload failed | "Tải ảnh lỗi" | "{student name}: {server message}" | Capture for that student |
+| Grading finished | "Đã chấm xong {exam title}" | "{graded}/{total} bài · {needsReview} cần duyệt" | Bài kiểm tra → Bài làm (deep link) |
+| Upload failed | "Tải ảnh lỗi" | "{student name}: {server message}" | Chụp bài for that exam (deep link) |
 
-How "grading finished" works: after **Chấm bài mới** or **Chấm lại tất cả**, the app enqueues `GradingWatchWorker` (unique work per exam, needs network). The worker calls `grading-runs/latest`; if the run is still going it enqueues itself again with a 30 s delay, and when it has finished it posts the notification. If the Results screen is open, the screen already shows the result, so the worker skips the notification.
+How "grading finished" works: after **Chấm bài mới** or **Chấm lại tất cả**, the app enqueues `GradingWatchWorker` (unique work per exam, needs network). The worker calls `grading-runs/latest`; if the run is still going it enqueues itself again with a 30 s delay, and when it has finished it posts the notification. If Bài làm of that exam is open, the screen already shows the result, so the worker skips the notification.
 
-Permission: on Android 13+ (API 33) the app asks for `POST_NOTIFICATIONS` the first time the user starts grading, with a short explanation first. If the user says no, everything still works; Results shows progress while open. Notifications use the app's small icon and the `mn_primary` accent color, and group per exam so a class of 30 failed photos is one stack.
+Permission: on Android 13+ (API 33) the app asks for `POST_NOTIFICATIONS` the first time the user starts grading, with a short explanation first. If the user says no, everything still works; Bài làm shows progress while open. Notifications use `ic_check_circle` and the `primary` color, and group per exam so a class of 30 failed photos is one stack.
 
 ## 7. Tests
 
@@ -570,14 +670,31 @@ Permission: on Android 13+ (API 33) the app asks for `POST_NOTIFICATIONS` the fi
 | --- | --- | --- |
 | `ApiParsingTest` (4 tests) | JVM | Paged classes, submission rows, `null` latest run, server error message parsed from JSON |
 | `ImageUtilsTest` (4 tests) | JVM | Photo downscaling for small, normal and huge photos; date and score formatting |
-| 🔧 `StudentFilterTest` | JVM | Accent-insensitive search ("nguyen" → "Nguyễn"), status filter, search + filter together, counts per chip |
-| `MissNgocDatabaseTest` (3 tests) | Instrumented (Room in memory) | Upload queue order, FAILED photos leave the automatic queue, same student in two classes |
+| 🔧 `SearchFilterTest` | JVM | Accent-insensitive search ("nguyen" → "Nguyễn"), status filter, search + filter together, counts, sort by name and score |
+| 🔧 Rule tests, one class per feature | JVM | Every rule in [WEB-PARITY.md](WEB-PARITY.md#5-web-rules-to-port), with the web's own test examples |
+| 🔧 ViewModel tests | JVM | Capture results (accepted, offline, refused), review conflict (412), attendance changes, permission-based actions |
+| 🔧 `PermissionsTest` | JVM | Bottom bar, Tài khoản items and first screen for Admin, Staff and Teacher |
+| 🔧 Compose tests | Instrumented | Capture and review in portrait and landscape; rotation keeps edits; unsaved-changes dialog |
+| `MissNgocDatabaseTest` (3 tests, 🔧 plus migration 1 → 2, owner of photos, no double upload) | Instrumented (Room in memory) | Upload queue order, FAILED photos leave the automatic queue, same student in two classes |
 
 `MissNgocDatabaseTest` follows the lesson's `DatabaseTest`: an in-memory database created before each test and closed after it ([MissNgocDatabaseTest.kt](app/src/androidTest/java/com/missngoc/mobile/MissNgocDatabaseTest.kt)). DAO functions are `suspend`, so each test body runs in `runBlocking`. With `Flow` DAOs, read the first value with `.first()`.
 
 Run JVM tests with `gradlew testDebugUnitTest`, database tests with an emulator started and `gradlew connectedDebugAndroidTest`.
 
 ## What has been tested
+
+### Phase 0 baseline (01/12/2026, XML version, no code changed)
+
+| Check | Result |
+| --- | --- |
+| Clean `assembleDebug` | Passed, APK 9.9 MB |
+| `testDebugUnitTest` | 8 of 8 passed |
+| `connectedDebugAndroidTest` on Pixel_8 (Android 17, API 37) | 3 of 3 passed |
+| `lintDebug` | 0 errors, 30 warnings (21 are newer library versions) |
+| Launch, portrait and landscape | Login screen shows, no crash. The landscape form is only stretched, and the app follows the phone's dark mode; both change in phase 1 |
+| Real API and photo upload | Not tested: the backend was not running |
+
+### Earlier tests
 
 On the **XML version**, on the Small_Phone emulator (Android 16, API 36) against a mock of the API that returns the same JSON shapes:
 
@@ -591,13 +708,14 @@ On the **XML version**, on the Small_Phone emulator (Android 16, API 36) against
 
 Not yet tested against the real NestJS backend and PostgreSQL. Do that next with `npm run dev` and a real account.
 
-🔧 To test on the **Compose version**, in addition to the list above:
+🔧 To test on the **Compose version**, in addition to the list above and the [parity test](WEB-PARITY.md#7-keeping-them-the-same):
 
 - Every screen in portrait and landscape, and rotating while a form is half filled, while searching, and with the camera open
-- Light and dark mode; the largest system font size
-- Search with and without accents; each filter chip; search + filter together
-- Notification permission allowed and denied; "grading finished" with the app in the background, and tapping it opens Results
-- Upload refused while the app is in the background: "Tải ảnh lỗi" notification opens Capture
+- The largest system font size, TalkBack, "Remove animations", and a phone set to dark mode (the app stays light)
+- Search with and without accents; each filter; search + filter together
+- Notification permission allowed and denied; "grading finished" with the app in the background, and tapping it opens Bài làm
+- Upload refused while the app is in the background: "Tải ảnh lỗi" notification opens Chụp bài
+- Two accounts on one phone: the second neither sees nor uploads the first one's photos
 
 ## Troubleshooting
 

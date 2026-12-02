@@ -1,0 +1,492 @@
+# Ms Ngoc Mobile: screens
+
+Every screen of the Android app, in portrait and landscape. It has the **same functions, words and steps as the web** ([WEB-PARITY.md](WEB-PARITY.md) lists functions, permissions and endpoints). Components: [UI-COMPONENTS.md](UI-COMPONENTS.md). Tokens: [UI-STYLE.md](UI-STYLE.md). Not built yet; wireframes show order and proportion, not exact pixels.
+
+Where a text is not given here, copy it from the linked web page. Server messages are shown unchanged.
+
+## Contents
+
+| Group | Screens |
+| --- | --- |
+| Rules | [Shell](#1-shell-and-navigation) · [Layout](#2-layout-rules) · [Common states](#3-common-states-and-forms) |
+| Account | [Đăng nhập](#4-đăng-nhập) · [Đổi mật khẩu](#5-đổi-mật-khẩu) |
+| Daily work | [Tổng quan](#6-tổng-quan) · [Chụp bài](#7-chụp-bài) · [Chụp một học sinh](#8-chụp-một-học-sinh) |
+| Classes | [Quản lý lớp học](#9-quản-lý-lớp-học) · [Lớp](#10-lớp) · [Buổi học](#11-buổi-học) · [Sổ điểm](#12-sổ-điểm) |
+| Exams | [Danh sách](#13-danh-sách-bài-kiểm-tra) · [Bài kiểm tra](#14-bài-kiểm-tra) · [Đáp án](#15-đáp-án) · [ExamDSL](#16-soạn-đề-bằng-examdsl) |
+| Review | [Bài cần duyệt](#17-bài-cần-duyệt) · [Duyệt bài](#18-duyệt-bài) · [Bảng điểm](#19-bảng-điểm) |
+| Support, admin | [Góp ý](#20-góp-ý--báo-lỗi) · [Trợ lý AI](#21-trợ-lý-ai) · [Quản trị](#22-quản-trị) |
+| Reference | [Notifications](#23-notifications) · [Server rules](#24-server-rules-on-screen) |
+
+## 1. Shell and navigation
+
+The app has a **bottom bar with a raised center button**, modeled on style 06 "Center FAB" of the reference image, in Ms Ngoc colors. It replaces the web's left menu. There is no drawer, side bar or rail in any size or orientation.
+
+```text
+Portrait (staff, GRD.USER)             Landscape (short height)
+┌──────────────────────────┐           ┌─────────────────────────────────────┐
+│ Tổng quan                │           │ Tổng quan                           │
+├──────────────────────────┤           ├─────────────────────────────────────┤
+│                          │           │               content               │
+│         content          │           │                                (✦) │
+│                     (✦)  │           │                 ___                 │
+│           ___            │           │╭───────────────( ▣ )───────────────╮│
+│╭─────────( ▣ )─────────╮ │           ││ ⌂ Tổng quan  ☷ Lớp  Chụp  🔔  ☺   ││
+││  ⌂    ☷  Chụp  🔔   ☺ │ │           └─────────────────────────────────────┘
+││ Tổng  Lớp  bài  Cần Tài│ │             56dp bar, icon beside label
+││ quan  học      duyệt khoản
+└──────────────────────────┘
+```
+
+(Glyphs stand for icons from the icon set; ✦ is the Trợ lý AI button.)
+
+### Tabs
+
+| Position | Tab | Icon | Opens | Shown to |
+| --- | --- | --- | --- | --- |
+| 1 | Tổng quan | `appstore` | Tổng quan | `VIEW_EXAMS` or `VIEW_CLASSES` |
+| 2 | Lớp học | `team` | Quản lý lớp học | `VIEW_CLASSES` |
+| **Center button** | **Chụp bài** | `camera` | Chụp bài | `GRD.USER` |
+| 3 | Cần duyệt | `bell`, with count | All open exams with papers to review | `GRD.USER` |
+| 3 (instead) | Bài kiểm tra | `file-text` | Exam list | `VIEW_EXAMS` without `GRD.USER` |
+| 1 (instead) | Nhân sự | `team` | Quản lý nhân sự | `USER.AD` when neither Tổng quan nor Lớp học is allowed |
+| 4 | Tài khoản | `user`, dot when feedback has a reply | Tài khoản | everyone |
+
+By default role:
+
+| Role | Bar |
+| --- | --- |
+| Admin, Giáo vụ | Tổng quan · Lớp học · **(Chụp bài)** · Cần duyệt · Tài khoản |
+| Giáo viên | Tổng quan · Lớp học · Bài kiểm tra · Tài khoản (flat bar, no center button) |
+| Account with only `USER.AD` | Nhân sự · Tài khoản (flat bar) |
+
+The bar changes when `GET auth/me` returns other permissions. If the open tab disappears, the app goes to the first one. An account with no permission has only Tài khoản.
+
+### Behavior
+
+- **First screen:** Chụp bài if `GRD.USER` (as on the web's phone layout); otherwise the first tab.
+- Each tab keeps its own back stack and scroll. Tapping the selected tab returns to its first screen, then scrolls to top. System Back on another tab's first screen goes to the first screen of the app; there, it leaves the app.
+- Deeper screens keep their tab selected: class, session, gradebook, exam and report → Lớp học (or the tab they were opened from); review → Cần duyệt. A notification opens its screen with the right parent, so Back works.
+- **Visible** on tabs and browsing screens. **Hidden** on focused tasks, which have their own bottom action: capturing one student and cropping, Buổi học, Sổ điểm (more rows), Duyệt bài, Đáp án, ExamDSL, all forms, import, Trợ lý AI, and while the keyboard is open. It returns on Back.
+- Leaving a screen with unsaved changes by a tab asks first, like Back.
+- **Trợ lý AI** button: 52dp circle, bottom right, 16dp above the bar, when `assistant/status` is enabled. It is separate from the center button. Content has bottom space of the bar plus 84dp. Hidden with the keyboard and on the photo steps.
+
+### Top bar
+
+Title and, on deeper screens, Back to the parent named by the web's back button. No menu icon, bell or avatar: these are tabs now. Deeper screens may have one icon action and an overflow menu.
+
+### Cần duyệt
+
+The web's bell list as a screen. Card: exam, class, "N bài" → [Bài cần duyệt](#17-bài-cần-duyệt). Badge: total papers, "9+" above 9. Empty: "Không có bài nào cần duyệt".
+
+### Tài khoản
+
+Holds everything else from the web's menu and account menu. Two columns when wide.
+
+```text
+┌──────────────────────────┐
+│ Tài khoản                │
+├──────────────────────────┤
+│ (NL) Nguyễn Thị Lan      │
+│      STAFF               │
+│ Nhân sự                  │
+│  Quản lý nhân sự       › │
+│  Vai trò và quyền      › │
+│ Quản trị hệ thống        │
+│  Trợ lý AI             › │
+│  Mẫu bảng điểm         › │
+│  Sổ điểm và trọng số   › │
+│  Nhật ký thao tác      › │
+│ Hỗ trợ                   │
+│  Góp ý & báo lỗi     ● › │
+│  Hướng dẫn nhanh       › │
+│ Tài khoản của tôi        │
+│  Tải lại dữ liệu         │
+│  Đổi mật khẩu          › │
+│  Đăng xuất               │
+└──────────────────────────┘
+```
+
+| Group | Items | Permission |
+| --- | --- | --- |
+| Nhân sự | Quản lý nhân sự, Vai trò và quyền | `USER.AD` |
+| Quản trị hệ thống | Trợ lý AI, Mẫu bảng điểm, Sổ điểm và trọng số, Nhật ký thao tác | `SYS.AD` |
+| Hỗ trợ | Góp ý & báo lỗi (dot), Hướng dẫn nhanh | everyone |
+| Tài khoản của tôi | Tải lại dữ liệu, Đổi mật khẩu, Đăng xuất | everyone |
+
+Groups and items keep the web's names and order; empty groups disappear. Opening a screen without permission shows "Không có quyền" / "Tài khoản của bạn không được mở trang này."
+
+**Đăng xuất** asks when there are unsaved changes (web text) or photos waiting: "Còn %d ảnh chưa tải lên. Ảnh được giữ trên máy cho tài khoản này." Buttons "Ở lại" / "Đăng xuất".
+
+## 2. Layout rules
+
+Decide by window size class, never by orientation. Orientation is not locked.
+
+| Screen type | Compact | Medium | Expanded |
+| --- | --- | --- | --- |
+| List | 1 column | Grid, 320dp minimum | Grid, 320dp minimum |
+| Detail with tabs | Tabs, one column | Tabs, two columns inside | Same |
+| Capture, review, grading | Stacked | Two panes | Two panes |
+| Form | Full-screen | Dialog, max 560dp | Dialog, max 560dp |
+| Quick edit | Bottom sheet | Bottom sheet, max 560dp | Dialog |
+
+- Short height (< 480dp, phone landscape): 56dp bar, no subtitle; the main button of Chụp and Duyệt stays visible without scrolling.
+- Content clears the bottom bar, system bars, cutout and keyboard. The bottom bar stays at the bottom in landscape and on tablets, its items centered within 640dp. Text columns max 720dp.
+- Rotation, split screen and process death keep: route, tab, scroll, search, filters, form values, unsaved edits, open sheet, camera `Uri`, crop frame.
+
+## 3. Common states and forms
+
+Every data screen: first load (skeleton) · content · empty · refresh failed with data kept (warning banner "Chưa cập nhật được {what}, đang hiện dữ liệu cũ", "Thử lại") · failed without data (error banner "Không tải được {what}").
+
+Server-paged lists load 20 per page (audit 50) as you scroll; sessions 15 at a time. Search waits 300 ms after typing; feedback searches on the keyboard's search key, like the web.
+
+Forms: label above field, errors below, primary button "Lưu" or the web's verb, Back/"Huỷ". The server's refusal shows as an error banner inside the form; input stays. Leaving Buổi học, Đáp án or ExamDSL with changes: "Còn thay đổi chưa lưu" / "Nếu rời đi bây giờ, các thay đổi này sẽ mất." with "Ở lại" / "Rời trang"; this covers the Back gesture too.
+
+Date and time use Material pickers, shown as `dd/MM/yyyy` and `HH:mm` (5-minute steps). Long option lists (class, teacher, student) use a searchable sheet.
+
+## 4. Đăng nhập
+
+```text
+Compact                              Medium / Expanded
+┌──────────────────────────┐         ┌──────────────┬───────────────┐
+│▓▓ ink, 220dp: the sheet ▓│         │▓▓▓▓▓▓▓▓▓▓▓▓▓▓│  (logo)       │
+│▓▓ fills into a bulb  ●● ▓│         │▓▓    ●●●   ▓▓│  Ms Ngoc      │
+│▓▓▓▓▓▓▓▓▓(logo)▓▓▓▓▓▓▓▓▓▓▓│         │▓▓   ●●●●●  ▓▓│  Chấm bài…    │
+│         Ms Ngoc          │         │▓▓    ●●●   ▓▓│  [ Tên … ]    │
+│  Chấm bài trắc nghiệm    │         │▓▓    ===   ▓▓│  [ Mật khẩu ] │
+│  Tên đăng nhập           │         │▓▓▓▓▓▓▓▓▓▓▓▓▓▓│  ( Đăng nhập )│
+│  [ user               ]  │         └──────────────┴───────────────┘
+│  Mật khẩu                │          art 1.2 : form 1, form scrolls
+│  [ lock           eye ]  │
+│  (     Đăng nhập      )  │
+│ Quên mật khẩu? Liên hệ…  │
+│ Máy chủ: http://…        │
+└──────────────────────────┘
+```
+
+- Web: [LoginPage](../apps/web/src/views/auth/LoginPage.tsx).
+- Logo 72dp circle, 4dp `bg` ring, overlapping the ink edge by 36dp (not in two panes). Title `displayMedium`, tagline `titleSmall` weight 400 `muted`. Form max 400dp.
+- Errors: "Nhập tên đăng nhập", "Nhập mật khẩu"; refusal as an error banner above the form.
+- With the keyboard open the page scrolls; the art scrolls away.
+- The web splits at 860 px; the app at 600dp so phone landscape is usable.
+
+## 5. Đổi mật khẩu
+
+Web: [ChangePasswordPage](../apps/web/src/views/auth/ChangePasswordPage.tsx). Card, max 420dp, on grid paper. Three password fields, "Lưu mật khẩu mới", "Đăng xuất".
+
+| Field | Errors |
+| --- | --- |
+| Mật khẩu hiện tại | Nhập mật khẩu hiện tại |
+| Mật khẩu mới | Nhập mật khẩu mới · Ít nhất 8 ký tự |
+| Nhập lại mật khẩu mới | Nhập lại mật khẩu mới · Hai mật khẩu chưa khớp |
+
+Temporary password: info banner "Bạn đang dùng mật khẩu tạm do Admin cấp. Hãy đặt mật khẩu mới trước khi bắt đầu."; no "Quay lại", and system Back leaves the app. Opened from Tài khoản: "Quay lại". Success: "Đã đổi mật khẩu".
+
+## 6. Tổng quan
+
+Web: [DashboardPage](../apps/web/src/views/dashboard/DashboardPage.tsx).
+
+```text
+Compact                              Medium / Expanded
+┌──────────────────────────┐         ┌───────────────────┬─────────┐
+│▓ Xin chào, Nguyễn Lan    │         │▓ ink block        │ tile    │
+│▓ 3 bài cần duyệt         │         │▓                  │ tile    │
+│▓ và 5 bài chờ chấm       │         │▓                  │ tile    │
+│▓ ( Mở Unit 5 Test )      │         ├───────────────────┴─────────┤
+│▓ ●●●●●●●●●●●●●●○         │         │ Bài kiểm tra gần đây (grid) │
+│▓ Đã chấm 41 / 60 bài …   │         │ Lớp học (grid)              │
+│ [Lớp 6][Học sinh 148][KT 4]        └─────────────────────────────┘
+│ Bài kiểm tra gần đây     │
+│ ┌ card ┐                 │
+│ Lớp học                  │
+└──────────────────────────┘
+```
+
+- Headline: "N bài cần duyệt", else "N bài chờ chấm", else "Không có bài nào đang chờ". Accent button "Mở {exam}" for the first exam that needs review, else the first that needs grading.
+- Tiles: "Lớp đang hoạt động" and "Bài kiểm tra đang mở" open their lists; "Học sinh" does not. A failed tile shows "—".
+- Six recent open exams by date; six classes. Text as on the web.
+
+## 7. Chụp bài
+
+Web: [CapturePage](../apps/web/src/views/capture/CapturePage.tsx). The app's most used screen.
+
+```text
+Compact                              Medium / Expanded
+┌──────────────────────────┐         ┌──────────────┬──────────────────┐
+│ Chụp bài                 │         │ [Lớp 6A   ▾] │ [search]         │
+├──────────────────────────┤         │ [Unit 5 · ▾] │ ┌ row ┐ ┌ row ┐  │
+│ [! 2 ảnh đang chờ … Thử ngay]      │ 18/28 …      │ ┌ row ┐ ┌ row ┐  │
+│ [ Lớp 6A               ▾]│         │ ●●●●●●○○○○   │                  │
+│ [ Unit 5 · 16/10/2026  ▾]│         │ Mở trang chấm│                  │
+│ 18/28 đã có ảnh  Mở trang chấm     └──────────────┴──────────────────┘
+│ ●●●●●●○○○○               │
+│ [ Tìm theo tên         ] │
+│ ┌ ✓ Nguyễn Văn An      ┐ │
+│ │   HS001    (Đã chấm) │ │
+│ ┌ ▣ Trần Thị Bình      ┐ │
+│ │   HS002 (Chưa có ảnh)│ │
+└──────────────────────────┘
+```
+
+- **Class:** last used on this phone, else the first. **Exam:** open, AI-graded only; last used for that class, else the first with papers missing or waiting, else the first. Opened from an exam: that class and exam. Offline: choices come from Room.
+- Progress counts students in the class who are not `ABSENT`; a photo on the phone counts.
+- Row: icon, name, code, " · N trang" above 1, status tag; photos on the phone replace the tag ("Chờ tải", or "Tải ảnh lỗi"). Tap → [Chụp một học sinh](#8-chụp-một-học-sinh). No score here, as on the web.
+- Banner for waiting photos: "N ảnh đang chờ, sẽ tự tải khi có mạng." / "N ảnh bị lỗi, cần xử lý." / "Ảnh đã được giữ trên máy."; each refused one shows "{student}: {reason}" with "Bỏ ảnh này" (asks first) and "Thử ngay" retries all.
+- All done: "Đã chụp đủ cả lớp" / "Mở trang bài kiểm tra và bấm Chấm bài mới." with "Mở trang chấm".
+- Empty: "Chưa có lớp nào", "Lớp chưa có bài kiểm tra", "Lớp chưa có học sinh". List reloads every 15 s while visible. Offline with cached names: tag "Chưa rõ"; capturing works.
+
+## 8. Chụp một học sinh
+
+Web: [StudentCapture](../apps/web/src/views/capture/StudentCapture.tsx).
+
+```text
+Step 1: choose                        Step 2: check and crop
+┌──────────────────────────┐         ┌──────────────────────────┐
+│ ←  Danh sách  Unit 5 Test│         │ ┌──────────────────────┐ │
+├──────────────────────────┤         │ │ photo with crop frame│ │
+│ [✓ Vừa lưu ảnh cho … Thêm trang]   │ │ ◤                  ◥ │ │
+│      Trần Thị Bình       │         │ │ ◣                  ◢ │ │
+│  HS002  (Chưa có ảnh)    │         │ └──────────────────────┘ │
+│ (▣      Chụp bài       ) │ 64dp    │ Kéo 4 góc để chỉ giữ …   │
+│ (  Chọn ảnh có sẵn     ) │         │ [! Ảnh hơi tối. …]       │
+│ ( Vắng )(Học sinh tiếp…) │         │ (Chụp lại)(Dùng ảnh này) │
+│ Ảnh đã tải (2 trang)     │         │ Ảnh của Trần Thị Bình    │
+│ ┌──┐ Trang 1  ⇄ 🗑       │         └──────────────────────────┘
+└──────────────────────────┘
+Landscape step 1: name, code, status left; buttons and photos right.
+Landscape step 2: photo left (full height); warnings, buttons, name right.
+```
+
+1. Name 30sp bold, centered, **the largest text on the screen**, in both steps reachable without scrolling ("Ảnh của {name}" in step 2).
+2. "Chụp bài", or "Chụp thêm trang" when the student has photos. "Chọn ảnh có sẵn" opens the photo picker. "Đang xử lý ảnh..." while preparing.
+3. Check: drag the frame or its 4 corners (48dp touch area; not smaller than 10 % of the photo). Warnings copied from the web (dark, blurred); they never block. TalkBack and switch users can use the photo uncropped with one button.
+4. **"Dùng ảnh này"** saves the photo on the phone first, then uploads with a progress bar. Result:
+
+| Result | What happens |
+| --- | --- |
+| Accepted | "Đã lưu ảnh cho {name}"; go to the **next student without a photo** |
+| No network, timeout, 5xx | Photo stays in the queue; "Chưa tải được: ảnh được giữ lại và sẽ tự tải khi có mạng"; go to the next student |
+| Refused (400, 409…) | Server message; stay on step 2 with the photo, as on the web |
+
+5. After moving on: banner "Vừa lưu ảnh cho {previous}" with "Thêm trang", which returns to that student. No student left: back to the list.
+6. "Học sinh tiếp theo" skips. "Vắng" / "Bỏ đánh vắng" (disabled when there are photos); marking absent moves on.
+7. Uploaded photos: page number, "Chuyển sang học sinh khác" (sheet "Gắn nhầm học sinh? Chuyển ảnh sang em khác", searchable, "Chuyển" → "Đã chuyển ảnh"), "Xoá ảnh" ("Xoá ảnh này?" → "Đã xoá ảnh"). Tap a photo to enlarge it.
+8. `QUEUED` / `PROCESSING`: photo, move and delete disabled, info banner. `ABSENT`: photo buttons disabled.
+9. Unreadable photo: "Không đọc được ảnh. Chụp lại giúp mình nhé". No camera app: "Máy không có ứng dụng chụp ảnh". Changing student replaces the route, so Back returns to the list.
+
+## 9. Quản lý lớp học
+
+Web: [ClassListPage](../apps/web/src/views/classes/ClassListPage.tsx). Search, teacher filter (`CLS.AD` or `USER.AD`), status ("Tất cả trạng thái", "Đang hoạt động", "Đã kết thúc"), "Có lịch học hôm nay" toggle. Compact: search, then one row of scrolling filters. Wide: one row.
+
+Card: name; "{code} · {teacher}" or "Chưa có giáo viên", schedule on a second line; tags status and "N học sinh". `CLS.AD`: "Thêm lớp học"; card menu "Lưu trữ lớp" / "Mở lại lớp" with the web's confirmation.
+
+Form "Thêm lớp học" / "Sửa lớp": Mã lớp (upper-case, optional, unique), Tên lớp (required), Giáo viên, Thứ học trong tuần, Giờ học. Saving a new class opens it.
+
+## 10. Lớp
+
+Web: [ClassDetailPage](../apps/web/src/views/classes/ClassDetailPage.tsx). Title: class; subtitle: teacher, schedule, status. Menu (`CLS.AD`): Sửa, Lưu trữ / Mở lại. Tabs (scrollable; opens on **Học sinh**):
+
+| Tab | Content |
+| --- | --- |
+| Chung | The ten facts of the web, in two columns when wide |
+| Học sinh | Search "Tìm học sinh (tên, mã)"; "Hiển thị học sinh đã nghỉ / đã chuyển lớp" with "Đã nghỉ (N)". Row: name, code, tag "Đã nghỉ"; tapping expands birth date, parent phone, joined date. `CLS.AD`: "Thêm học sinh vào lớp", "Nhập từ Excel"; row menu Sửa, Chuyển lớp, Rời lớp (web confirmations) |
+| Lịch học | Weekly schedule card (days in two columns, hours, "Lưu lịch", unsaved banner); "Tạo buổi theo lịch", "Cập nhật buổi tương lai theo lịch", "Thêm buổi học" with date; order "Gần nhất trước" / "Theo số buổi"; session cards as on the web; menu Điểm danh buổi này, Xoá buổi |
+| Theo dõi | Tiles Sĩ số, Số buổi đã học, Buổi đã điểm danh; "Mở sổ điểm" |
+| Kiểm tra | `EXAM.AD`: "Tạo bài kiểm tra". Cards: title; date · category · tối đa; tags Đã chấm, Nhập điểm tay, Đang mở / Đã lưu trữ |
+
+Student form: Họ và tên (required), Mã HS ("Để trống thì hệ thống tự tạo"), Ngày sinh, SĐT phụ huynh (10 digits starting with 0).
+
+**Nhập từ Excel** (students and answer keys; web [ImportModal](../apps/web/src/components/ImportModal.tsx)): full screen, steps down the page: required format, "Tải file mẫu", "Tạo prompt cho chatbot" (copy or share), choose `.xlsx`/`.csv` → preview: counts, file errors, rows with errors first → "Lưu N dòng" only when the whole file is valid.
+
+## 11. Buổi học
+
+Web: [SessionPage](../apps/web/src/views/classes/SessionPage.tsx), phone version.
+
+```text
+Compact                              Medium / Expanded: two student columns,
+┌──────────────────────────┐         save bar across the bottom
+│ ← Buổi 12 — 24/11/2026   │
+│ Sĩ số 28 Có mặt 20 Vắng 1 Chưa 7   │
+│ [ Tìm tên hoặc mã …    ] │
+│ □ Còn lại: Có mặt        │
+│ □ Còn lại: Đã làm bài tập│
+│ Nguyễn Văn An      HS001 │
+│ (C Có mặt)(V Vắng)(M Học bù)       │
+│ (D Làm)(ND Không làm)    │
+│ Unit 5 Test       8.5/10 │
+├──────────────────────────┤
+│ 3 học sinh có thay đổi … (Bỏ thay đổi)(Lưu)
+└──────────────────────────┘
+```
+
+Codes, labels and colors come from `gradebook-template` (those above are examples). Tapping the selected code clears it. Edited rows are marked with a 3dp `primary` line and the text "Đã sửa" for TalkBack; the web uses the same line. "Lưu" sends only changes → "Đã lưu N học sinh". Counts update at once. Exam tags open the exam. View only without `EDIT_SESSIONS`.
+
+## 12. Sổ điểm
+
+Web: [GradebookPage](../apps/web/src/views/gradebook/GradebookPage.tsx). A table in both orientations, as on the web's phone layout; landscape shows more columns.
+
+- Period "Cả khoá" / "Theo tháng" + month. The name column and header row stay fixed; the rest scrolls both ways. Cell and header colors, values, averages and ranks come from the server.
+- Cells at least 48 × 44dp. Tap (editable, student in class) → sheet titled "{student} · {column}":
+
+| Column | Sheet |
+| --- | --- |
+| Điểm danh, Bài tập | Code buttons, "Xoá" |
+| Manual score | Number 0–max, step 0.25, "Lưu", "Vắng", "Xoá điểm" |
+| AI score | No sheet: opens Duyệt bài. "*" means waiting for review |
+
+- The sheet has previous/next student arrows, so a column can be filled without closing it (the touch equivalent of the web's arrow keys).
+- Session header menu: "Học sinh chưa điểm danh: {code}", "Xoá buổi học" (web confirmation). Score header opens the exam.
+- Menu: "Thêm buổi học" (Ngày học, Ghi chú), "Thêm cột điểm" (manual exam form), "Xuất Excel". Legend text below the table.
+- TalkBack: each cell reads student, column, value.
+
+## 13. Danh sách bài kiểm tra
+
+Web: [ExamListPage](../apps/web/src/views/exams/ExamListPage.tsx). Opened from the Tổng quan tile. Search, class, status (Đang mở / Đã lưu trữ). Card: title; class · date · N câu; tags "Đã chấm x/y", "N cần duyệt", key status. "Tạo bài kiểm tra" (`EXAM.AD`).
+
+Exam form ([ExamFormModal](../apps/web/src/views/exams/ExamFormModal.tsx)): Lớp (hidden when known), Tên bài kiểm tra, Ngày kiểm tra, Điểm tối đa (1–1000), Buổi học, Loại bài (trọng số). Date and session follow each other as on the web. Editing an AI exam adds Số câu and Bộ lựa chọn (locked once graded). Without `EXAM.AD`, only manual exams can be created.
+
+## 14. Bài kiểm tra
+
+Web: [ExamDetailPage](../apps/web/src/views/exams/ExamDetailPage.tsx). Title "Chấm bằng ảnh" or "Nhập điểm"; subtitle: exam, date, max, weight, session link. Menu: Xuất Excel (`VIEW_REPORT`, AI), Sửa thông tin bài, Mở bảng điểm, Lưu trữ bài / Mở lại bài.
+
+Tabs, AI exam: **Bài làm (x/y)**, **Đáp án**, **Thống kê câu sai**. Manual exam: **Điểm**, **Thông tin**.
+
+```text
+Bài làm, compact                      Medium / Expanded
+┌──────────────────────────┐         ┌───────────────┬──────────────┐
+│ ←  Chấm bằng ảnh      ⋮  │         │▓ grading      │ [search] [▾] │
+│ (Bài làm)(Đáp án)(Thống kê)        │▓ ●●●●●●○○○    │ ┌ row ┐      │
+│▓ Đã chấm 18/28 bài       │         │▓ (Chấm 12 …)  │ ┌ row ┐      │
+│▓ ●●●●●●●●●○○○○○          │         ├───────────────┤ ┌ row ┐      │
+│▓ ( Chấm 12 bài mới )     │         │ tiles         │              │
+│ (Chấm lại tất cả)        │         │ actions       │              │
+│ [tiles…]                 │         └───────────────┴──────────────┘
+│ (Tải cả xấp ảnh)(Duyệt (3))
+│ [search][Tất cả ▾][Theo tên ▾]
+│ ┌ An   8.5 Giỏi (Đã chấm) ⋮
+└──────────────────────────┘
+```
+
+- **Grading** block: idle "Đã chấm x/y bài"; running "Đang chấm {done}/{total} bài…" with bubbles, buttons disabled. Buttons need `GRD.USER` and an open exam: accent "Chấm N bài mới" (0: "Chấm bài mới", disabled, "Không có bài mới cần chấm"); "Chấm lại tất cả" when anything is graded, confirm "Chấm lại N bài?" with the web's text. Start: "Đã đưa N bài vào hàng đợi chấm". Finished: banner "Lượt chấm gần nhất: …" (warning if any failed). Progress every 2 s.
+- **Tiles** as [SubmissionStats](../apps/web/src/views/exams/SubmissionStats.tsx): Có ảnh, Chờ chấm, Đang chấm, Cần duyệt, Đã chấm, Lỗi (if any), Vắng, Điểm TB, Cao / thấp. Compact: a horizontally scrolling row. Average has two decimals, as on the web.
+- "Tải cả xấp ảnh" → Chụp bài for this exam; "Duyệt (N)" → Bài cần duyệt. "Làm mới" is pull to refresh.
+- Search ignores accents; status filter with counts (only statuses present); sort Theo tên (A–Z), Điểm cao → thấp, Điểm thấp → cao.
+- Row: name, "Đã rời lớp", "Tên trên bài khác", code, attendance tag when linked to a session, status, score + rating, "Đúng a/b", "N câu cần duyệt" or "Duyệt: {user}", "Đã vào" / "Chờ duyệt". Tap opens Duyệt bài when there is a result.
+- Row menu: Chụp bài, Xem bài đã chấm, Sửa kết quả chấm, Đánh vắng / Bỏ đánh vắng, Xoá ảnh bài làm, with the web's conditions and confirmations.
+- **Thống kê câu sai**: questions with the most errors first: Câu, Đáp án, Đúng / đã làm, % đúng (bar plus number, red below 50 %), Sai nhiều nhất; grouped by version code.
+- **Manual:** "Nhập điểm trong sổ điểm" → Sổ điểm, rows with scores; Thông tin: Cách chấm, Thang điểm.
+
+## 15. Đáp án
+
+Web: [AnswerKeyPanel](../apps/web/src/views/exams/AnswerKeyPanel.tsx). 1 column compact, 2 medium, 3 expanded; grouped by exam part, or "Part N · câu a–b" of 20.
+
+- Version selector: "Mã đề chung", "Mã đề X", "+ Thêm mã đề mới". Delete asks first. Switching with unsaved edits asks first.
+- Choice question: answer **bubbles** A–D/E (30dp circles inside 48dp targets), tap to fill; "Cho phép nhiều đáp án đúng". "Điền từ" switches to text: one field per accepted spelling, "+ đáp án đúng khác", "đổi sang A–D". Missing question numbers are red and listed on save.
+- "Dán nhanh đáp án" with "Điền". Sticky save bar: "đã điền x/y", "Có thay đổi chưa lưu", "Lưu đáp án"; results as on the web (rescored, needs regrade). Saved points per question are kept.
+- Menu: Soạn đáp án bằng AI, Nhập từ Excel, Soạn bằng ExamDSL. View only without `EXAM.AD`.
+
+**Soạn đáp án bằng AI** ([AiAnswerModal](../apps/web/src/views/exams/AiAnswerModal.tsx)): full screen, three steps: Tải Excel mẫu (save or share) · Sao chép prompt · Chọn file Excel AI trả về, or paste tables and "Đọc bảng đã dán". Then preview (errors, warnings, parts, keys) → "Lưu đáp án" with the web's confirmation when papers are graded.
+
+## 16. Soạn đề bằng ExamDSL
+
+Web: [ExamDslPage](../apps/web/src/views/exams/ExamDslPage.tsx). Compact: tabs Mã nguồn · Tổng quan · Đáp án · Mô phỏng duyệt · JSON. Expanded and phone landscape: source left, other tabs right.
+
+Editor: Consolas-like monospace 14sp, line numbers, syntax colors, wavy underline for errors, horizontal scroll, no autocorrect. Checks 300 ms after typing; problem list jumps to the line. Tags "N lỗi" / "Hợp lệ" / "Chưa lưu". AI prompt section, "Tải file .exam", "Cập nhật cả mẫu bảng điểm" (`SYS.AD`), "Lưu vào bài kiểm tra" with the web's confirmation list. Compiler unreachable: warning banner "Chưa gọi được trình biên dịch ExamDSL", saving disabled. Manual exam: the web's info text.
+
+## 17. Bài cần duyệt
+
+Web: [ReviewQueuePage](../apps/web/src/views/review/ReviewQueuePage.tsx). "Bắt đầu duyệt (N bài)" then cards: name, "N câu không chắc", "Tên trên bài khác", "Thiếu mã đề?". Done: "Không còn bài nào cần duyệt" with "Mở bảng điểm" (only with `VIEW_REPORT`).
+
+## 18. Duyệt bài
+
+Web: [SubmissionReviewPage](../apps/web/src/views/review/SubmissionReviewPage.tsx).
+
+```text
+Compact                              Medium / Expanded (and phone landscape)
+┌──────────────────────────┐         ┌──────────────┬───────────────┐
+│ ←  Nguyễn Văn An         │         │  photo       │ Mã đề ▾       │
+│ (Cần duyệt)(8.5 · 34/40) │         │  zoom, pan   │ ☑ Chỉ câu cần…│
+│ ┌ photo, zoom and pan  ┐ │         │  (Trang 1|2) │ ┌──┐┌──┐┌──┐  │
+│ │  (Trang 1)(Trang 2)  │ │         │              │ │ 7││12││18│  │
+│ └──────────────────────┘ │         │              │ └──┘└──┘└──┘  │
+│ Mã đề ▾ Chỉ câu cần duyệt│         └──────────────┴───────────────┘
+│ ┌──┐┌──┐┌──┐┌──┐         │          (Bỏ qua)        (Duyệt xong)
+│ │ 7││12││18││ … │        │
+├──────────────────────────┤
+│ (Bỏ qua)   (Duyệt xong)  │
+└──────────────────────────┘
+```
+
+- Compact: photo about 40 % of the height and pinned, so photo and cells are visible together; a drag handle changes the split.
+- Cell: "Câu N", answer, right/wrong icon, "Đúng: X" when wrong, "Không chắc" / "Nhiều đáp án" / "Bỏ trống" · "đã duyệt". Uncertain cells: `uncertainBg` with `uncertainBorder` and an icon.
+- Tap (`GRD.USER`) → sheet: "Câu 7: AI đọc B (Không chắc) · Đáp án: C"; large choice buttons plus "–", or the text field "Chữ học sinh viết" with the web's hint. One tap saves and closes. 412 → conflict message and reload.
+- Version code selector when there are several; warnings for a name mismatch and an unread version code, as on the web.
+- "Chỉ câu cần duyệt" is on by default when there are any. "Duyệt xong" → "Đã duyệt bài của {name}" → next paper, or "Đã duyệt hết bài cần duyệt". "Bỏ qua" → next.
+- View only without `GRD.USER`.
+
+## 19. Bảng điểm
+
+Web: [ReportPage](../apps/web/src/views/report/ReportPage.tsx). Summary: Đã chấm, Điểm trung bình, Cao nhất, Thấp nhất, Cần duyệt, Vắng. Tabs Bảng điểm, Thống kê câu sai. Compact: student cards with server colors, score and rank. Wide: the full table with fixed first columns. Tap → Duyệt bài (`GRD.USER`). "Chấm bằng ảnh", "Xuất Excel" (save or share).
+
+## 20. Góp ý & báo lỗi
+
+Web: [FeedbackPage](../apps/web/src/views/support/FeedbackPage.tsx), [support/](../apps/web/src/views/support/). Tabs Góp ý của tôi (dot) / Cả trung tâm; search, status, type. Card: unread dot, title, author and time, tags. Detail: text, photos (enlarge), replies, reply box, status selector (`SYS.AD`). Form "Gửi góp ý / báo lỗi": Loại, Tiêu đề (3–200), Nội dung (5–5,000), up to 5 photos; a failed photo does not lose the feedback. Wide: list and detail side by side.
+
+## 21. Trợ lý AI
+
+Web: [AssistantFab](../apps/web/src/components/AssistantFab.tsx). Compact: full screen. Wide: 440dp side sheet. Welcome: orb, four suggestions, greeting by time of day, "Mình giúp gì được cho bạn?". Messages, "Đang trả lời…", "Trò chuyện mới", up to 2,000 characters; the last 20 messages are sent. Paused: warning banner and input disabled. The chat is kept only while the app is open, as on the web.
+
+## 22. Quản trị
+
+| Screen | Content (texts as on the web) |
+| --- | --- |
+| Quản lý nhân sự | Search; cards: name ("Bạn"), username, role, status, last login; menu Sửa, Đặt lại mật khẩu, Khoá / Mở khoá (not for yourself). Forms Cấp tài khoản, Sửa, Đặt lại: "Tạo ngẫu nhiên", "Sao chép"; then a dialog with the login details to copy |
+| Vai trò và quyền | Cards: name, "Mặc định", description, permissions, account count; Sửa quyền / Xem (ADMIN), Xoá vai trò. Full-screen matrix by group; Tạo vai trò (`A–Z0–9_`) |
+| Trợ lý AI | Tabs Sử dụng & chi phí (month, state, budget bar, tiles, by person, feature, day) and Cài đặt (switch, budget, "Kiểm tra kết nối") |
+| Mẫu bảng điểm | Title, columns, switches, colors, score bands; live preview; "Lưu" |
+| Sổ điểm và hệ số | Loại bài (each change saves at once), titles and colors, low-score rule, attendance and homework codes; "Lưu mẫu sổ điểm" |
+| Nhật ký thao tác | Filter; cards: time, person, action, object; expand for before and after |
+
+Web: [UsersPage](../apps/web/src/views/admin/UsersPage.tsx), [RolesPage](../apps/web/src/views/admin/RolesPage.tsx), [AiAssistantPage](../apps/web/src/views/admin/AiAssistantPage.tsx), [ReportTemplatePage](../apps/web/src/views/admin/ReportTemplatePage.tsx), [GradebookSettingsPage](../apps/web/src/views/admin/GradebookSettingsPage.tsx), [AuditLogsPage](../apps/web/src/views/admin/AuditLogsPage.tsx).
+
+Tables with editable rows become cards that open a form. Colors use `ColorField` (swatch, `#RRGGBB`, sheet with hue and tone sliders). Passwords are never logged, and the app blocks screenshots of the login-details dialog.
+
+## 23. Notifications
+
+Channels and triggers: [README](README.md#6-notifications-).
+
+| | Grading finished | Upload refused |
+| --- | --- | --- |
+| Title | Đã chấm xong {exam} | Tải ảnh lỗi |
+| Text | {graded}/{total} bài · {n} cần duyệt | {student}: {server message} |
+| Opens | Bài kiểm tra → Bài làm | Chụp bài for that exam |
+
+Small icon `ic_check_circle`, color `primary`, grouped per exam, not shown for the screen in front. Before the Android 13+ permission, the first time grading starts: "Cho phép thông báo để biết khi chấm bài xong." with "Để sau" / "Cho phép"; not asked again by itself. A tap after logout goes to Login first, then on.
+
+## 24. Server rules on screen
+
+| Server rule | Message | Screen |
+| --- | --- | --- |
+| Paper being graded | Bài đang được chấm, chờ chấm xong rồi … | Actions disabled, info banner |
+| Exam archived | Bài kiểm tra đã lưu trữ | Actions hidden |
+| Same photo again (409) | Ảnh này đã tải lên cho … | Check step; in the queue it turns red, unless it is the same student (counts as done) |
+| Absent with photos | Học sinh đã có ảnh bài làm. Xoá ảnh trước khi đánh vắng | "Vắng" disabled |
+| Not in class | Học sinh không thuộc lớp của bài kiểm tra này | Queue item red |
+| Over 15 MB | Ảnh quá lớn, tối đa 15 MB | Not expected |
+| No or incomplete answer key; nothing to grade | Server message | Snackbar on Bài làm |
+| Paper changed by someone else (412) | Bài này vừa được người khác sửa. Đã tải lại bản mới nhất | Duyệt bài reloads |
+| Not your class (403) | Bạn chỉ xem được lớp mình dạy | Error state |
+| 401 | | Login, "Phiên đăng nhập hết hạn. Đăng nhập lại." Unsaved edits are lost, as on the web; photos are kept |
+| 403 `PASSWORD_CHANGE_REQUIRED` | Cần đổi mật khẩu trước khi tiếp tục | Đổi mật khẩu |
+| 429 on login | Thử quá nhiều lần. Chờ 1 phút rồi thử lại. | Banner on Login |
+| No network | Không kết nối được máy chủ… | Saved data with a warning; editing screens keep input |
+
+## Review checklist
+
+- [ ] Same function, words, order and permission as the web for every row of [WEB-PARITY.md](WEB-PARITY.md#3-function-map)
+- [ ] Wrong-student risk: name visible and largest when capturing
+- [ ] Every photo is on the server, in its owner's queue, or deliberately deleted
+- [ ] Each screen at 360 × 640, 640 × 360, 800 × 360 and 840 × 1180dp; font scale 1.0 and 2.0
+- [ ] Tested as Admin, Staff and Teacher
+- [ ] Offline, slow network, 401, 403, 409 and 412 as above
+- [ ] Bottom bar: right tabs for Admin, Staff and Teacher; state kept per tab; covers no content; hidden on tasks and with the keyboard
+- [ ] TalkBack on each screen; animations removed
