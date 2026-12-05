@@ -2,7 +2,7 @@
 
 Shared composables in `core/designsystem/components/`. Tokens, type and shapes are defined in [UI-STYLE.md](UI-STYLE.md); screens that use these are in [UI-SCREENS.md](UI-SCREENS.md).
 
-**Built (04/12/2026, phases 1 and 2):** `GridPaper`, `InkBlock`, `BubbleMeter`, `LoginArt`, `ListCard`, `StudentRow`, `AdaptiveList`, `LoadingCards`, `EmptyState`, `StatusTag`, `SubmissionStatusTag`, `ScoreBadge`, `StatTile`, `StatTileRow`, `PhotoThumb`, `CropBox`, the buttons, `ConfirmDialog`, `LabeledField`, `PasswordField`, `SearchField`, `SelectField`, `FilterMenu`, `Banner`, `MissNgocSnackbarHost`, `MissNgocBottomBar`, `MissNgocTabs`, `MissNgocTopBar`. Not yet built: the rest. Where the built code differs from this page, the difference is noted under the component.
+**Built (05/12/2026, phases 1 to 3):** `ZoomablePhoto`, `AnswerCell` and the bottom bar badge in phase 3; `GridPaper`, `InkBlock`, `BubbleMeter`, `LoginArt`, `ListCard`, `StudentRow`, `AdaptiveList`, `LoadingCards`, `EmptyState`, `StatusTag`, `SubmissionStatusTag`, `ScoreBadge`, `StatTile`, `StatTileRow`, `PhotoThumb`, `CropBox`, the buttons, `ConfirmDialog`, `LabeledField`, `PasswordField`, `SearchField`, `SelectField`, `FilterMenu`, `Banner`, `MissNgocSnackbarHost`, `MissNgocBottomBar`, `MissNgocTabs`, `MissNgocTopBar`. Not yet built: the rest. Where the built code differs from this page, the difference is noted under the component.
 
 Rules for every component:
 
@@ -212,7 +212,7 @@ Delete asks first (`ConfirmDialog`): the file exists nowhere else.
 
 Pinch, double tap and drag, up to 5×; buttons to zoom for people who cannot pinch. `imageBg` behind. Page tabs when there are several. Loading skeleton and retry.
 
-Built as `PhotoViewer`, a full-screen dialog with Phóng to, Thu nhỏ and Đóng, for one photo. Page tabs come with Duyệt bài. `PhotoPreparing` covers the photo while it is resized. Server photos load through `LocalPhotoLoader`, the signed-in Coil loader.
+Built twice: `PhotoViewer`, a full-screen dialog with Phóng to, Thu nhỏ and Đóng, for one photo; and `ZoomablePhoto(model, key, modifier)` in place (Duyệt bài), with 48dp Phóng to / Thu nhỏ buttons in a corner, zoom kept per photo across rotation, drag that pans only while zoomed, and "Thử lại" when the photo fails. Page tabs (`MissNgocTabs`, "Trang N") sit above it on Duyệt bài. `PhotoPreparing` covers the photo while it is resized. Server photos load through `LocalPhotoLoader`, the signed-in Coil loader.
 
 ### `CropBox`
 
@@ -223,6 +223,8 @@ Built: `CropBox(model, aspect, value, onChange, modifier)`; the drag rule `apply
 ### `AnswerCell`
 
 Minimum 64 × 52dp, `Small` shape, `border`; text questions span two columns. Uncertain: `uncertainBg`, `uncertainBorder`, icon. Right `success`, wrong `danger` plus "Đúng: X", each with an icon. Read as one item.
+
+Built in `feature/review` (it shows a `CellLook` from the review rules), with `AnswerSheet`, the correction sheet. TalkBack reads, for example, "Câu 7, B, sai, Đúng: C, Không chắc".
 
 ### `FrozenTable`
 

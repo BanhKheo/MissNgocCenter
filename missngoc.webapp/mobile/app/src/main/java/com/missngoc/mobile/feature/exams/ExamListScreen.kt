@@ -97,9 +97,9 @@ class ExamListViewModel(private val source: ExamListSource) : ViewModel() {
 }
 
 @Composable
-fun ExamListScreen(viewModel: ExamListViewModel, onOpen: (String) -> Unit) {
+fun ExamListScreen(viewModel: ExamListViewModel, onOpen: (String) -> Unit, onBack: (() -> Unit)? = null) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    ExamListContent(state, viewModel::search, viewModel::setClass, viewModel::setStatus, viewModel::clearFilters, viewModel::refresh, viewModel::loadMore, onOpen)
+    ExamListContent(state, viewModel::search, viewModel::setClass, viewModel::setStatus, viewModel::clearFilters, viewModel::refresh, viewModel::loadMore, onOpen, onBack)
 }
 
 @Composable
@@ -112,10 +112,12 @@ fun ExamListContent(
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
     onOpen: (String) -> Unit,
+    /** Opened from Tổng quan: a Back arrow; as a tab: none. */
+    onBack: (() -> Unit)? = null,
 ) {
     val page = state.page
     Column(Modifier.fillMaxSize()) {
-        MissNgocTopBar(stringResource(R.string.title_exams))
+        MissNgocTopBar(stringResource(R.string.title_exams), onBack = onBack)
         RefreshBox(page.refreshing, onRefresh, Modifier.fillMaxSize()) {
             AdaptiveList(
                 items = page.items,

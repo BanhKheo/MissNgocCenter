@@ -51,4 +51,33 @@ class ApiParsingTest {
         assertEquals("Chưa có ảnh", parseServerMessage("""{"statusCode":400,"message":"Chưa có ảnh","error":"Bad Request"}"""))
         assertEquals("a\nb", parseServerMessage("""{"statusCode":400,"message":["a","b"],"error":"Bad Request"}"""))
     }
+
+    @Test
+    fun parsesSubmissionDetailForReview() {
+        // Shape of SubmissionsService.detail
+        val json = """
+            {"status":200,"data":{"id":"s1","status":"NEEDS_REVIEW","version":3,"versionCode":null,"studentNameRead":"Nguyen An",
+            "nameMismatch":true,"lastError":null,"student":{"id":"st1","studentCode":"HS001","fullName":"Nguyễn Văn An"},
+            "exam":{"id":"e1","title":"Unit 6","questionCount":20,"options":"ABCD","maxScore":10,"className":"CA2","versionCodes":["A","B"]},
+            "images":[{"id":"i1","pageNo":1,"uploadedAt":"2026-12-05T00:00:00Z"}],
+            "answers":[{"q":7,"kind":"choice","detectedChoice":"B","status":"unclear","finalChoice":"B","isCorrect":null,"correct":null,"reviewed":false,"needsReview":true},
+            {"q":16,"kind":"text","detectedChoice":"HiGHer","status":"clear","finalChoice":"HiGHer","isCorrect":false,"correct":["higher"],"reviewed":true,"needsReview":false}],
+            "result":null},"timestamp":"2026-12-05T00:00:00Z","path":"/api/v1/submissions/s1"}
+        """.trimIndent()
+        val d = parse<SubmissionDetailDto>(json, SubmissionDetailDto::class.java)!!.data!!
+        assertEquals(3, d.version)
+        assertNull(d.versionCode)
+        assertEquals(listOf("A", "B"), d.exam?.versionCodes)
+        assertEquals("text", d.answers[1].kind)
+        assertEquals(listOf("higher"), d.answers[1].correct)
+        assertNull(d.answers[0].correct)
+        assertNull(d.result)
+    }
+
+    @Test
+    fun answerBodyKeepsAnExplicitNull() {
+        assertEquals("{\"finalChoice\":null}", answerJson(null))
+        assertEquals("{\"finalChoice\":\"C\"}", answerJson("C"))
+        assertEquals("{\"finalChoice\":\"say \\\"hi\\\"\"}", answerJson("say \"hi\""))
+    }
 }

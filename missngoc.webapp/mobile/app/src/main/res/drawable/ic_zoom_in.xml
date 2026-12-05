@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ant Design Icons (MIT), @ant-design/icons-svg outlined/zoom-in.svg. Converted, not redrawn. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="896"
+    android:viewportHeight="896">
+    <group android:translateX="-64" android:translateY="-64">
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M 637 443 H 519 V 309 c 0 -4.4 -3.6 -8 -8 -8 h -60 c -4.4 0 -8 3.6 -8 8 v 134 H 325 c -4.4 0 -8 3.6 -8 8 v 60 c 0 4.4 3.6 8 8 8 h 118 v 134 c 0 4.4 3.6 8 8 8 h 60 c 4.4 0 8 -3.6 8 -8 V 519 h 118 c 4.4 0 8 -3.6 8 -8 v -60 c 0 -4.4 -3.6 -8 -8 -8 z m 284 424 L 775 721 c 122.1 -148.9 113.6 -369.5 -26 -509 -148 -148.1 -388.4 -148.1 -537 0 -148.1 148.6 -148.1 389 0 537 139.5 139.6 360.1 148.1 509 26 l 146 146 c 3.2 2.8 8.3 2.8 11 0 l 43 -43 c 2.8 -2.7 2.8 -7.8 0 -11 z M 696 696 c -118.8 118.7 -311.2 118.7 -430 0 -118.7 -118.8 -118.7 -311.2 0 -430 118.8 -118.7 311.2 -118.7 430 0 118.7 118.8 118.7 311.2 0 430 z" />
+    </group>
+</vector>

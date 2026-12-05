@@ -1,5 +1,6 @@
 package com.missngoc.mobile.testing
 
+import okhttp3.ResponseBody.Companion.toResponseBody
 import android.net.Uri
 import com.missngoc.mobile.core.util.CropRect
 import com.missngoc.mobile.data.local.entity.StudentEntity
@@ -121,3 +122,65 @@ class FakeGrading : GradingSource {
 }
 
 fun classDto(id: String, name: String = "Lớp $id") = ClassDto(id, name, null, "ACTIVE", 20, 2)
+
+/** The server of Duyệt bài: papers by id, each change bumps the version; [conflictOnce] answers 412 once. */
+class FakeReview(
+    var papers: MutableMap<String, com.missngoc.mobile.data.remote.SubmissionDetailDto>,
+    var serverRows: List<SubmissionRowDto> = emptyList(),
+) : com.missngoc.mobile.data.repository.ReviewSource {
+    val rows = MutableStateFlow<List<SubmissionRowDto>?>(null)
+    val answers = mutableListOf<Triple<String, Int, String?>>()
+    val confirmed = mutableListOf<String>()
+    val sentVersions = mutableListOf<Int>()
+    var conflictOnce = false
+    var detailCalls = 0
+
+    override fun rows(examId: String): Flow<List<SubmissionRowDto>?> = rows
+
+    override suspend fun refreshRows(examId: String): List<SubmissionRowDto> {
+        rows.value = serverRows
+        return serverRows
+    }
+
+    override suspend fun detail(submissionId: String): com.missngoc.mobile.data.remote.SubmissionDetailDto {
+        detailCalls++
+        return papers.getValue(submissionId)
+    }
+
+    private fun change(id: String, version: Int, update: (com.missngoc.mobile.data.remote.SubmissionDetailDto) -> com.missngoc.mobile.data.remote.SubmissionDetailDto): com.missngoc.mobile.data.remote.SubmissionDetailDto {
+        sentVersions += version
+        val paper = papers.getValue(id)
+        if (conflictOnce) {
+            conflictOnce = false
+            papers[id] = paper.copy(version = paper.version + 1) // someone else saved first
+            throw retrofit2.HttpException(retrofit2.Response.error<Any>(412, "{\"message\":\"Bài này vừa được người khác sửa\"}".toResponseBody()))
+        }
+        if (version != paper.version) throw retrofit2.HttpException(retrofit2.Response.error<Any>(412, "{}".toResponseBody()))
+        return update(paper).copy(version = paper.version + 1).also { papers[id] = it }
+    }
+
+    override suspend fun setAnswer(submissionId: String, version: Int, q: Int, choice: String?) = change(submissionId, version) { p ->
+        answers += Triple(submissionId, q, choice)
+        p.copy(answers = p.answers.map { if (it.q == q) it.copy(finalChoice = choice, reviewed = true, needsReview = false) else it })
+    }
+
+    override suspend fun setVersionCode(submissionId: String, version: Int, versionCode: String) =
+        change(submissionId, version) { it.copy(versionCode = versionCode) }
+
+    override suspend fun confirm(submissionId: String, version: Int) = change(submissionId, version) { p ->
+        confirmed += submissionId
+        serverRows = serverRows.map { if (it.submissionId == submissionId) it.copy(status = "GRADED") else it }
+        p.copy(status = "GRADED", nameMismatch = false, answers = p.answers.map { if (it.needsReview) it.copy(needsReview = false, reviewed = true) else it })
+    }
+}
+
+class FakeOpenExams(var list: List<ExamDto>) : com.missngoc.mobile.data.repository.OpenExamsSource {
+    override val exams = MutableStateFlow<List<ExamDto>?>(null)
+    var fail = false
+
+    override suspend fun refresh(): List<ExamDto> {
+        if (fail) throw IOException("offline")
+        exams.value = list
+        return list
+    }
+}

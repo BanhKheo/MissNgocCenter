@@ -94,13 +94,52 @@ data class SubmissionRowDto(
     val attendance: String? = null,
 )
 
-/** GET submissions/:id. Phase 2 needs the photos only; review (phase 3) adds the answers. */
+/** GET submissions/:id, as the web's SubmissionDetail. Fields after [images] are optional for old test fixtures. */
 data class SubmissionDetailDto(
     val id: String,
     val status: String,
     val version: Int,
     val images: List<SubmissionImage> = emptyList(),
+    val versionCode: String? = null,
+    val studentNameRead: String? = null,
+    val nameMismatch: Boolean = false,
+    val lastError: String? = null,
+    val student: StudentRef? = null,
+    val exam: SubmissionExam? = null,
+    val answers: List<AnswerDto> = emptyList(),
+    val result: SubmissionResult? = null,
 )
+
+data class StudentRef(val id: String, val studentCode: String, val fullName: String)
+
+data class SubmissionExam(
+    val id: String,
+    val title: String,
+    val questionCount: Int,
+    /** Choice letters, e.g. "ABCD". */
+    val options: String,
+    val maxScore: Double,
+    val className: String,
+    val versionCodes: List<String> = emptyList(),
+)
+
+/** One question of a paper. [kind]: "choice" or "text"; [status]: clear, blank, multiple, unclear. */
+data class AnswerDto(
+    val q: Int,
+    val kind: String = "choice",
+    val detectedChoice: String?,
+    val status: String,
+    val finalChoice: String?,
+    val isCorrect: Boolean?,
+    /** Accepted answers for the paper's version code; null while the code is unknown. */
+    val correct: List<String>?,
+    val reviewed: Boolean,
+    val needsReview: Boolean,
+)
+
+data class SubmissionResult(val score: Double, val correctCount: Int)
+
+data class VersionCodeRequest(val versionCode: String)
 
 data class SubmissionImage(val id: String, val pageNo: Int, val uploadedAt: String)
 

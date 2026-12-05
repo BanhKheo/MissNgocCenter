@@ -28,6 +28,15 @@ import com.missngoc.mobile.core.navigation.CaptureExamRoute
 import com.missngoc.mobile.core.navigation.ClassExamRoute
 import com.missngoc.mobile.core.navigation.ExamRoute
 import com.missngoc.mobile.core.navigation.StudentCaptureRoute
+import com.missngoc.mobile.core.navigation.SubmissionReviewRoute
+import com.missngoc.mobile.core.designsystem.components.TabBadge
+import com.missngoc.mobile.feature.review.reviewTotal
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -65,13 +74,26 @@ fun MainShell(user: AuthUser, @StringRes message: Int?, onMessageShown: () -> Un
     val startTab = remember { startTabFor(user.permissions) } // the NavHost's start can't change later
     val entry by navController.currentBackStackEntryAsState()
     val destination = entry?.destination
-    val currentTab = destination?.let(::tabOf)
+    // Review screens sit outside the tab graphs: the tab they were opened from stays selected
+    var lastTab by rememberSaveable { mutableStateOf<MainTab?>(null) }
+    val currentTab = destination?.let(::tabOf) ?: lastTab
+    LaunchedEffect(currentTab) { if (currentTab != null) lastTab = currentTab }
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     val container = context.appContainer
     val scope = rememberCoroutineScope()
     val messenger = remember { Messenger(snackbar, scope) }
     val pendingLink by container.links.pending.collectAsStateWithLifecycle()
+    val openExams by container.openExams.exams.collectAsStateWithLifecycle()
+    val reviewCount = openExams?.let(::reviewTotal) ?: 0
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+
+    // Badge of Cần duyệt: open exams, reloaded on start and on return to the front
+    LaunchedEffect(layout, lifecycle) {
+        if (MainTab.ReviewInbox in layout.all) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { runCatching { container.openExams.refresh() } }
+        }
+    }
 
     val openCapture: (String, String?) -> Unit = { examId, studentId ->
         container.links.requestCapture(examId, studentId)
@@ -117,7 +139,8 @@ fun MainShell(user: AuthUser, @StringRes message: Int?, onMessageShown: () -> Un
     }
 
     val focusedTask = destination?.hasRoute(ChangePasswordRoute::class) == true ||
-        destination?.hasRoute(StudentCaptureRoute::class) == true
+        destination?.hasRoute(StudentCaptureRoute::class) == true ||
+        destination?.hasRoute(SubmissionReviewRoute::class) == true
     val showBar = !focusedTask && !WindowInsets.isImeVisible
     val barMs = if (animationsEnabled()) Motion.BAR_MS else 0
 
@@ -134,7 +157,7 @@ fun MainShell(user: AuthUser, @StringRes message: Int?, onMessageShown: () -> Un
                     exit = slideOutVertically(tween(barMs)) { it },
                 ) {
                     MissNgocBottomBar(
-                        tabs = layout.tabs.map { it.toBottomTab() },
+                        tabs = layout.tabs.map { it.toBottomTab(if (it == MainTab.ReviewInbox && reviewCount > 0) TabBadge.Count(reviewCount) else TabBadge.None) },
                         center = layout.center?.toBottomTab(),
                         selected = currentTab,
                         onSelect = { navController.openTab(it.route as MainTab, currentTab) },
@@ -148,13 +171,16 @@ fun MainShell(user: AuthUser, @StringRes message: Int?, onMessageShown: () -> Un
                 permissions = user.permissions,
                 modifier = Modifier.padding(padding),
                 onOpenCapture = openCapture,
+                onOpenTab = { navController.openTab(it, currentTab) },
+                userName = user.fullName,
             )
         }
     }
     }
 }
 
-private fun MainTab.toBottomTab() = destination.let { BottomTab(route = this, label = it.label, icon = it.icon) }
+private fun MainTab.toBottomTab(badge: TabBadge = TabBadge.None) =
+    destination.let { BottomTab(route = this, label = it.label, icon = it.icon, badge = badge) }
 
 private fun tabOf(destination: NavDestination): MainTab? =
     MainTab.entries.firstOrNull { tab -> destination.hierarchy.any { it.hasRoute(tab.destination.graph::class) } }

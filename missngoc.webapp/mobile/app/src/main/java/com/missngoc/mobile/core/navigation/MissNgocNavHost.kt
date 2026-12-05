@@ -44,6 +44,15 @@ import com.missngoc.mobile.feature.exams.ExamListScreen
 import com.missngoc.mobile.feature.exams.ExamListViewModel
 import com.missngoc.mobile.feature.exams.ExamScreen
 import com.missngoc.mobile.feature.exams.ExamViewModel
+import com.missngoc.mobile.feature.home.HomeActions
+import com.missngoc.mobile.feature.home.HomeScreen
+import com.missngoc.mobile.feature.home.HomeViewModel
+import com.missngoc.mobile.feature.review.ReviewInboxScreen
+import com.missngoc.mobile.feature.review.ReviewInboxViewModel
+import com.missngoc.mobile.feature.review.ReviewQueueScreen
+import com.missngoc.mobile.feature.review.ReviewQueueViewModel
+import com.missngoc.mobile.feature.review.SubmissionReviewScreen
+import com.missngoc.mobile.feature.review.SubmissionReviewViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -51,8 +60,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /**
- * Every screen after sign-in, one nested graph per bottom tab. Phase 2 has Chụp bài, Quản lý lớp học, Danh sách bài
- * kiểm tra and Bài kiểm tra; screens of later phases are placeholders that say the function is still on the web. A route opened without its permission shows "Không có quyền".
+ * Every screen after sign-in, one nested graph per bottom tab, plus the review screens that any tab opens. Phase 3
+ * adds Tổng quan, Cần duyệt, Bài cần duyệt and Duyệt bài; screens of later phases are placeholders that say the function is still on the web. A route opened without its permission shows "Không có quyền".
  */
 @Composable
 fun MissNgocNavHost(
@@ -62,9 +71,16 @@ fun MissNgocNavHost(
     modifier: Modifier = Modifier,
     /** Chụp bài for an exam, from another tab ("Tải cả xấp ảnh", row menu "Chụp bài"). */
     onOpenCapture: (examId: String, studentId: String?) -> Unit = { _, _ -> },
+    /** Another tab's first screen (Tổng quan's "Lớp đang hoạt động" tile). */
+    onOpenTab: (MainTab) -> Unit = {},
+    userName: String = "",
 ) {
     val animate = animationsEnabled()
     val back: () -> Unit = { navController.popBackStack() }
+    val review = ReviewLinks(
+        queue = { examId -> navController.navigate(ReviewQueueRoute(examId)) },
+        paper = { examId, submissionId -> navController.navigate(SubmissionReviewRoute(examId, submissionId)) },
+    )
 
     NavHost(
         navController = navController,
@@ -75,7 +91,37 @@ fun MissNgocNavHost(
         popEnterTransition = { if (animate) enter(back = true) else EnterTransition.None },
         popExitTransition = { if (animate) exit(back = true) else ExitTransition.None },
     ) {
-        tabRoot(HomeGraph, HomeRoute, R.string.title_home, permissions)
+        navigation<HomeGraph>(startDestination = HomeRoute) {
+            composable<HomeRoute> {
+                Guarded(HomeRoute, permissions, onBack = null) {
+                    HomeRouteScreen(
+                        permissions,
+                        userName,
+                        HomeActions(
+                            openExam = { navController.navigate(HomeExamRoute(it.id)) },
+                            openClass = { navController.navigate(HomeClassRoute(it.id)) },
+                            openClasses = { onOpenTab(MainTab.Classes) },
+                            openExams = { navController.navigate(HomeExamsRoute) },
+                        ),
+                    )
+                }
+            }
+            composable<HomeExamsRoute> {
+                Guarded(HomeExamsRoute, permissions, back) {
+                    ExamListRoute(onBack = back) { id -> navController.navigate(HomeExamRoute(id)) }
+                }
+            }
+            composable<HomeExamRoute> { entry ->
+                val route = entry.toRoute<HomeExamRoute>()
+                Guarded(route, permissions, back) { ExamRouteScreen(route.id, permissions, back, onOpenCapture, review) }
+            }
+            composable<HomeClassRoute> { entry ->
+                val route = entry.toRoute<HomeClassRoute>()
+                Guarded(route, permissions, back) {
+                    ClassRouteScreen(route.id, back) { examId -> navController.navigate(HomeExamRoute(examId)) }
+                }
+            }
+        }
         navigation<ClassesGraph>(startDestination = ClassesRoute) {
             composable<ClassesRoute> {
                 Guarded(ClassesRoute, permissions, onBack = null) {
@@ -90,7 +136,7 @@ fun MissNgocNavHost(
             }
             composable<ClassExamRoute> { entry ->
                 val route = entry.toRoute<ClassExamRoute>()
-                Guarded(route, permissions, back) { ExamRouteScreen(route.id, permissions, back, onOpenCapture) }
+                Guarded(route, permissions, back) { ExamRouteScreen(route.id, permissions, back, onOpenCapture, review) }
             }
         }
         navigation<CaptureGraph>(startDestination = CaptureRoute) {
@@ -117,19 +163,46 @@ fun MissNgocNavHost(
             }
             composable<CaptureExamRoute> { entry ->
                 val route = entry.toRoute<CaptureExamRoute>()
-                Guarded(route, permissions, back) { ExamRouteScreen(route.id, permissions, back, onOpenCapture) }
+                Guarded(route, permissions, back) { ExamRouteScreen(route.id, permissions, back, onOpenCapture, review) }
             }
         }
-        tabRoot(ReviewInboxGraph, ReviewInboxRoute, R.string.title_review_inbox, permissions)
+        navigation<ReviewInboxGraph>(startDestination = ReviewInboxRoute) {
+            composable<ReviewInboxRoute> {
+                Guarded(ReviewInboxRoute, permissions, onBack = null) {
+                    val container = LocalContext.current.appContainer
+                    val viewModel = viewModel { ReviewInboxViewModel(container.openExams) }
+                    ReviewInboxScreen(viewModel) { exam -> review.queue(exam.id) }
+                }
+            }
+        }
+        composable<ReviewQueueRoute> { entry ->
+            val route = entry.toRoute<ReviewQueueRoute>()
+            Guarded(route, permissions, back) {
+                val container = LocalContext.current.appContainer
+                val viewModel = viewModel { ReviewQueueViewModel(route.examId, container.examRepository::exam, container.reviewRepository) }
+                ReviewQueueScreen(viewModel, back) { submissionId -> review.paper(route.examId, submissionId) }
+            }
+        }
+        composable<SubmissionReviewRoute> { entry ->
+            val route = entry.toRoute<SubmissionReviewRoute>()
+            Guarded(route, permissions, back) {
+                val container = LocalContext.current.appContainer
+                val canEdit = permissions.hasAny(PermissionGroups.CAPTURE)
+                val viewModel = viewModel {
+                    SubmissionReviewViewModel(route.examId, route.submissionId, createSavedStateHandle(), container.reviewRepository, canEdit)
+                }
+                SubmissionReviewScreen(viewModel, back)
+            }
+        }
         navigation<ExamsGraph>(startDestination = ExamsRoute) {
             composable<ExamsRoute> {
                 Guarded(ExamsRoute, permissions, onBack = null) {
-                    ExamListRoute { id -> navController.navigate(ExamRoute(id)) }
+                    ExamListRoute(onBack = null) { id -> navController.navigate(ExamRoute(id)) }
                 }
             }
             composable<ExamRoute> { entry ->
                 val route = entry.toRoute<ExamRoute>()
-                Guarded(route, permissions, back) { ExamRouteScreen(route.id, permissions, back, onOpenCapture) }
+                Guarded(route, permissions, back) { ExamRouteScreen(route.id, permissions, back, onOpenCapture, review) }
             }
         }
         tabRoot(UsersGraph, UsersTabRoute, R.string.title_users, permissions)
@@ -170,11 +243,14 @@ private fun ClassRouteScreen(id: String, onBack: () -> Unit, onOpenExam: (String
 }
 
 @Composable
-private fun ExamListRoute(onOpen: (String) -> Unit) {
+private fun ExamListRoute(onBack: (() -> Unit)?, onOpen: (String) -> Unit) {
     val container = LocalContext.current.appContainer
     val viewModel = viewModel { ExamListViewModel(container.examRepository) }
-    ExamListScreen(viewModel, onOpen)
+    ExamListScreen(viewModel, onOpen, onBack)
 }
+
+/** Opens Bài cần duyệt and Duyệt bài from any tab. */
+private class ReviewLinks(val queue: (examId: String) -> Unit, val paper: (examId: String, submissionId: String) -> Unit)
 
 @Composable
 private fun ExamRouteScreen(
@@ -182,12 +258,32 @@ private fun ExamRouteScreen(
     permissions: List<String>,
     onBack: () -> Unit,
     onOpenCapture: (examId: String, studentId: String?) -> Unit,
+    review: ReviewLinks,
 ) {
     val container = LocalContext.current.appContainer
     val viewModel = viewModel {
         ExamViewModel(id, container.examRepository::exam, container.submissionRepository, container.gradingRepository)
     }
-    ExamScreen(id, viewModel, ExamAbilities(canGrade = permissions.hasAny(PermissionGroups.CAPTURE)), onBack, onOpenCapture)
+    val abilities = ExamAbilities(
+        canGrade = permissions.hasAny(PermissionGroups.CAPTURE),
+        canView = permissions.hasAny(PermissionGroups.VIEW_SUBMISSION),
+    )
+    ExamScreen(id, viewModel, abilities, onBack, onOpenCapture, onReview = { review.queue(id) }, onOpenPaper = { review.paper(id, it) })
+}
+
+@Composable
+private fun HomeRouteScreen(permissions: List<String>, userName: String, actions: HomeActions) {
+    val container = LocalContext.current.appContainer
+    val viewModel = viewModel {
+        HomeViewModel(
+            canClasses = permissions.hasAny(PermissionGroups.VIEW_CLASSES),
+            canExams = permissions.hasAny(PermissionGroups.VIEW_EXAMS),
+            loadClasses = { container.classRepository.activeClasses() },
+            openExams = container.openExams,
+            examTotal = { container.openExams.total.value },
+        )
+    }
+    HomeScreen(viewModel, userName, actions)
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)

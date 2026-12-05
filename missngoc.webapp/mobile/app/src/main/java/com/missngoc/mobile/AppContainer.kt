@@ -13,6 +13,8 @@ import com.missngoc.mobile.data.repository.AuthRepository
 import com.missngoc.mobile.data.repository.ClassRepository
 import com.missngoc.mobile.data.repository.ExamRepository
 import com.missngoc.mobile.data.repository.GradingRepository
+import com.missngoc.mobile.data.repository.OpenExamsStore
+import com.missngoc.mobile.data.repository.ReviewRepository
 import com.missngoc.mobile.data.repository.SubmissionRepository
 import com.missngoc.mobile.data.repository.UploadRepository
 import com.missngoc.mobile.data.repository.UserMessages
@@ -62,11 +64,14 @@ class AppContainer(context: Context) {
     val uploadRepository = UploadRepository(appContext, api, database, sessionStore, uploadRecovery)
     val submissionRepository = SubmissionRepository(api, database, uploadRepository)
     val gradingRepository = GradingRepository(appContext, api)
+    val openExams = OpenExamsStore(api)
+    val reviewRepository = ReviewRepository(api, submissionRepository, openExams)
     val authRepository = AuthRepository(
         api, sessionStore, database, session, appScope,
         onSignedOut = {
             preferences.clearChoices()
             submissionRepository.clearMemory()
+            openExams.clear()
         },
     )
 }

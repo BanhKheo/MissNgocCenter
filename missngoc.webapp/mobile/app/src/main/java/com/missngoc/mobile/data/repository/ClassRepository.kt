@@ -83,6 +83,9 @@ class ClassRepository(
     suspend fun classOptions(): List<OptionDto> = api.classOptions().requireData()
 
     suspend fun classDetail(id: String): ClassDto = api.classDetail(id).requireData()
+
+    /** Tổng quan: active classes, 100 at most, as the web asks. */
+    suspend fun activeClasses(): Paged<ClassDto> = api.classes(page = 1, pageSize = 100, status = "ACTIVE").requireData()
 }
 
 fun ClassDto.toEntity() = ClassEntity(id, name, level, status, studentCount)

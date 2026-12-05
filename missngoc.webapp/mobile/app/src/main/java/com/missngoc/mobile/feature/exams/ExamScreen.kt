@@ -94,8 +94,8 @@ import com.missngoc.mobile.util.formatDate
 import com.missngoc.mobile.util.formatScore
 import kotlinx.coroutines.launch
 
-/** What the account may do on this exam. */
-data class ExamAbilities(val canGrade: Boolean)
+/** What the account may do on this exam: grade and review (GRD.USER), view a graded paper (VIEW_SUBMISSION). */
+data class ExamAbilities(val canGrade: Boolean, val canView: Boolean = canGrade)
 
 /** Bài kiểm tra (UI-SCREENS.md section 14). Phase 2: Bài làm; Đáp án and Thống kê câu sai say they are on the web. */
 @Composable
@@ -105,6 +105,8 @@ fun ExamScreen(
     abilities: ExamAbilities,
     onBack: () -> Unit,
     onCapture: (examId: String, studentId: String?) -> Unit,
+    onReview: () -> Unit = {},
+    onOpenPaper: (submissionId: String) -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -165,6 +167,8 @@ fun ExamScreen(
             markAbsent = viewModel::askAbsent,
             unmarkAbsent = viewModel::unmarkAbsent,
             clearImages = viewModel::askClear,
+            review = onReview,
+            openPaper = { row -> row.submissionId?.let(onOpenPaper) },
         ),
     )
 
@@ -229,6 +233,10 @@ data class ExamActions(
     val markAbsent: (SubmissionRowDto) -> Unit = {},
     val unmarkAbsent: (SubmissionRowDto) -> Unit = {},
     val clearImages: (SubmissionRowDto) -> Unit = {},
+    /** "Duyệt (N)": Bài cần duyệt. */
+    val review: () -> Unit = {},
+    /** Duyệt bài of one paper: row tap, "Xem bài đã chấm", "Sửa kết quả chấm". */
+    val openPaper: (SubmissionRowDto) -> Unit = {},
 )
 
 @Composable
@@ -346,6 +354,10 @@ private fun ColumnScope.Overview(
     } else if (canAct) {
         SecondaryButton(stringResource(R.string.upload_batch), actions.uploadBatch, Modifier.fillMaxWidth(), icon = R.drawable.ic_cloud_upload)
     }
+    val toReview = state.rows.orEmpty().count { it.status == SubmissionStatus.NEEDS_REVIEW }
+    if (!exam.isManual && abilities.canGrade && toReview > 0) {
+        SecondaryButton(stringResource(R.string.review_action, toReview), actions.review, Modifier.fillMaxWidth(), icon = R.drawable.ic_edit)
+    }
 }
 
 /** The ink block: "Đã chấm x/y bài" or the run's progress, and the grading buttons (web: GeneratePanel.tsx). */
@@ -424,7 +436,7 @@ private fun LazyListScope.rows(state: ExamUiState, exam: ExamDto, abilities: Exa
             EmptyState(stringResource(R.string.no_matching_papers), actionLabel = stringResource(R.string.clear_filters), onAction = actions.clearFilters)
         }
         else -> items(state.shown, key = { it.studentId }) { row ->
-            PaperRow(row, exam, abilities.canGrade && exam.isOpen && !exam.isManual, state.working == row.studentId, actions)
+            PaperRow(row, exam, abilities, state.working == row.studentId, actions)
         }
     }
 }
@@ -456,13 +468,16 @@ private fun Filters(state: ExamUiState, actions: ExamActions) {
 }
 
 @Composable
-private fun PaperRow(row: SubmissionRowDto, exam: ExamDto, canAct: Boolean, working: Boolean, actions: ExamActions) {
+private fun PaperRow(row: SubmissionRowDto, exam: ExamDto, abilities: ExamAbilities, working: Boolean, actions: ExamActions) {
     val colors = MissNgocTheme.colors
+    val canAct = abilities.canGrade && exam.isOpen && !exam.isManual
+    val canOpen = !exam.isManual && abilities.canView && hasResult(row)
     StudentRow(
         name = row.fullName,
         code = row.studentCode,
         pages = row.imageCount,
         done = row.imageCount > 0,
+        onClick = if (canOpen) ({ actions.openPaper(row) }) else null,
         error = if (row.status == SubmissionStatus.FAILED) row.lastError else null,
         extra = {
             val notes = buildList {
@@ -485,8 +500,8 @@ private fun PaperRow(row: SubmissionRowDto, exam: ExamDto, canAct: Boolean, work
             }
             if (notes.isNotEmpty()) Text(notes.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = colors.muted)
         },
-        menu = if (canAct) {
-            { RowMenu(row, working, actions) }
+        menu = if (canAct || canOpen) {
+            { RowMenu(row, canAct, canOpen, abilities.canGrade, working, actions) }
         } else null,
     ) {
         row.score?.let { score ->
@@ -499,9 +514,12 @@ private fun PaperRow(row: SubmissionRowDto, exam: ExamDto, canAct: Boolean, work
     }
 }
 
-/** Chụp bài, Đánh vắng / Bỏ đánh vắng, Xoá ảnh bài làm, with the web's conditions (SubmissionsTab.tsx). */
+/**
+ * Chụp bài, Xem bài đã chấm, Sửa kết quả chấm, Đánh vắng / Bỏ đánh vắng, Xoá ảnh bài làm, with the web's conditions
+ * and order (SubmissionsTab.tsx). [canAct]: GRD.USER on an open AI exam; [canOpen]: the paper has a result.
+ */
 @Composable
-private fun RowMenu(row: SubmissionRowDto, working: Boolean, actions: ExamActions) {
+private fun RowMenu(row: SubmissionRowDto, canAct: Boolean, canOpen: Boolean, canGrade: Boolean, working: Boolean, actions: ExamActions) {
     var open by remember { mutableStateOf(false) }
     val colors = MissNgocTheme.colors
     Box {
@@ -509,7 +527,10 @@ private fun RowMenu(row: SubmissionRowDto, working: Boolean, actions: ExamAction
             Icon(painterResource(R.drawable.ic_more), stringResource(R.string.row_actions, row.fullName), Modifier.size(Dimens.barIcon), tint = colors.iconMuted)
         }
         DropdownMenu(open, { open = false }, containerColor = colors.surface, shape = MissNgocTheme.shapes.panel) {
-            MenuItem(stringResource(R.string.capture_shoot), R.drawable.ic_camera) { open = false; actions.capture(row) }
+            if (canAct) MenuItem(stringResource(R.string.capture_shoot), R.drawable.ic_camera) { open = false; actions.capture(row) }
+            if (canOpen) MenuItem(stringResource(R.string.view_graded), R.drawable.ic_eye) { open = false; actions.openPaper(row) }
+            if (canOpen && canGrade) MenuItem(stringResource(R.string.edit_result), R.drawable.ic_edit) { open = false; actions.openPaper(row) }
+            if (!canAct) return@DropdownMenu
             if (row.status != SubmissionStatus.ABSENT) {
                 MenuItem(stringResource(R.string.mark_absent_action), R.drawable.ic_user_delete, enabled = row.imageCount == 0) { open = false; actions.markAbsent(row) }
             } else {

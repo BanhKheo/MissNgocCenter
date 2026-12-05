@@ -240,7 +240,7 @@ private fun TabIcon(tab: BottomTab, selected: Boolean, color: Color, interaction
                     TabBadge.None -> Unit
                     TabBadge.Dot -> Badge(containerColor = colors.badge)
                     is TabBadge.Count -> Badge(containerColor = colors.badge, contentColor = colors.onBadge) {
-                        Text(if (badge.count > 9) "9+" else badge.count.toString())
+                        Text(badgeText(badge.count))
                     }
                 }
             },
@@ -296,6 +296,9 @@ private fun CenterButton(tab: BottomTab, size: Dp, selected: Boolean, onClick: (
         Icon(painterResource(tab.icon), contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(Dimens.centerIcon))
     }
 }
+
+/** Badge count as the web's `overflowCount={9}`: "9+" above 9. */
+fun badgeText(count: Int): String = if (count > 9) "9+" else count.toString()
 
 @Composable
 private fun badgeDescription(label: String, badge: TabBadge): String? = when (badge) {

@@ -40,6 +40,14 @@ import kotlinx.serialization.Serializable
 @Serializable data class ClassRoute(val id: String) // "/classes/:id"
 @Serializable data class ClassExamRoute(val id: String) // "/exams/:id" opened from a class
 @Serializable data class ExamRoute(val id: String) // "/exams/:id" opened from Danh sách bài kiểm tra
+@Serializable data object HomeExamsRoute // "/exams" from the Tổng quan tile (staff have Cần duyệt in its tab's place)
+@Serializable data class HomeExamRoute(val id: String) // "/exams/:id" opened from Tổng quan
+@Serializable data class HomeClassRoute(val id: String) // "/classes/:id" opened from Tổng quan
+
+// Review screens sit outside the tab graphs, so every tab can open them; the shell keeps the tab they came from
+// selected. Duyệt bài is a focused task: the bottom bar is hidden.
+@Serializable data class ReviewQueueRoute(val examId: String) // "/exams/:id/review"
+@Serializable data class SubmissionReviewRoute(val examId: String, val submissionId: String) // "/exams/:id/review/:submissionId"
 
 // Under Tài khoản
 @Serializable data object AccountRoute
@@ -93,7 +101,10 @@ val AccountItem.destination: AccountDestination
 fun requiredFor(route: Any): List<String> = when (route) {
     is StudentCaptureRoute -> PermissionGroups.CAPTURE
     is ClassRoute -> PermissionGroups.VIEW_CLASSES
-    is CaptureExamRoute, is ClassExamRoute, is ExamRoute -> PermissionGroups.VIEW_EXAMS
+    is CaptureExamRoute, is ClassExamRoute, is ExamRoute, is HomeExamRoute, HomeExamsRoute -> PermissionGroups.VIEW_EXAMS
+    is HomeClassRoute -> PermissionGroups.VIEW_CLASSES
+    is ReviewQueueRoute -> PermissionGroups.CAPTURE
+    is SubmissionReviewRoute -> PermissionGroups.VIEW_SUBMISSION
     HomeRoute -> MainTab.Home.required
     ClassesRoute -> MainTab.Classes.required
     CaptureRoute, ReviewInboxRoute -> PermissionGroups.CAPTURE

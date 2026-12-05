@@ -2,7 +2,7 @@
 
 Goal: **a person who knows the web app can use the Android app without learning anything new, and can switch between them at any moment.** Same functions, same names, same order of steps, same permissions, same server data.
 
-> **Status (04/12/2026): phases 1 and 2 built in Compose.** "Now" in the tables below says what exists: "Done" for Compose screens, "XML" for old screens nothing opens any more.
+> **Status (05/12/2026): phases 1, 2 and 3 built in Compose.** "Now" in the tables below says what exists: "Done" for Compose screens, "XML" for old screens nothing opens any more.
 
 Layouts are in [UI-SCREENS.md](UI-SCREENS.md), components in [UI-COMPONENTS.md](UI-COMPONENTS.md), architecture and course rules in the [README](README.md). Web files were read on 01/12/2026 at commit `b63d2af`.
 
@@ -59,14 +59,14 @@ Phase numbers refer to [section 6](#6-build-order).
 | Forced and voluntary password change | Đổi mật khẩu | signed in | `PUT auth/me/password` | Done | 1 |
 | Reload profile | Start, return to front | signed in | `GET auth/me` | Done | 1 |
 | Menu by permission, account menu, quick guide, reload data, log out | Bottom bar, Tài khoản | signed in | | Done | 1 |
-| Bell: exams with papers to review | Cần duyệt tab | `GRD.USER` | `GET exams?status=OPEN` | No | 3 |
+| Bell: exams with papers to review | Cần duyệt tab | `GRD.USER` | `GET exams?status=OPEN` | Done | 3 |
 | Search classes | Quản lý lớp học | `VIEW_CLASSES` | `GET classes?keyword=` | Done | 2 |
 
 ### Overview and classes
 
 | Web function | App screen | Permission | Endpoint | Now | Phase |
 | --- | --- | --- | --- | --- | --- |
-| Work to do, totals, recent exams, classes | Tổng quan | `VIEW_EXAMS` / `VIEW_CLASSES` | `GET classes`, `GET exams` | No | 3 |
+| Work to do, totals, recent exams, classes | Tổng quan | `VIEW_EXAMS` / `VIEW_CLASSES` | `GET classes`, `GET exams` | Done | 3 |
 | List and filter classes (keyword, teacher, status, today) | Quản lý lớp học | `VIEW_CLASSES` | `GET classes`, `iam/users/options` | Done | 2 |
 | Create, edit, archive, reopen a class | Quản lý lớp học, Lớp | `CLS.AD` | `POST classes`, `PATCH classes/{id}` | No | 4 |
 | Class info and tracking tabs | Lớp | `VIEW_CLASSES` | `GET classes/{id}` | Kiểm tra tab only | 4 |
@@ -84,12 +84,12 @@ Phase numbers refer to [section 6](#6-build-order).
 | --- | --- | --- | --- | --- | --- |
 | List and filter exams | Bài kiểm tra | `VIEW_EXAMS` | `GET exams` | Done | 2 |
 | Create, edit, archive an exam | Lớp → Kiểm tra, Bài kiểm tra | `EXAM.AD`, or `ATT.USER` for manual | `POST exams`, `PATCH exams/{id}` | No | 4 |
-| Papers: statistics, search, filter, sort, absent, clear photos | Bài kiểm tra → Bài làm | `VIEW_EXAMS`; `GRD.USER` to act | `GET exams/{id}/submissions` | Done; row taps open nothing until Duyệt bài | 2 |
+| Papers: statistics, search, filter, sort, absent, clear photos | Bài kiểm tra → Bài làm | `VIEW_EXAMS`; `GRD.USER` to act | `GET exams/{id}/submissions` | Done | 2, 3 |
 | Take, choose, check and crop a photo; offline queue; next student | Chụp bài | `GRD.USER` | `POST …/{studentId}/images` | Done | 2 |
 | Absent, move or delete an uploaded photo | Chụp bài | `GRD.USER` | `PUT …/absent`, `submission-images/{id}…` | Done | 2 |
 | Grade new, regrade, progress | Bài làm | `GRD.USER` (progress also `EXAM.AD`) | `exams/{id}/grading-runs…` | Done | 2 |
-| Review queue | Bài cần duyệt | `GRD.USER` | `GET exams/{id}/submissions` | No | 3 |
-| View a paper; correct answers, version code, confirm, skip | Duyệt bài | view `VIEW_SUBMISSION`; edit `GRD.USER` | `submissions/{id}…` | No | 3 |
+| Review queue | Bài cần duyệt | `GRD.USER` | `GET exams/{id}/submissions` | Done; "Mở bảng điểm" hidden until phase 5 | 3 |
+| View a paper; correct answers, version code, confirm, skip | Duyệt bài | view `VIEW_SUBMISSION`; edit `GRD.USER` | `submissions/{id}…` | Done | 3 |
 | Wrong-answer statistics | Thống kê câu sai | `VIEW_REPORT` | `GET exams/{id}/stats` | No | 5 |
 | Score report, Excel | Bảng điểm | `VIEW_REPORT` | `GET exams/{id}/report` | No | 5 |
 | Answer keys: versions, choices, text answers, quick paste | Bài kiểm tra → Đáp án | view `EXAM.AD`/`GRD.USER`; edit `EXAM.AD` | `exams/{id}/answer-keys…` | No | 6 |
@@ -129,6 +129,8 @@ Only these. Anything else that differs is a bug.
 | In-page messages only | Also notifications: grading finished, upload refused | Course requirement |
 | Drag and drop a file | File picker | Platform |
 | Login: the logo covers the bottom of the bulb on phones | The bulb fits above the logo | The base of the bulb is part of the picture |
+| "Mở bảng điểm" on Bài cần duyệt when done | Hidden until Bảng điểm is built (phase 5) | No empty screen to tap into |
+| "Duyệt xong" on the last paper and "Bỏ qua" with none left open the exam (Bài làm) | They return to the screen Duyệt bài was opened from (Bài cần duyệt or Bài làm) | Back stack: the exam is one step back in both cases |
 | — | Texts the web has no need for: "Còn ảnh chưa tải lên" before signing out with waiting photos, and the note on screens not built yet (until phase 8) | App only: photos waiting on the phone; screens built phase by phase |
 | ExamDSL editor beside the preview | Editor and preview as tabs in portrait, side by side in wide landscape | Space. Everything works, but long editing is easier on a computer |
 

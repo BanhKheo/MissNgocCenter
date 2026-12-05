@@ -1,11 +1,16 @@
 package com.missngoc.mobile.data.remote
 
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
+import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.Multipart
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Part
@@ -79,6 +84,26 @@ interface MissNgocApi {
     @GET("submissions/{id}")
     suspend fun submission(@Path("id") id: String): ApiResponse<SubmissionDetailDto>
 
+    /** Review: [ifMatch] is the paper's version; 412 when someone else changed it first. Body from [answerBody]. */
+    @PATCH("submissions/{id}/answers/{q}")
+    suspend fun setAnswer(
+        @Path("id") id: String,
+        @Path("q") q: Int,
+        @Header("If-Match") ifMatch: String,
+        @Body body: RequestBody,
+    ): ApiResponse<SubmissionDetailDto>
+
+    @PATCH("submissions/{id}")
+    suspend fun setVersionCode(
+        @Path("id") id: String,
+        @Header("If-Match") ifMatch: String,
+        @Body body: VersionCodeRequest,
+    ): ApiResponse<SubmissionDetailDto>
+
+    /** "Duyệt xong": keeps the other answers as the AI read them. */
+    @POST("submissions/{id}/confirm")
+    suspend fun confirm(@Path("id") id: String, @Header("If-Match") ifMatch: String): ApiResponse<SubmissionDetailDto>
+
     @DELETE("submission-images/{id}")
     suspend fun deleteImage(@Path("id") id: String): Response<Unit>
 
@@ -98,3 +123,11 @@ interface MissNgocApi {
     @GET("exams/{examId}/grading-runs/{runId}")
     suspend fun gradingRun(@Path("examId") examId: String, @Path("runId") runId: String): ApiResponse<GradingRunDto>
 }
+
+/**
+ * `{"finalChoice": …}` with an explicit null for "–" (bỏ trống): Moshi leaves nulls out, and the server needs the key.
+ */
+fun answerJson(choice: String?): String =
+    "{\"finalChoice\":${if (choice == null) "null" else ApiClient.moshi.adapter(String::class.java).toJson(choice)}}"
+
+fun answerBody(choice: String?): RequestBody = answerJson(choice).toRequestBody("application/json".toMediaType())
