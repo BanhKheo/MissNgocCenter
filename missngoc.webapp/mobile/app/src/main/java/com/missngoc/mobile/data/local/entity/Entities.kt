@@ -24,6 +24,14 @@ data class ExamEntity(
     @ColumnInfo(name = "grading_mode") val gradingMode: String, // AI or MANUAL
     @ColumnInfo(name = "question_count") val questionCount: Int,
     val status: String, // OPEN or ARCHIVED
+    // Added in database version 3: score colors and the default exam on Chụp bài work offline too
+    @ColumnInfo(name = "max_score", defaultValue = "10") val maxScore: Double = 10.0,
+    @ColumnInfo(name = "graded_count", defaultValue = "0") val gradedCount: Int = 0,
+    @ColumnInfo(name = "needs_review_count", defaultValue = "0") val needsReviewCount: Int = 0,
+    /** Students without a photo (NO_IMAGE). */
+    @ColumnInfo(name = "missing_count", defaultValue = "0") val missingCount: Int = 0,
+    /** Photos uploaded and waiting to be graded (UPLOADED). */
+    @ColumnInfo(name = "waiting_count", defaultValue = "0") val waitingCount: Int = 0,
 )
 
 // A student can be enrolled in several classes, so the key is (class_id, id)

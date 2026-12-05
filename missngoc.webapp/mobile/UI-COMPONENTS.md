@@ -1,6 +1,8 @@
 # Ms Ngoc Mobile: components
 
-Shared composables in `core/designsystem/components/`. Tokens, type and shapes are defined in [UI-STYLE.md](UI-STYLE.md); screens that use these are in [UI-SCREENS.md](UI-SCREENS.md). Nothing here is built yet.
+Shared composables in `core/designsystem/components/`. Tokens, type and shapes are defined in [UI-STYLE.md](UI-STYLE.md); screens that use these are in [UI-SCREENS.md](UI-SCREENS.md).
+
+**Built (04/12/2026, phases 1 and 2):** `GridPaper`, `InkBlock`, `BubbleMeter`, `LoginArt`, `ListCard`, `StudentRow`, `AdaptiveList`, `LoadingCards`, `EmptyState`, `StatusTag`, `SubmissionStatusTag`, `ScoreBadge`, `StatTile`, `StatTileRow`, `PhotoThumb`, `CropBox`, the buttons, `ConfirmDialog`, `LabeledField`, `PasswordField`, `SearchField`, `SelectField`, `FilterMenu`, `Banner`, `MissNgocSnackbarHost`, `MissNgocBottomBar`, `MissNgocTabs`, `MissNgocTopBar`. Not yet built: the rest. Where the built code differs from this page, the difference is noted under the component.
 
 Rules for every component:
 
@@ -141,9 +143,13 @@ A `FAILED` paper adds its error as a muted line under the code, 2 lines at most.
 fun StudentRow(item: StudentItem, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null)
 ```
 
+Built in `Rows.kt` with plain values instead of `StudentItem`: `StudentRow(name, code, pages, done, modifier, onClick, error, extra, menu, trailing)`. Chụp bài and Bài làm pass their own tags and score as `trailing`.
+
 ### `AdaptiveList`
 
 One column on compact width; `GridCells.Adaptive(320.dp)` on wider. Owns the 16dp padding, gaps, 720dp one-column limit (grids may fill the pane), system-bar insets, pull to refresh, and stable item keys.
+
+Built: a `header` and `footer` span the full width (filters, status banners, "load more" errors). `onNearEnd` asks for the next page; `loadingMore` shows a spinner at the end. Pull to refresh is the separate `RefreshBox` around it.
 
 ### `LoadingCards`, `EmptyState`
 
@@ -206,9 +212,13 @@ Delete asks first (`ConfirmDialog`): the file exists nowhere else.
 
 Pinch, double tap and drag, up to 5×; buttons to zoom for people who cannot pinch. `imageBg` behind. Page tabs when there are several. Loading skeleton and retry.
 
+Built as `PhotoViewer`, a full-screen dialog with Phóng to, Thu nhỏ and Đóng, for one photo. Page tabs come with Duyệt bài. `PhotoPreparing` covers the photo while it is resized. Server photos load through `LocalPhotoLoader`, the signed-in Coil loader.
+
 ### `CropBox`
 
 Photo with a 2dp white frame, 45 % black outside, 28dp corner marks in 48dp touch areas. Drag a corner or the frame; never outside the photo, never below 10 %. Frame kept on rotation as fractions of the photo.
+
+Built: `CropBox(model, aspect, value, onChange, modifier)`; the drag rule `applyDrag` is a pure, unit-tested function.
 
 ### `AnswerCell`
 
@@ -254,6 +264,8 @@ One line, `search` icon, clear button ("Xoá tìm kiếm"), `ImeAction.Search` h
 
 ### `SelectField`, `FilterMenu`
 
+Built: `FilterToggle(label, checked, onChange, modifier, icon)` for on/off filters such as "Có lịch học hôm nay". `OptionSheet` takes an optional `footer` for an action under the list ("Chuyển" when moving a photo).
+
 48dp, `Field` shape, value and down arrow. Up to 8 options: Material exposed dropdown. More: bottom sheet with search. `FilterMenu` is the compact pill version used in filter rows: `surface` and `border` when default, `primarySoft` and `primary` when set, with a clear button. Status options show counts: "Cần duyệt (3)".
 
 ### `DateField`, `TimeRangeField`, `MonthField`
@@ -295,7 +307,9 @@ A failed refresh never removes data already on screen.
 
 ### `MissNgocSnackbarHost`
 
-`ink` background, `inkText`, action in `accent`. One per `Scaffold`. For results of actions ("Đã lưu ảnh cho …", server refusals). Short; long when it has an action. Never `Toast`.
+`ink` background, `inkText`, action in `accent`. One per `Scaffold`.
+
+Built: one host in the shell, reached through `LocalMessenger` (`Messenger.show(text, long)`), so a message stays when the screen that sent it closes ("Đã lưu ảnh cho …" while the next student opens). For results of actions ("Đã lưu ảnh cho …", server refusals). Short; long when it has an action. Never `Toast`.
 
 | Use a… | When |
 | --- | --- |

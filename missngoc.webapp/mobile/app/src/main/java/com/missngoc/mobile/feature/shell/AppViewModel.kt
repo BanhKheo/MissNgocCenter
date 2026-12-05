@@ -46,8 +46,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 .distinctUntilChanged()
                 .filterNotNull()
                 .collect { userId ->
-                    container.submissionRepository.adoptOrphanPhotos(userId)
-                    container.submissionRepository.enqueueUploads()
+                    container.uploadRepository.adoptOrphanPhotos(userId)
+                    container.uploadRepository.enqueueUploads()
                 }
         }
     }

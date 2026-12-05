@@ -120,6 +120,7 @@ dependencies {
 
     // Tests (Lesson 9: testing databases)
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
     testImplementation("androidx.room:room-testing:$roomVersion")
     androidTestImplementation("androidx.room:room-testing:$roomVersion")
     androidTestImplementation(platform("androidx.compose:compose-bom:$composeBom"))

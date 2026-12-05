@@ -12,6 +12,9 @@ interface StudentDao {
     @Query("SELECT * FROM students WHERE class_id = :classId ORDER BY position")
     fun getByClass(classId: String): LiveData<List<StudentEntity>>
 
+    @Query("SELECT * FROM students WHERE class_id = :classId ORDER BY position")
+    suspend fun listByClass(classId: String): List<StudentEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(vararg students: StudentEntity)
 

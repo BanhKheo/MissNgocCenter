@@ -44,7 +44,7 @@ class AccountViewModel(application: Application) : AndroidViewModel(application)
     private val user = auth.state.map { (it as? SessionState.SignedIn)?.user }
 
     private val waitingPhotos = user.map { it?.id }.distinctUntilChanged().flatMapLatest { id ->
-        if (id == null) flowOf(0) else container.submissionRepository.countForUser(id)
+        if (id == null) flowOf(0) else container.uploadRepository.countForUser(id)
     }
 
     val uiState: StateFlow<AccountUiState> = combine(user, waitingPhotos, dialogs) { user, waiting, dialogs ->

@@ -1,53 +1,64 @@
 package com.missngoc.mobile.data.repository
 
-import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.LiveData
 import androidx.room.withTransaction
-import androidx.work.BackoffPolicy
-import androidx.work.Constraints
-import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
 import com.missngoc.mobile.data.local.MissNgocDatabase
-import com.missngoc.mobile.data.local.SessionStore
 import com.missngoc.mobile.data.local.entity.PendingUpload
 import com.missngoc.mobile.data.local.entity.StudentEntity
-import com.missngoc.mobile.data.local.entity.UploadStatus
+import com.missngoc.mobile.data.remote.AbsentRequest
 import com.missngoc.mobile.data.remote.GradingRunDto
 import com.missngoc.mobile.data.remote.GradingRunRequest
 import com.missngoc.mobile.data.remote.MissNgocApi
+import com.missngoc.mobile.data.remote.MoveImageRequest
+import com.missngoc.mobile.data.remote.SubmissionDetailDto
 import com.missngoc.mobile.data.remote.SubmissionRowDto
 import com.missngoc.mobile.data.remote.requireData
-import com.missngoc.mobile.util.ImageUtils
-import com.missngoc.mobile.work.UploadWorker
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.withContext
-import java.io.File
-import java.util.UUID
-import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import retrofit2.HttpException
+import retrofit2.Response
 
+/** What Chụp một học sinh needs from the papers; an interface so its ViewModel can be tested without a server. */
+interface PaperSource {
+    fun rows(examId: String): Flow<List<SubmissionRowDto>?>
+    suspend fun refreshRows(examId: String, classId: String? = null): List<SubmissionRowDto>
+    suspend fun savedStudents(classId: String): List<StudentEntity>
+    suspend fun setAbsent(examId: String, studentId: String, absent: Boolean)
+    suspend fun detail(submissionId: String): SubmissionDetailDto
+    suspend fun deleteImage(imageId: String)
+    suspend fun moveImage(imageId: String, toStudentId: String)
+    suspend fun clearImages(submissionId: String)
+}
+
+/**
+ * Papers of an exam: one row per student with the paper's status (online data, kept in memory while the app runs,
+ * so Chụp bài and Chụp một học sinh share it). The class's names are also kept in Room, so capturing works offline.
+ */
 class SubmissionRepository(
-    private val context: Context,
     private val api: MissNgocApi,
     private val db: MissNgocDatabase,
-    private val sessionStore: SessionStore,
-) {
-    private val uploadDao = db.pendingUploadDao()
-    private val capturesDir = File(context.filesDir, "captures")
+    private val uploads: UploadRepository,
+) : PaperSource {
+    private val rowsByExam = MutableStateFlow<Map<String, List<SubmissionRowDto>>>(emptyMap())
 
-    fun students(classId: String): LiveData<List<StudentEntity>> = db.studentDao().getByClass(classId)
+    /** The last rows downloaded for [examId]; null before the first download. */
+    override fun rows(examId: String): Flow<List<SubmissionRowDto>?> = rowsByExam.map { it[examId] }
 
-    fun pendingForExam(examId: String): LiveData<List<PendingUpload>> = uploadDao.getByExam(examId)
+    /** Downloads the rows; with [classId], also saves the class's students for offline capture. */
+    override suspend fun refreshRows(examId: String, classId: String?): List<SubmissionRowDto> {
+        val rows = api.submissions(examId).requireData()
+        rowsByExam.update { it + (examId to rows) }
+        if (classId != null) saveStudents(classId, rows)
+        return rows
+    }
 
-    fun pendingForStudent(examId: String, studentId: String): LiveData<List<PendingUpload>> =
-        uploadDao.getForStudent(examId, studentId)
+    /** Names saved for offline capture, in the server's order. */
+    override suspend fun savedStudents(classId: String): List<StudentEntity> = db.studentDao().listByClass(classId)
 
-    /** Downloads each student's submission state and keeps the class's student list in Room for offline use. */
-    suspend fun submissions(examId: String, classId: String): List<SubmissionRowDto> {
-        val rows = submissionRows(examId)
+    private suspend fun saveStudents(classId: String, rows: List<SubmissionRowDto>) {
         val students = rows.filter { it.inClass }.mapIndexed { index, row ->
             StudentEntity(row.studentId, classId, row.studentCode, row.fullName, position = index)
         }
@@ -55,61 +66,61 @@ class SubmissionRepository(
             db.studentDao().clearClass(classId)
             db.studentDao().insert(*students.toTypedArray())
         }
-        return rows
     }
 
-    suspend fun submissionRows(examId: String): List<SubmissionRowDto> = api.submissions(examId).requireData()
-
-    /** Every photo of [userId] still on the phone, waiting or refused. */
-    fun countForUser(userId: String): Flow<Int> = uploadDao.countForUser(userId)
-
-    /** Photos saved by a build before database version 2 have no owner; [userId] is the first account signed in since. */
-    suspend fun adoptOrphanPhotos(userId: String): Int = uploadDao.adoptOrphans(userId)
-
-    /** Shrinks the photo, keeps it in app-specific storage and queues it for upload, for the signed-in account. */
-    suspend fun addPhoto(
-        source: Uri,
-        examId: String,
-        studentId: String,
-        studentName: String? = null,
-        examTitle: String? = null,
-    ) {
-        val userId = checkNotNull(sessionStore.profile()?.id) { "Not signed in" }
-        val bytes = withContext(Dispatchers.Default) { ImageUtils.resizeAndCompress(context, source) } // CPU work
-        val file = withContext(Dispatchers.IO) { // disk work
-            File(capturesDir, "${UUID.randomUUID()}.jpg").apply {
-                parentFile?.mkdirs()
-                writeBytes(bytes)
-            }
-        }
-        uploadDao.insert(
-            PendingUpload(
-                examId = examId, studentId = studentId, filePath = file.path,
-                userId = userId, studentName = studentName, examTitle = examTitle,
-            )
-        )
-        enqueueUploads()
+    /** Vắng / Bỏ đánh vắng. The server refuses while the student has photos. */
+    override suspend fun setAbsent(examId: String, studentId: String, absent: Boolean) {
+        api.setAbsent(examId, studentId, AbsentRequest(absent)).orThrow()
     }
 
-    suspend fun retry(upload: PendingUpload) {
-        uploadDao.update(upload.copy(status = UploadStatus.PENDING, error = null))
-        enqueueUploads()
+    override suspend fun detail(submissionId: String): SubmissionDetailDto = api.submission(submissionId).requireData()
+
+    override suspend fun deleteImage(imageId: String) {
+        api.deleteImage(imageId).orThrow()
     }
 
-    suspend fun discard(upload: PendingUpload) {
-        withContext(Dispatchers.IO) { File(upload.filePath).delete() }
-        uploadDao.delete(upload)
+    /** "Gắn nhầm học sinh? Chuyển ảnh sang em khác". */
+    override suspend fun moveImage(imageId: String, toStudentId: String) {
+        api.moveImage(imageId, MoveImageRequest(toStudentId)).orThrow()
     }
 
-    fun enqueueUploads() {
-        val request = OneTimeWorkRequestBuilder<UploadWorker>()
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
-            .build()
-        // APPEND_OR_REPLACE: a photo saved while the worker is running still gets its own run afterwards
-        WorkManager.getInstance(context)
-            .enqueueUniqueWork(UploadWorker.NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+    /** "Xoá ảnh bài làm": every photo of the paper, one by one, as the web does. The paper's result goes too. */
+    override suspend fun clearImages(submissionId: String) {
+        detail(submissionId).images.forEach { deleteImage(it.id) }
     }
+
+    /** On sign-out: the rows belong to the account. */
+    fun clearMemory() {
+        rowsByExam.value = emptyMap()
+    }
+
+    private fun <T> Response<T>.orThrow() {
+        if (!isSuccessful) throw HttpException(this)
+    }
+
+    // ───── Used by the old XML screens, which are no longer opened ─────
+
+    fun students(classId: String): LiveData<List<StudentEntity>> = db.studentDao().getByClass(classId)
+
+    fun pendingForExam(examId: String): LiveData<List<PendingUpload>> = db.pendingUploadDao().getByExam(examId)
+
+    fun pendingForStudent(examId: String, studentId: String): LiveData<List<PendingUpload>> =
+        db.pendingUploadDao().getForStudent(examId, studentId)
+
+    suspend fun submissions(examId: String, classId: String): List<SubmissionRowDto> = refreshRows(examId, classId)
+
+    suspend fun submissionRows(examId: String): List<SubmissionRowDto> = refreshRows(examId)
+
+    suspend fun addPhoto(source: Uri, examId: String, studentId: String, studentName: String? = null, examTitle: String? = null) {
+        val photo = uploads.prepare(source)
+        uploads.saveAndSend(photo, com.missngoc.mobile.core.util.CropRect.FULL, PhotoTarget(examId, examTitle, studentId, studentName.orEmpty())) { }
+    }
+
+    suspend fun retry(upload: PendingUpload) = uploads.retry(upload)
+
+    suspend fun discard(upload: PendingUpload) = uploads.discard(upload)
+
+    fun enqueueUploads() = uploads.enqueueUploads()
 
     suspend fun startGrading(examId: String, regrade: Boolean): GradingRunDto =
         api.startGrading(examId, GradingRunRequest(regrade)).requireData()

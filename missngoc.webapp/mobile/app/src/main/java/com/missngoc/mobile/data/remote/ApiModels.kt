@@ -1,5 +1,7 @@
 package com.missngoc.mobile.data.remote
 
+import com.squareup.moshi.Json
+
 /** Every JSON response is wrapped as { status, data, timestamp, path } by the API's ResponseInterceptor. */
 data class ApiResponse<T>(val status: Int, val data: T?)
 
@@ -22,15 +24,30 @@ data class AuthUser(
     val mustChangePassword: Boolean,
 )
 
+/** A class (GET classes). Fields after [examCount] were added in phase 2 and are optional for old test fixtures. */
 data class ClassDto(
     val id: String,
     val name: String,
     val level: String?,
-    val status: String,
+    val status: String, // ACTIVE or ARCHIVED
     val studentCount: Int,
     val examCount: Int,
+    val code: String? = null,
+    /** 1 = thứ 2 … 7 = chủ nhật */
+    val scheduleDays: List<Int> = emptyList(),
+    val scheduleStart: String? = null,
+    val scheduleEnd: String? = null,
+    val teacher: PersonRef? = null,
+    val startDate: String? = null,
+    val endDate: String? = null,
 )
 
+data class PersonRef(val id: String, val fullName: String)
+
+/** `classes/options`, `iam/users/options`: id and display name. */
+data class OptionDto(val id: String, val label: String)
+
+/** An exam (GET exams, GET exams/:id), as the web's ExamRow. */
 data class ExamDto(
     val id: String,
     val title: String,
@@ -38,8 +55,23 @@ data class ExamDto(
     val gradingMode: String, // AI or MANUAL
     val questionCount: Int,
     val maxScore: Double,
-    val status: String,
+    val status: String, // OPEN or ARCHIVED
+    @Json(name = "class") val classRef: ClassRef? = null,
+    val category: CategoryRef? = null,
+    val effectiveWeight: Double = 1.0,
+    val session: SessionRef? = null,
+    val answerKeys: List<AnswerKeySummary> = emptyList(),
+    /** Papers by status (SubmissionStatus → count) plus "total". */
+    val counts: Map<String, Int> = emptyMap(),
 )
+
+data class ClassRef(val id: String, val name: String)
+
+data class CategoryRef(val id: String, val name: String, val weight: Double)
+
+data class SessionRef(val id: String, val date: String)
+
+data class AnswerKeySummary(val versionCode: String, val itemCount: Int, val complete: Boolean)
 
 /** One student of the exam's class with the state of their submission (GET exams/:id/submissions). */
 data class SubmissionRowDto(
@@ -56,7 +88,25 @@ data class SubmissionRowDto(
     val uncertainCount: Int,
     val nameMismatch: Boolean,
     val lastError: String?,
+    /** Username of the person who reviewed answers of this paper. */
+    val reviewedBy: String? = null,
+    /** Attendance code at the session linked to the exam; null if none. */
+    val attendance: String? = null,
 )
+
+/** GET submissions/:id. Phase 2 needs the photos only; review (phase 3) adds the answers. */
+data class SubmissionDetailDto(
+    val id: String,
+    val status: String,
+    val version: Int,
+    val images: List<SubmissionImage> = emptyList(),
+)
+
+data class SubmissionImage(val id: String, val pageNo: Int, val uploadedAt: String)
+
+data class AbsentRequest(val absent: Boolean)
+
+data class MoveImageRequest(val studentId: String)
 
 data class GradingRunRequest(val regrade: Boolean)
 

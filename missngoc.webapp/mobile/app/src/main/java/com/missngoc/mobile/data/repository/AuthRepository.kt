@@ -35,6 +35,8 @@ class AuthRepository(
     private val db: MissNgocDatabase,
     events: SessionEvents,
     scope: CoroutineScope,
+    /** Remembered choices and lists kept in memory go with the account. */
+    private val onSignedOut: suspend () -> Unit = {},
 ) {
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
     val state: StateFlow<SessionState> = _state.asStateFlow()
@@ -102,7 +104,7 @@ class AuthRepository(
         }
     }
 
-    /** Forget the token, profile and cached lists. Photos not uploaded yet stay for their owner's next login. */
+    /** Forget the token, profile, remembered choices and cached lists. Photos not uploaded yet stay for their owner's next login. */
     suspend fun logout() = signOut(expired = false)
 
     private suspend fun signOut(expired: Boolean) {
@@ -112,6 +114,7 @@ class AuthRepository(
             db.examDao().clear()
             db.studentDao().clear()
         }
+        onSignedOut()
         _state.value = SessionState.SignedOut(expired)
     }
 }

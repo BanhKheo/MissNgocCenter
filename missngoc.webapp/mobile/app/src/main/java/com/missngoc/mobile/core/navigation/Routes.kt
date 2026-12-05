@@ -28,6 +28,19 @@ import kotlinx.serialization.Serializable
 @Serializable data object ExamsRoute // "/exams"
 @Serializable data object UsersTabRoute // "/admin/users", as a tab for accounts with only USER.AD
 
+// Deeper screens. Each tab has its own route classes, so the same screen can sit in two tabs' back stacks.
+/** Chụp một học sinh (web: CapturePage with a student chosen). Changing student replaces this route. */
+@Serializable data class StudentCaptureRoute(
+    val examId: String,
+    val studentId: String,
+    val lastSavedId: String? = null,
+    val lastSavedName: String? = null,
+)
+@Serializable data class CaptureExamRoute(val id: String) // "Mở trang chấm" from Chụp bài
+@Serializable data class ClassRoute(val id: String) // "/classes/:id"
+@Serializable data class ClassExamRoute(val id: String) // "/exams/:id" opened from a class
+@Serializable data class ExamRoute(val id: String) // "/exams/:id" opened from Danh sách bài kiểm tra
+
 // Under Tài khoản
 @Serializable data object AccountRoute
 @Serializable data object ChangePasswordRoute // "/change-password", opened voluntarily
@@ -78,6 +91,9 @@ val AccountItem.destination: AccountDestination
 
 /** Permission of each route that needs one; a route opened without it shows "Không có quyền". */
 fun requiredFor(route: Any): List<String> = when (route) {
+    is StudentCaptureRoute -> PermissionGroups.CAPTURE
+    is ClassRoute -> PermissionGroups.VIEW_CLASSES
+    is CaptureExamRoute, is ClassExamRoute, is ExamRoute -> PermissionGroups.VIEW_EXAMS
     HomeRoute -> MainTab.Home.required
     ClassesRoute -> MainTab.Classes.required
     CaptureRoute, ReviewInboxRoute -> PermissionGroups.CAPTURE

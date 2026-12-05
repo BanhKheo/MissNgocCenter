@@ -28,3 +28,18 @@ fun parseServerMessage(json: String): String? = try {
 } catch (e: Exception) {
     null
 }
+
+/**
+ * The web's `isRetryable` (api/client.ts): no answer at all, or 401, 408, 429, 502, 503, 504. The photo stays in the
+ * queue and is sent again later; any other refusal is the server's final answer.
+ */
+fun isRetryableStatus(code: Int?): Boolean = code == null || code in RETRYABLE_CODES
+
+private val RETRYABLE_CODES = setOf(401, 408, 429, 502, 503, 504)
+
+/** HTTP status of a failed call; null when no answer came back (no network, timeout); 0 for any other failure. */
+fun Throwable.statusOrNull(): Int? = when (this) {
+    is HttpException -> code()
+    is IOException -> null
+    else -> 0
+}

@@ -26,6 +26,17 @@ interface PendingUploadDao {
     @Query("SELECT COUNT(*) FROM pending_uploads WHERE user_id = :userId")
     fun countForUser(userId: String): Flow<Int>
 
+    /** Every photo of the account on the phone, oldest first: Chụp bài shows them, waiting or refused. */
+    @Query("SELECT * FROM pending_uploads WHERE user_id = :userId ORDER BY created_at")
+    fun observeForUser(userId: String): Flow<List<PendingUpload>>
+
+    @Query("SELECT * FROM pending_uploads WHERE _id = :id")
+    suspend fun get(id: Int): PendingUpload?
+
+    /** "Thử ngay": refused photos of the account go back to the queue. */
+    @Query("UPDATE pending_uploads SET status = 'PENDING', error = NULL WHERE user_id = :userId AND status = 'FAILED'")
+    suspend fun retryFailed(userId: String): Int
+
     /**
      * Takes a photo for one uploader. Returns 1 if this caller got it, 0 if another uploader (the Capture screen or
      * [com.missngoc.mobile.work.UploadWorker]) already did, so the same photo is never sent twice at once.
@@ -51,9 +62,16 @@ interface PendingUploadDao {
     @Insert
     suspend fun insert(vararg uploads: PendingUpload)
 
+    /** Returns the new row's id. */
+    @Insert
+    suspend fun insertOne(upload: PendingUpload): Long
+
     @Update
     suspend fun update(upload: PendingUpload)
 
     @Delete
     suspend fun delete(upload: PendingUpload)
+
+    @Query("DELETE FROM pending_uploads WHERE _id = :id")
+    suspend fun deleteById(id: Int)
 }

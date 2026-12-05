@@ -15,6 +15,9 @@ object Motion {
     const val BAR_MS = 220
     const val PILL_MS = 150
     const val LOGIN_DOT_MS = 360
+    const val BUBBLE_MS = 320
+    const val BUBBLE_STAGGER_MS = 22
+    const val SKELETON_MS = 900
 }
 
 /**

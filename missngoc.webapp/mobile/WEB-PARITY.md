@@ -2,7 +2,7 @@
 
 Goal: **a person who knows the web app can use the Android app without learning anything new, and can switch between them at any moment.** Same functions, same names, same order of steps, same permissions, same server data.
 
-> **Status (01/12/2026): specification.** The app in `app/` today only covers login, change password, class, exam and student lists, photo upload, grading and scores. "Now" in the tables below says what exists (as XML screens).
+> **Status (04/12/2026): phases 1 and 2 built in Compose.** "Now" in the tables below says what exists: "Done" for Compose screens, "XML" for old screens nothing opens any more.
 
 Layouts are in [UI-SCREENS.md](UI-SCREENS.md), components in [UI-COMPONENTS.md](UI-COMPONENTS.md), architecture and course rules in the [README](README.md). Web files were read on 01/12/2026 at commit `b63d2af`.
 
@@ -55,21 +55,21 @@ Phase numbers refer to [section 6](#6-build-order).
 
 | Web function | App screen | Permission | Endpoint | Now | Phase |
 | --- | --- | --- | --- | --- | --- |
-| Log in | Login | | `POST auth/login` | XML | 1 |
-| Forced and voluntary password change | Đổi mật khẩu | signed in | `PUT auth/me/password` | Forced only | 1 |
-| Reload profile | Start, return to front | signed in | `GET auth/me` | No | 1 |
-| Menu by permission, account menu, quick guide, reload data, log out | Bottom bar, Tài khoản | signed in | | Log out only | 1 |
+| Log in | Login | | `POST auth/login` | Done | 1 |
+| Forced and voluntary password change | Đổi mật khẩu | signed in | `PUT auth/me/password` | Done | 1 |
+| Reload profile | Start, return to front | signed in | `GET auth/me` | Done | 1 |
+| Menu by permission, account menu, quick guide, reload data, log out | Bottom bar, Tài khoản | signed in | | Done | 1 |
 | Bell: exams with papers to review | Cần duyệt tab | `GRD.USER` | `GET exams?status=OPEN` | No | 3 |
-| Search classes | Quản lý lớp học | `VIEW_CLASSES` | `GET classes?keyword=` | No | 2 |
+| Search classes | Quản lý lớp học | `VIEW_CLASSES` | `GET classes?keyword=` | Done | 2 |
 
 ### Overview and classes
 
 | Web function | App screen | Permission | Endpoint | Now | Phase |
 | --- | --- | --- | --- | --- | --- |
 | Work to do, totals, recent exams, classes | Tổng quan | `VIEW_EXAMS` / `VIEW_CLASSES` | `GET classes`, `GET exams` | No | 3 |
-| List and filter classes (keyword, teacher, status, today) | Quản lý lớp học | `VIEW_CLASSES` | `GET classes`, `iam/users/options` | List only | 2 |
+| List and filter classes (keyword, teacher, status, today) | Quản lý lớp học | `VIEW_CLASSES` | `GET classes`, `iam/users/options` | Done | 2 |
 | Create, edit, archive, reopen a class | Quản lý lớp học, Lớp | `CLS.AD` | `POST classes`, `PATCH classes/{id}` | No | 4 |
-| Class info and tracking tabs | Lớp | `VIEW_CLASSES` | `GET classes/{id}` | No | 4 |
+| Class info and tracking tabs | Lớp | `VIEW_CLASSES` | `GET classes/{id}` | Kiểm tra tab only | 4 |
 | Students: search, show left, add, edit, transfer, leave | Lớp → Học sinh | view; `CLS.AD` to edit | `classes/{id}/students…`, `PATCH students/{id}` | Read only | 4 |
 | Import students from Excel | Lớp → Học sinh | `CLS.AD` | `import-specs/students`, `students/import` | No | 6 |
 | Weekly schedule | Lớp → Lịch học | `CLS.AD` | `PATCH classes/{id}` | No | 4 |
@@ -82,12 +82,12 @@ Phase numbers refer to [section 6](#6-build-order).
 
 | Web function | App screen | Permission | Endpoint | Now | Phase |
 | --- | --- | --- | --- | --- | --- |
-| List and filter exams | Bài kiểm tra | `VIEW_EXAMS` | `GET exams` | By class | 2 |
+| List and filter exams | Bài kiểm tra | `VIEW_EXAMS` | `GET exams` | Done | 2 |
 | Create, edit, archive an exam | Lớp → Kiểm tra, Bài kiểm tra | `EXAM.AD`, or `ATT.USER` for manual | `POST exams`, `PATCH exams/{id}` | No | 4 |
-| Papers: statistics, search, filter, sort, absent, clear photos | Bài kiểm tra → Bài làm | `VIEW_EXAMS`; `GRD.USER` to act | `GET exams/{id}/submissions` | Partly | 2 |
-| Take, choose, check and crop a photo; offline queue; next student | Chụp bài | `GRD.USER` | `POST …/{studentId}/images` | No crop | 2 |
-| Absent, move or delete an uploaded photo | Chụp bài | `GRD.USER` | `PUT …/absent`, `submission-images/{id}…` | No | 2 |
-| Grade new, regrade, progress | Bài làm | `GRD.USER` (progress also `EXAM.AD`) | `exams/{id}/grading-runs…` | XML | 2 |
+| Papers: statistics, search, filter, sort, absent, clear photos | Bài kiểm tra → Bài làm | `VIEW_EXAMS`; `GRD.USER` to act | `GET exams/{id}/submissions` | Done; row taps open nothing until Duyệt bài | 2 |
+| Take, choose, check and crop a photo; offline queue; next student | Chụp bài | `GRD.USER` | `POST …/{studentId}/images` | Done | 2 |
+| Absent, move or delete an uploaded photo | Chụp bài | `GRD.USER` | `PUT …/absent`, `submission-images/{id}…` | Done | 2 |
+| Grade new, regrade, progress | Bài làm | `GRD.USER` (progress also `EXAM.AD`) | `exams/{id}/grading-runs…` | Done | 2 |
 | Review queue | Bài cần duyệt | `GRD.USER` | `GET exams/{id}/submissions` | No | 3 |
 | View a paper; correct answers, version code, confirm, skip | Duyệt bài | view `VIEW_SUBMISSION`; edit `GRD.USER` | `submissions/{id}…` | No | 3 |
 | Wrong-answer statistics | Thống kê câu sai | `VIEW_REPORT` | `GET exams/{id}/stats` | No | 5 |

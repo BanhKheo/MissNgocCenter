@@ -110,7 +110,9 @@ fun ConfirmDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, style = MaterialTheme.typography.titleMedium, color = MissNgocTheme.colors.heading) },
-        text = { Text(text, style = MaterialTheme.typography.bodyMedium) },
+        text = if (text.isNotEmpty()) {
+            { Text(text, style = MaterialTheme.typography.bodyMedium) }
+        } else null,
         confirmButton = {
             if (destructive) DangerTextButton(confirmLabel, onConfirm) else MissNgocTextButton(confirmLabel, onConfirm)
         },

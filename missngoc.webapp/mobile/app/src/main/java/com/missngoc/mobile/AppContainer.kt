@@ -1,22 +1,30 @@
 package com.missngoc.mobile
 
 import android.content.Context
+import coil.ImageLoader
+import com.missngoc.mobile.core.notifications.Notifier
 import com.missngoc.mobile.data.local.MissNgocDatabase
+import com.missngoc.mobile.data.local.PreferencesStore
 import com.missngoc.mobile.data.local.SessionStore
 import com.missngoc.mobile.data.remote.ApiClient
 import com.missngoc.mobile.data.remote.MissNgocApi
 import com.missngoc.mobile.data.remote.SessionEvents
 import com.missngoc.mobile.data.repository.AuthRepository
 import com.missngoc.mobile.data.repository.ClassRepository
+import com.missngoc.mobile.data.repository.ExamRepository
+import com.missngoc.mobile.data.repository.GradingRepository
 import com.missngoc.mobile.data.repository.SubmissionRepository
+import com.missngoc.mobile.data.repository.UploadRepository
 import com.missngoc.mobile.data.repository.UserMessages
+import com.missngoc.mobile.core.navigation.AppLinks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import okhttp3.OkHttpClient
 
-/** One instance of each long-lived object, shared by every screen and the upload worker (manual dependency injection). */
+/** One instance of each long-lived object, shared by every screen and the workers (manual dependency injection). */
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
 
@@ -24,9 +32,21 @@ class AppContainer(context: Context) {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val sessionStore = SessionStore(appContext)
+    val preferences = PreferencesStore(appContext)
     val session = SessionEvents()
-    val api: MissNgocApi = ApiClient.create(BuildConfig.API_BASE_URL, sessionStore, session)
+    val httpClient: OkHttpClient = ApiClient.httpClient(sessionStore, session)
+    val api: MissNgocApi = ApiClient.create(BuildConfig.API_BASE_URL, httpClient)
     val database: MissNgocDatabase = MissNgocDatabase.getInstance(appContext)
+
+    /**
+     * Photos on the server need the token, so Coil uses the signed-in client. They show student names, so they are
+     * kept in memory only, never in a disk cache.
+     */
+    val imageLoader: ImageLoader = ImageLoader.Builder(appContext)
+        .okHttpClient(httpClient)
+        .diskCache(null)
+        .respectCacheHeaders(false)
+        .build()
 
     /**
      * Photos left UPLOADING by a process that was killed mid-upload go back to the queue. Uploaders wait for this
@@ -35,7 +55,18 @@ class AppContainer(context: Context) {
     val uploadRecovery: Deferred<Int> = appScope.async { database.pendingUploadDao().resetUploading() }
 
     val messages = UserMessages()
-    val authRepository = AuthRepository(api, sessionStore, database, session, appScope)
+    val notifier = Notifier(appContext)
+    val links = AppLinks()
     val classRepository = ClassRepository(api, database)
-    val submissionRepository = SubmissionRepository(appContext, api, database, sessionStore)
+    val examRepository = ExamRepository(api, database)
+    val uploadRepository = UploadRepository(appContext, api, database, sessionStore, uploadRecovery)
+    val submissionRepository = SubmissionRepository(api, database, uploadRepository)
+    val gradingRepository = GradingRepository(appContext, api)
+    val authRepository = AuthRepository(
+        api, sessionStore, database, session, appScope,
+        onSignedOut = {
+            preferences.clearChoices()
+            submissionRepository.clearMemory()
+        },
+    )
 }

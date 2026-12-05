@@ -15,7 +15,7 @@ import com.missngoc.mobile.data.local.entity.StudentEntity
 
 @Database(
     entities = [ClassEntity::class, ExamEntity::class, StudentEntity::class, PendingUpload::class],
-    version = 2,
+    version = 3,
     exportSchema = true, // schemas/ keeps every version for the migration test
 )
 abstract class MissNgocDatabase : RoomDatabase() {

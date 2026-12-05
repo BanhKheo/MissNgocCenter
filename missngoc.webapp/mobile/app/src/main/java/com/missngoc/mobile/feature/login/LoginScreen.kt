@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -102,35 +103,44 @@ fun LoginContent(
         Box(Modifier.fillMaxSize()) {
             // The web splits at 860 px; the app at 600dp (not a compact width) so a phone in landscape gets two panes
             val twoPanes = !isCompactWidth
-            LightStatusBarIcons(onInk = !twoPanes)
+            // Both layouts put ink under the status bar, so its icons are light
+            LightStatusBarIcons(onInk = true)
             val form = @Composable { modifier: Modifier ->
                 LoginForm(state, expired, serverUrl, overlapLogo = !twoPanes, onUsernameChange, onPasswordChange, onSubmit, onFocusHandled, modifier)
             }
             if (twoPanes) {
                 Row(Modifier.fillMaxSize()) {
-                    // Below the status bar: its icons sit on paper across the whole width, so dark icons read everywhere
+                    // The art fills behind the status bar; its drawing keeps clear of it through contentPadding
                     LoginArt(
                         Modifier
                             .weight(1.2f)
-                            .fillMaxHeight()
-                            .windowInsetsPadding(WindowInsets.statusBars.only(WindowInsetsSides.Top)),
+                            .fillMaxHeight(),
                         contentPadding = WindowInsets.safeDrawing
-                            .only(WindowInsetsSides.Start + WindowInsetsSides.Bottom)
+                            .only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)
                             .asPaddingValues(),
                     )
-                    // fillMaxSize before the scroll: the content is at least as tall as the pane, so it is centered
-                    // while it fits and scrolls when it doesn't
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End + WindowInsetsSides.Vertical))
-                            .imePadding()
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = Dimens.space28, vertical = Dimens.space24),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        form(Modifier.widthIn(max = Dimens.maxLoginForm))
+                    Column(Modifier.weight(1f).fillMaxHeight()) {
+                        // An ink strip under the status bar, so the whole bar is ink and its light icons read
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .windowInsetsTopHeight(WindowInsets.statusBars)
+                                .background(MissNgocTheme.colors.ink)
+                        )
+                        // fillMaxSize before the scroll: the content is at least as tall as the pane, so it is
+                        // centered while it fits and scrolls when it doesn't
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End + WindowInsetsSides.Bottom))
+                                .imePadding()
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = Dimens.space28, vertical = Dimens.space24),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            form(Modifier.widthIn(max = Dimens.maxLoginForm))
+                        }
                     }
                 }
             } else {

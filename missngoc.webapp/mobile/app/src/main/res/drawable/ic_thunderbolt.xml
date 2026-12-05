@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ant Design Icons (MIT), @ant-design/icons-svg outlined/thunderbolt.svg. Converted, not redrawn. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="896"
+    android:viewportHeight="896">
+    <group android:translateX="-64" android:translateY="-64">
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M 848 359.3 H 627.7 L 825.8 109 c 4.1 -5.3 .4 -13 -6.3 -13 H 436 c -2.8 0 -5.5 1.5 -6.9 4 L 170 547.5 c -3.1 5.3 .7 12 6.9 12 h 174.4 l -89.4 357.6 c -1.9 7.8 7.5 13.3 13.3 7.7 L 853.5 373 c 5.2 -4.9 1.7 -13.7 -5.5 -13.7 z M 378.2 732.5 l 60.3 -241 H 281.1 l 189.6 -327.4 h 224.6 L 487 427.4 h 211 L 378.2 732.5 z" />
+    </group>
+</vector>

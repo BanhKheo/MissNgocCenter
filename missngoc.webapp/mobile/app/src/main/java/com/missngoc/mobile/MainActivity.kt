@@ -1,5 +1,6 @@
 package com.missngoc.mobile
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -10,6 +11,7 @@ import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSiz
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.CompositionLocalProvider
 import com.missngoc.mobile.core.designsystem.LocalWindowSizeClass
+import com.missngoc.mobile.core.navigation.parseAppLink
 import com.missngoc.mobile.core.designsystem.theme.MissNgocTheme
 import com.missngoc.mobile.feature.shell.MissNgocApp
 
@@ -28,6 +30,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) openLink(intent)
         setContent {
             val windowSize = calculateWindowSizeClass(this)
             MissNgocTheme {
@@ -36,5 +39,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** singleTop: a notification tapped while the app is open arrives here. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openLink(intent)
+    }
+
+    /** `missngoc://app/…` from a notification; the shell opens it once signed in. */
+    private fun openLink(intent: Intent?) {
+        parseAppLink(intent?.dataString)?.let(appContainer.links::open)
     }
 }

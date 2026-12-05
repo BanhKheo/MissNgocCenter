@@ -15,4 +15,18 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
-val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2)
+/**
+ * Version 2 → 3: saved exams get their maximum score and paper counts, so score colors and the default exam on
+ * Chụp bài work offline. Waiting photos are not touched.
+ */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE exams ADD COLUMN max_score REAL NOT NULL DEFAULT 10")
+        db.execSQL("ALTER TABLE exams ADD COLUMN graded_count INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE exams ADD COLUMN needs_review_count INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE exams ADD COLUMN missing_count INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE exams ADD COLUMN waiting_count INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
+val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)

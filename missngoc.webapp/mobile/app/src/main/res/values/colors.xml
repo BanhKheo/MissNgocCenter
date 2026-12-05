@@ -1,5 +1,5 @@
 <resources>
-    <!-- For the window theme and the old XML screens. Compose colors live in core/designsystem/theme/Color.kt. -->
+    <!-- For the window theme, notifications and the old XML screens. Compose colors live in core/designsystem/theme/Color.kt. -->
     <color name="brand">#1F44B5</color>
     <color name="paper">#EFF3FB</color>
     <color name="status_ok">#137536</color>
