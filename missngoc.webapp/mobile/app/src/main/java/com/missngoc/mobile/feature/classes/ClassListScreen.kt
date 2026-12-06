@@ -15,6 +15,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.missngoc.mobile.R
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import com.missngoc.mobile.core.designsystem.components.ConfirmDialog
+import com.missngoc.mobile.core.designsystem.components.LocalMessenger
+import com.missngoc.mobile.core.designsystem.components.MenuAction
+import com.missngoc.mobile.core.designsystem.components.OverflowMenu
+import com.missngoc.mobile.core.designsystem.components.PrimaryButton
 import com.missngoc.mobile.core.designsystem.components.AdaptiveList
 import com.missngoc.mobile.core.designsystem.components.Banner
 import com.missngoc.mobile.core.designsystem.components.BannerTone
@@ -34,10 +41,23 @@ import com.missngoc.mobile.data.remote.ClassDto
 import com.missngoc.mobile.feature.common.ListStatus
 import com.missngoc.mobile.feature.common.ListTexts
 
-/** Quản lý lớp học (UI-SCREENS.md section 9). Creating and archiving classes stays on the web for now. */
+/** Quản lý lớp học (UI-SCREENS.md section 9). */
 @Composable
-fun ClassListScreen(viewModel: ClassListViewModel, onOpen: (String) -> Unit) {
+fun ClassListScreen(viewModel: ClassListViewModel, onOpen: (String) -> Unit, onAdd: () -> Unit = {}) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val messenger = LocalMessenger.current
+    val context = LocalContext.current
+    LaunchedEffect(viewModel) { viewModel.events.collect { messenger?.show(it.resolve(context)) } }
+    state.confirmArchive?.let { c ->
+        ConfirmDialog(
+            title = stringResource(R.string.class_archive_title, c.name),
+            text = stringResource(R.string.class_archive_text),
+            confirmLabel = stringResource(R.string.archive),
+            onConfirm = viewModel::confirmArchive,
+            onDismiss = viewModel::dismissArchive,
+            destructive = true,
+        )
+    }
     ClassListContent(
         state = state,
         onSearch = viewModel::search,
@@ -48,6 +68,9 @@ fun ClassListScreen(viewModel: ClassListViewModel, onOpen: (String) -> Unit) {
         onRefresh = viewModel::refresh,
         onLoadMore = viewModel::loadMore,
         onOpen = onOpen,
+        onAdd = onAdd,
+        onArchive = viewModel::askArchive,
+        onReopen = viewModel::reopen,
     )
 }
 
@@ -62,6 +85,9 @@ fun ClassListContent(
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
     onOpen: (String) -> Unit,
+    onAdd: () -> Unit = {},
+    onArchive: (ClassDto) -> Unit = {},
+    onReopen: (ClassDto) -> Unit = {},
 ) {
     val page = state.page
     Column(Modifier.fillMaxSize()) {
@@ -74,6 +100,7 @@ fun ClassListContent(
                 onNearEnd = onLoadMore,
                 header = {
                     Column(verticalArrangement = Arrangement.spacedBy(Dimens.space8)) {
+                        if (state.canEdit) PrimaryButton(stringResource(R.string.add_class), onAdd, icon = R.drawable.ic_plus)
                         Filters(state, onSearch, onTeacher, onStatus, onTodayOnly)
                         ListStatus(
                             page = page,
@@ -95,7 +122,21 @@ fun ClassListContent(
                         Banner(stringResource(R.string.load_more_failed, error), BannerTone.Warning, actionLabel = stringResource(R.string.retry), onAction = onLoadMore)
                     }
                 },
-            ) { item -> ClassCard(item) { onOpen(item.id) } }
+            ) { item ->
+                val menu: (@Composable () -> Unit)? = if (state.canEdit) {
+                    {
+                        val active = item.status == "ACTIVE"
+                        OverflowMenu(
+                            stringResource(R.string.row_actions, item.name),
+                            listOf(
+                                if (active) MenuAction(stringResource(R.string.archive_class), R.drawable.ic_delete, danger = true) { onArchive(item) }
+                                else MenuAction(stringResource(R.string.reopen_class), R.drawable.ic_undo) { onReopen(item) },
+                            ),
+                        )
+                    }
+                } else null
+                ClassCard(item, menu) { onOpen(item.id) }
+            }
         }
     }
 }
@@ -145,7 +186,7 @@ private fun Filters(
 }
 
 @Composable
-private fun ClassCard(c: ClassDto, onClick: () -> Unit) {
+private fun ClassCard(c: ClassDto, menu: (@Composable () -> Unit)?, onClick: () -> Unit) {
     val owner = listOfNotNull(c.code, c.teacher?.fullName).joinToString(" · ").ifEmpty { stringResource(R.string.no_teacher) }
     val schedule = formatSchedule(c.scheduleDays, c.scheduleStart, c.scheduleEnd)
     ListCard(
@@ -153,6 +194,7 @@ private fun ClassCard(c: ClassDto, onClick: () -> Unit) {
         onClick = onClick,
         meta = if (schedule.isEmpty()) owner else "$owner\n$schedule",
         dimmed = c.status != "ACTIVE",
+        menu = menu,
     ) {
         if (c.status == "ACTIVE") StatusTag(stringResource(R.string.class_active), TagTone.Green)
         else StatusTag(stringResource(R.string.class_archived), TagTone.Blue)

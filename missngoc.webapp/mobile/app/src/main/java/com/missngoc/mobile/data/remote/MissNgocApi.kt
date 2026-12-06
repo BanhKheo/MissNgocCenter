@@ -63,6 +63,65 @@ interface MissNgocApi {
     @GET("exams/{id}")
     suspend fun exam(@Path("id") id: String): ApiResponse<ExamDto>
 
+    // ───── Phase 4. Bodies are built with [jsonBody], so a null clears a value instead of being left out. ─────
+
+    @POST("classes")
+    suspend fun createClass(@Body body: RequestBody): ApiResponse<ClassDto>
+
+    /** Edit, schedule, archive ({ status }). */
+    @PATCH("classes/{id}")
+    suspend fun updateClass(@Path("id") id: String, @Body body: RequestBody): ApiResponse<ClassDto>
+
+    /** CLS.AD, EXAM.AD, GRD.USER, RPT.AD, RPT.USER; not ATT.USER. */
+    @GET("classes/{classId}/students")
+    suspend fun students(@Path("classId") classId: String, @Query("includeLeft") includeLeft: Boolean = true): ApiResponse<List<StudentDto>>
+
+    @POST("classes/{classId}/students")
+    suspend fun createStudent(@Path("classId") classId: String, @Body body: RequestBody): ApiResponse<StudentDto>
+
+    @PATCH("students/{id}")
+    suspend fun updateStudent(@Path("id") id: String, @Body body: RequestBody): ApiResponse<StudentDto>
+
+    @POST("classes/{classId}/students/{studentId}/transfer") // 204
+    suspend fun transferStudent(@Path("classId") classId: String, @Path("studentId") studentId: String, @Body body: RequestBody): Response<Unit>
+
+    @DELETE("classes/{classId}/students/{studentId}") // 204
+    suspend fun removeStudent(@Path("classId") classId: String, @Path("studentId") studentId: String): Response<Unit>
+
+    @GET("classes/{id}/sessions")
+    suspend fun sessions(@Path("id") classId: String): ApiResponse<List<SessionDto>>
+
+    @GET("class-sessions/{id}")
+    suspend fun session(@Path("id") id: String): ApiResponse<SessionDetailDto>
+
+    /** { mode: "create" | "sync" } */
+    @POST("classes/{id}/sessions/generate")
+    suspend fun generateSessions(@Path("id") classId: String, @Body body: RequestBody): ApiResponse<GenerateResult>
+
+    /** { date: "yyyy-MM-dd" } */
+    @POST("classes/{id}/sessions")
+    suspend fun createSession(@Path("id") classId: String, @Body body: RequestBody): ApiResponse<SessionDto>
+
+    @DELETE("class-sessions/{id}")
+    suspend fun deleteSession(@Path("id") id: String): Response<Unit>
+
+    /** { items: [{ studentId, status, homework }] }; null clears a code. */
+    @PUT("class-sessions/{id}/attendance")
+    suspend fun setAttendance(@Path("id") id: String, @Body body: RequestBody): Response<Unit>
+
+    @POST("exams")
+    suspend fun createExam(@Body body: RequestBody): ApiResponse<ExamDto>
+
+    /** Edit, archive ({ status }). */
+    @PATCH("exams/{id}")
+    suspend fun updateExam(@Path("id") id: String, @Body body: RequestBody): ApiResponse<ExamDto>
+
+    @GET("assessment-categories")
+    suspend fun categories(): ApiResponse<List<CategoryDto>>
+
+    @GET("gradebook-template")
+    suspend fun gradebookTemplate(): ApiResponse<GradebookTemplateDto>
+
     @GET("exams/{examId}/submissions")
     suspend fun submissions(@Path("examId") examId: String): ApiResponse<List<SubmissionRowDto>>
 
@@ -131,3 +190,14 @@ fun answerJson(choice: String?): String =
     "{\"finalChoice\":${if (choice == null) "null" else ApiClient.moshi.adapter(String::class.java).toJson(choice)}}"
 
 fun answerBody(choice: String?): RequestBody = answerJson(choice).toRequestBody("application/json".toMediaType())
+
+/**
+ * A JSON body that keeps explicit nulls ("teacherId": null removes the teacher; "status": null clears an attendance
+ * code). Values: strings, numbers, booleans, null, lists and maps of those.
+ */
+fun jsonText(body: Map<String, Any?>): String {
+    val type = com.squareup.moshi.Types.newParameterizedType(Map::class.java, String::class.java, Any::class.java)
+    return ApiClient.moshi.adapter<Map<String, Any?>>(type).serializeNulls().toJson(body)
+}
+
+fun jsonBody(body: Map<String, Any?>): RequestBody = jsonText(body).toRequestBody("application/json".toMediaType())

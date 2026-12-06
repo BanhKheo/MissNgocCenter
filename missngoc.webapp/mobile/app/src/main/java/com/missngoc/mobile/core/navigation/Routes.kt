@@ -6,6 +6,7 @@ import com.missngoc.mobile.R
 import com.missngoc.mobile.core.auth.AccountItem
 import com.missngoc.mobile.core.auth.MainTab
 import com.missngoc.mobile.core.auth.PermissionGroups
+import com.missngoc.mobile.core.auth.Pms
 import kotlinx.serialization.Serializable
 
 // Type-safe routes, named after the web's paths (packages/core/src/routes.ts). Login and the forced password change
@@ -48,6 +49,22 @@ import kotlinx.serialization.Serializable
 // selected. Duyệt bài is a focused task: the bottom bar is hidden.
 @Serializable data class ReviewQueueRoute(val examId: String) // "/exams/:id/review"
 @Serializable data class SubmissionReviewRoute(val examId: String, val submissionId: String) // "/exams/:id/review/:submissionId"
+
+// Phase 4: forms and Buổi học also sit outside the tab graphs, opened from Lớp in Lớp học or Tổng quan. All are
+// focused tasks: the bottom bar is hidden.
+@Serializable data class ClassFormRoute(val id: String? = null) // "Thêm lớp học" / "Sửa lớp"
+/** "Thêm học sinh vào lớp" / "Sửa": the row's values travel with the route; the API has no single-student read. */
+@Serializable data class StudentFormRoute(
+    val classId: String,
+    val studentId: String? = null,
+    val code: String? = null,
+    val name: String? = null,
+    val dob: String? = null,
+    val phone: String? = null,
+)
+@Serializable data class SessionRoute(val classId: String, val sessionId: String) // "/classes/:id/sessions/:sessionId"
+@Serializable data class ExamFormRoute(val examId: String? = null, val classId: String? = null) // "Tạo / Sửa bài kiểm tra"
+@Serializable data class OpenExamRoute(val id: String) // "/exams/:id" from Buổi học, or a new exam
 
 // Under Tài khoản
 @Serializable data object AccountRoute
@@ -105,6 +122,10 @@ fun requiredFor(route: Any): List<String> = when (route) {
     is HomeClassRoute -> PermissionGroups.VIEW_CLASSES
     is ReviewQueueRoute -> PermissionGroups.CAPTURE
     is SubmissionReviewRoute -> PermissionGroups.VIEW_SUBMISSION
+    is ClassFormRoute, is StudentFormRoute -> listOf(Pms.CLS_AD)
+    is SessionRoute -> PermissionGroups.VIEW_CLASSES
+    is ExamFormRoute -> PermissionGroups.EDIT_EXAMS
+    is OpenExamRoute -> PermissionGroups.VIEW_EXAMS
     HomeRoute -> MainTab.Home.required
     ClassesRoute -> MainTab.Classes.required
     CaptureRoute, ReviewInboxRoute -> PermissionGroups.CAPTURE

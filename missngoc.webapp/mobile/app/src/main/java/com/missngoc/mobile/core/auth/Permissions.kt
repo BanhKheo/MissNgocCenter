@@ -24,6 +24,15 @@ object PermissionGroups {
     /** View a graded paper of one student. */
     val VIEW_SUBMISSION = listOf(Pms.GRD_USER, Pms.EXAM_AD) + VIEW_REPORT
 
+    /**
+     * The student list of a class (GET classes/:id/students). Not ATT.USER: the server refuses it, so a teacher with
+     * only ATT.USER sees Lớp without the Học sinh tab.
+     */
+    val VIEW_STUDENTS = listOf(Pms.CLS_AD, Pms.EXAM_AD, Pms.GRD_USER, Pms.RPT_AD, Pms.RPT_USER)
+
+    /** Create and edit exams: EXAM.AD; ATT.USER for manual exams (the server checks which). */
+    val EDIT_EXAMS = listOf(Pms.EXAM_AD, Pms.ATT_USER)
+
     /** Attendance, homework, sessions, manual scores. */
     val EDIT_SESSIONS = listOf(Pms.ATT_USER, Pms.GRD_USER)
 

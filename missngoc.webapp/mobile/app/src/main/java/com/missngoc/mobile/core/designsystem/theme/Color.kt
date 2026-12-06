@@ -116,3 +116,11 @@ internal val MissNgocColorScheme = lightColorScheme(
     inverseSurface = Ink, inverseOnSurface = InkText, inversePrimary = Accent, // Snackbar
     scrim = Color.Black,
 )
+
+/** A color from the server's gradebook template ("#C6EFCE"); null when missing or not #RRGGBB. Data, not a token. */
+fun serverColor(hex: String?): Color? {
+    if (hex == null || !SERVER_COLOR.matches(hex)) return null
+    return Color(0xFF000000 or hex.substring(1).toLong(16))
+}
+
+private val SERVER_COLOR = Regex("^#[0-9A-Fa-f]{6}$")

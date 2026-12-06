@@ -62,6 +62,8 @@ class ExamViewModel(
     private val loadExam: suspend (String) -> ExamDto,
     private val papers: PaperSource,
     private val grading: GradingSource,
+    /** "Lưu trữ bài" / "Mở lại bài": PATCH exams/:id { status }. */
+    private val setArchived: suspend (examId: String, archived: Boolean) -> Unit = { _, _ -> },
 ) : ViewModel() {
     private val _state = MutableStateFlow(ExamUiState())
     val uiState: StateFlow<ExamUiState> = _state.asStateFlow()
@@ -108,6 +110,21 @@ class ExamViewModel(
         }
         _state.update { it.copy(run = fresh) }
         if (fresh.finished) refresh(quiet = true)
+    }
+
+    /** "Lưu trữ bài" / "Mở lại bài", without a confirmation, as on the web; then the exam reloads. */
+    fun toggleArchive() {
+        val exam = _state.value.exam ?: return
+        viewModelScope.launch {
+            try {
+                setArchived(examId, exam.isOpen)
+                refresh(quiet = true)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _events.send(ExamEvent.Message(UiText.Raw(e.toUserMessage())))
+            }
+        }
     }
 
     fun refresh() {

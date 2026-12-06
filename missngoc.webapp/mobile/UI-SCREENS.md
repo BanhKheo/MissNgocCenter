@@ -286,6 +286,8 @@ Card: name; "{code} · {teacher}" or "Chưa có giáo viên", schedule on a seco
 
 Form "Thêm lớp học" / "Sửa lớp": Mã lớp (upper-case, optional, unique), Tên lớp (required), Giáo viên, Thứ học trong tuần, Giờ học. Saving a new class opens it.
 
+Built (phase 4): the card menu confirms "Lưu trữ lớp {name}?" with the web's text, then "Đã lưu trữ lớp {name}"; "Mở lại lớp" needs no confirmation. The list reloads after any change saved elsewhere (a form, Lớp).
+
 ## 10. Lớp
 
 Web: [ClassDetailPage](../apps/web/src/views/classes/ClassDetailPage.tsx). Title: class; subtitle: teacher, schedule, status. Menu (`CLS.AD`): Sửa, Lưu trữ / Mở lại. Tabs (scrollable; opens on **Học sinh**):
@@ -299,6 +301,16 @@ Web: [ClassDetailPage](../apps/web/src/views/classes/ClassDetailPage.tsx). Title
 | Kiểm tra | `EXAM.AD`: "Tạo bài kiểm tra". Cards: title; date · category · tối đa; tags Đã chấm, Nhập điểm tay, Đang mở / Đã lưu trữ |
 
 Student form: Họ và tên (required), Mã HS ("Để trống thì hệ thống tự tạo"), Ngày sinh, SĐT phụ huynh (10 digits starting with 0).
+
+Built (phase 4), with these choices:
+
+- The Học sinh tab needs `VIEW_STUDENTS` (`CLS.AD`, `EXAM.AD`, `GRD.USER`, `RPT.AD`, `RPT.USER`), the roles the server lets read the list. Without it (an `ATT.USER`-only teacher) the tab is hidden, Lớp opens on **Lịch học**, and Sĩ số comes from the class.
+- "Nhập từ Excel" (phase 6) and "Mở sổ điểm" (phase 5) are hidden until their screens exist.
+- The menu's Lưu trữ / Mở lại asks the web's question ("Lưu trữ lớp? Lớp sẽ ẩn khỏi danh sách, điểm vẫn giữ.", "Mở lại lớp này?") and then shows "Đã cập nhật".
+- "Chuyển lớp" opens a sheet of the other classes with "Điểm ở lớp cũ vẫn được giữ." and "Chuyển"; a refusal keeps the sheet open.
+- Lịch học: the weekly card keeps an unsaved draft through rotation and process death; it starts again when the saved schedule changes. "Tạo buổi theo lịch" and "Cập nhật buổi tương lai theo lịch" need a saved schedule. Sessions load 15 at a time as the list nears its end; changing the order starts again at 15. Session cards: "Buổi N", tags "Hôm nay" / "Buổi tới", "Dự kiến" / "Đã học", "Điểm danh x/y" or "Chưa điểm danh", and one tag per linked exam.
+- Kiểm tra: cards have a "Sửa bài kiểm tra" menu for `EXAM.AD`.
+- The forms (class, student, exam) are routes: full screen on compact, a dialog of at most 560dp when wider. The bottom bar is hidden on them and on Buổi học.
 
 **Nhập từ Excel** (students and answer keys; web [ImportModal](../apps/web/src/components/ImportModal.tsx)): full screen, steps down the page: required format, "Tải file mẫu", "Tạo prompt cho chatbot" (copy or share), choose `.xlsx`/`.csv` → preview: counts, file errors, rows with errors first → "Lưu N dòng" only when the whole file is valid.
 
@@ -325,6 +337,8 @@ Compact                              Medium / Expanded: two student columns,
 
 Codes, labels and colors come from `gradebook-template` (those above are examples). Tapping the selected code clears it. Edited rows are marked with a 3dp `primary` line and the text "Đã sửa" for TalkBack; the web uses the same line. "Lưu" sends only changes → "Đã lưu N học sinh". Counts update at once. Exam tags open the exam. View only without `EDIT_SESSIONS`.
 
+Built (phase 4): edits, "Còn lại" boxes and the search live in the saved state, so rotation and process death keep them. "Lưu" with nothing changed says "Không có thay đổi để lưu". After saving, the session reloads before the edits clear. Exam scores show "{score}/{max}", or "Đang chấm" while grading. View only: no "Còn lại" boxes and no save bar. Exams open from here on their own route, so Back returns to Buổi học.
+
 ## 12. Sổ điểm
 
 Web: [GradebookPage](../apps/web/src/views/gradebook/GradebookPage.tsx). A table in both orientations, as on the web's phone layout; landscape shows more columns.
@@ -349,9 +363,13 @@ Web: [ExamListPage](../apps/web/src/views/exams/ExamListPage.tsx). Opened from t
 
 Exam form ([ExamFormModal](../apps/web/src/views/exams/ExamFormModal.tsx)): Lớp (hidden when known), Tên bài kiểm tra, Ngày kiểm tra, Điểm tối đa (1–1000), Buổi học, Loại bài (trọng số). Date and session follow each other as on the web. Editing an AI exam adds Số câu and Bộ lựa chọn (locked once graded). Without `EXAM.AD`, only manual exams can be created.
 
+Built (phase 4): a new exam starts on today, links today's session if there is one, and takes the first Loại bài. Session options read "Buổi 12 · T3 24/11/2026", nearest to today first (the later one on a tie), after "Không gắn buổi học". Out-of-range numbers are brought into range on "Lưu", as antd's InputNumber does. "Lưu" on a new exam opens it ("Đã tạo bài kiểm tra"); on an edit it returns ("Đã lưu").
+
 ## 14. Bài kiểm tra
 
 Web: [ExamDetailPage](../apps/web/src/views/exams/ExamDetailPage.tsx). Title "Chấm bằng ảnh" or "Nhập điểm"; subtitle: exam, date, max, weight, session link. Menu: Xuất Excel (`VIEW_REPORT`, AI), Sửa thông tin bài, Mở bảng điểm, Lưu trữ bài / Mở lại bài.
+
+Built (phase 4): the menu "Cài đặt" holds Sửa thông tin bài and Lưu trữ bài / Mở lại bài, for `EXAM.AD`, or `ATT.USER` on a manual exam (as the web). Xuất Excel and Mở bảng điểm come with phase 5.
 
 Tabs, AI exam: **Bài làm (x/y)**, **Đáp án**, **Thống kê câu sai**. Manual exam: **Điểm**, **Thông tin**.
 

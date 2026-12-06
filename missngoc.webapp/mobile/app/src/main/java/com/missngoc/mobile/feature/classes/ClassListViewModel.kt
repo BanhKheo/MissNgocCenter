@@ -1,6 +1,15 @@
 package com.missngoc.mobile.feature.classes
 
 import androidx.lifecycle.ViewModel
+import com.missngoc.mobile.R
+import com.missngoc.mobile.core.util.UiText
+import com.missngoc.mobile.data.remote.toUserMessage
+import com.missngoc.mobile.data.repository.ClassroomSource
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.receiveAsFlow
 import androidx.lifecycle.viewModelScope
 import com.missngoc.mobile.data.remote.ClassDto
 import com.missngoc.mobile.data.remote.OptionDto
@@ -23,13 +32,29 @@ data class ClassListUiState(
     val canPickTeacher: Boolean = false,
     val teachers: List<OptionDto> = emptyList(),
     val page: PageState<ClassDto> = PageState(),
+    /** CLS.AD: "Thêm lớp học", card menu "Lưu trữ lớp" / "Mở lại lớp". */
+    val canEdit: Boolean = false,
+    /** "Lưu trữ lớp {name}?" is open. */
+    val confirmArchive: ClassDto? = null,
 ) {
     val filtered: Boolean get() = filter != ClassFilter()
 }
 
-/** Quản lý lớp học (web: ClassListPage.tsx): filters sent to the server, 20 classes a page. */
-class ClassListViewModel(private val source: ClassSource, canPickTeacher: Boolean) : ViewModel() {
-    private val form = MutableStateFlow(ClassListUiState(canPickTeacher = canPickTeacher))
+/**
+ * Quản lý lớp học (web: ClassListPage.tsx): filters sent to the server, 20 classes a page. With CLS.AD, classes are
+ * archived and reopened here; a change saved anywhere ([ClassroomSource.changes]) reloads the list.
+ */
+class ClassListViewModel(
+    private val source: ClassSource,
+    canPickTeacher: Boolean,
+    private val classroom: ClassroomSource? = null,
+    canEdit: Boolean = false,
+) : ViewModel() {
+    private val form = MutableStateFlow(ClassListUiState(canPickTeacher = canPickTeacher, canEdit = canEdit && classroom != null))
+    private val _events = Channel<UiText>(Channel.BUFFERED)
+
+    /** Results of actions for the Snackbar. */
+    val events: Flow<UiText> = _events.receiveAsFlow()
     private val pager = Pager<ClassFilter, ClassDto>(viewModelScope) { filter, page -> source.listClasses(filter, page) }
 
     val uiState: StateFlow<ClassListUiState> = combine(form, pager.state) { form, page -> form.copy(page = page) }
@@ -37,6 +62,7 @@ class ClassListViewModel(private val source: ClassSource, canPickTeacher: Boolea
 
     init {
         pager.reload(form.value.filter)
+        if (classroom != null) viewModelScope.launch { classroom.changes.drop(1).collect { pager.refresh() } }
         if (canPickTeacher) {
             viewModelScope.launch {
                 runCatching { source.teacherOptions() }.onSuccess { list -> form.update { it.copy(teachers = list) } }
@@ -64,6 +90,33 @@ class ClassListViewModel(private val source: ClassSource, canPickTeacher: Boolea
     private fun setFilter(change: (ClassFilter) -> ClassFilter) {
         form.update { it.copy(filter = change(it.filter)) }
         pager.reload(form.value.filter)
+    }
+
+    fun askArchive(c: ClassDto) = form.update { it.copy(confirmArchive = c) }
+
+    fun dismissArchive() = form.update { it.copy(confirmArchive = null) }
+
+    fun confirmArchive() {
+        val c = form.value.confirmArchive ?: return
+        form.update { it.copy(confirmArchive = null) }
+        setArchived(c, true)
+    }
+
+    /** "Mở lại lớp": no confirmation, as on the web. */
+    fun reopen(c: ClassDto) = setArchived(c, false)
+
+    private fun setArchived(c: ClassDto, archived: Boolean) {
+        val target = classroom ?: return
+        viewModelScope.launch {
+            try {
+                target.setClassArchived(c.id, archived)
+                _events.send(UiText.Res(if (archived) R.string.class_archived_done else R.string.class_reopened_done, listOf(c.name)))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _events.send(UiText.Raw(e.toUserMessage()))
+            }
+        }
     }
 
     fun loadMore() = pager.loadMore()

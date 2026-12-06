@@ -63,6 +63,8 @@ data class ExamDto(
     val answerKeys: List<AnswerKeySummary> = emptyList(),
     /** Papers by status (SubmissionStatus → count) plus "total". */
     val counts: Map<String, Int> = emptyMap(),
+    /** Choice letters of an AI exam: "ABCD" or "ABCDE". */
+    val options: String? = null,
 )
 
 data class ClassRef(val id: String, val name: String)
@@ -159,3 +161,73 @@ data class GradingRunDto(
     val finished: Boolean,
     val counts: Map<String, Int>,
 )
+
+// ───── Phase 4: classes, students, sessions, attendance, exam forms ─────
+
+/** A student of a class (GET classes/:id/students?includeLeft=true), as the web's StudentRow. */
+data class StudentDto(
+    val id: String,
+    val studentCode: String,
+    val fullName: String,
+    val dob: String? = null,
+    val parentPhone: String? = null,
+    val joinedAt: String? = null,
+    /** Set when the student left the class or moved to another one. */
+    val leftAt: String? = null,
+)
+
+/** A session of a class (GET classes/:id/sessions), as the web's SessionRow. */
+data class SessionDto(
+    val id: String,
+    val date: String,
+    val note: String? = null,
+    /** Number of the session in the whole course, from 1. */
+    val number: Int,
+    val attendanceCount: Int = 0,
+    val exams: List<SessionExamRef> = emptyList(),
+)
+
+data class SessionExamRef(val id: String, val title: String)
+
+/** GET class-sessions/:id, as the web's SessionDetail. */
+data class SessionDetailDto(
+    val id: String,
+    val classId: String,
+    val className: String,
+    val date: String,
+    val note: String? = null,
+    val number: Int,
+    val total: Int = 0,
+    val exams: List<SessionExam> = emptyList(),
+    val students: List<SessionStudent> = emptyList(),
+)
+
+data class SessionExam(val id: String, val title: String, val maxScore: Double, val gradingMode: String = "AI")
+
+data class SessionStudent(
+    val studentId: String,
+    val studentCode: String,
+    val fullName: String,
+    val status: String? = null,
+    val homework: String? = null,
+    /** By exam id. */
+    val scores: Map<String, ScoreCell> = emptyMap(),
+)
+
+data class ScoreCell(val status: String, val score: Double? = null)
+
+/** POST classes/:id/sessions/generate. */
+data class GenerateResult(val created: Int, val removed: Int)
+
+/** Loại bài (GET assessment-categories). */
+data class CategoryDto(val id: String, val name: String, val weight: Double, val sortOrder: Int = 0)
+
+/** The parts of GET gradebook-template that Buổi học uses: codes, labels and colors. */
+data class GradebookTemplateDto(
+    val attendanceCodes: List<AttendanceCode> = emptyList(),
+    val homeworkCodes: List<HomeworkCode> = emptyList(),
+)
+
+data class AttendanceCode(val code: String, val label: String, val present: Boolean = false, val fill: String? = null, val font: String? = null)
+
+data class HomeworkCode(val code: String, val label: String, val fill: String? = null, val font: String? = null)

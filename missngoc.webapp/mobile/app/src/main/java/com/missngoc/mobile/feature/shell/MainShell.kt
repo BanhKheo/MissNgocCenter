@@ -29,6 +29,10 @@ import com.missngoc.mobile.core.navigation.ClassExamRoute
 import com.missngoc.mobile.core.navigation.ExamRoute
 import com.missngoc.mobile.core.navigation.StudentCaptureRoute
 import com.missngoc.mobile.core.navigation.SubmissionReviewRoute
+import com.missngoc.mobile.core.navigation.ClassFormRoute
+import com.missngoc.mobile.core.navigation.ExamFormRoute
+import com.missngoc.mobile.core.navigation.SessionRoute
+import com.missngoc.mobile.core.navigation.StudentFormRoute
 import com.missngoc.mobile.core.designsystem.components.TabBadge
 import com.missngoc.mobile.feature.review.reviewTotal
 import androidx.compose.runtime.mutableStateOf
@@ -140,7 +144,11 @@ fun MainShell(user: AuthUser, @StringRes message: Int?, onMessageShown: () -> Un
 
     val focusedTask = destination?.hasRoute(ChangePasswordRoute::class) == true ||
         destination?.hasRoute(StudentCaptureRoute::class) == true ||
-        destination?.hasRoute(SubmissionReviewRoute::class) == true
+        destination?.hasRoute(SubmissionReviewRoute::class) == true ||
+        destination?.hasRoute(ClassFormRoute::class) == true ||
+        destination?.hasRoute(StudentFormRoute::class) == true ||
+        destination?.hasRoute(SessionRoute::class) == true ||
+        destination?.hasRoute(ExamFormRoute::class) == true
     val showBar = !focusedTask && !WindowInsets.isImeVisible
     val barMs = if (animationsEnabled()) Motion.BAR_MS else 0
 

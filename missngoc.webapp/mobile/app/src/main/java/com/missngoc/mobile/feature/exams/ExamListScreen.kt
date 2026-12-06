@@ -16,6 +16,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.missngoc.mobile.R
+import com.missngoc.mobile.core.designsystem.components.PrimaryButton
 import com.missngoc.mobile.core.designsystem.components.AdaptiveList
 import com.missngoc.mobile.core.designsystem.components.Banner
 import com.missngoc.mobile.core.designsystem.components.BannerTone
@@ -97,9 +98,18 @@ class ExamListViewModel(private val source: ExamListSource) : ViewModel() {
 }
 
 @Composable
-fun ExamListScreen(viewModel: ExamListViewModel, onOpen: (String) -> Unit, onBack: (() -> Unit)? = null) {
+fun ExamListScreen(
+    viewModel: ExamListViewModel,
+    onOpen: (String) -> Unit,
+    onBack: (() -> Unit)? = null,
+    /** "Tạo bài kiểm tra" (EXAM.AD), with the class filter as the known class. */
+    onCreate: ((classId: String?) -> Unit)? = null,
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    ExamListContent(state, viewModel::search, viewModel::setClass, viewModel::setStatus, viewModel::clearFilters, viewModel::refresh, viewModel::loadMore, onOpen, onBack)
+    ExamListContent(
+        state, viewModel::search, viewModel::setClass, viewModel::setStatus, viewModel::clearFilters, viewModel::refresh, viewModel::loadMore, onOpen, onBack,
+        onCreate = onCreate?.let { create -> { create(state.filter.classId) } },
+    )
 }
 
 @Composable
@@ -114,6 +124,7 @@ fun ExamListContent(
     onOpen: (String) -> Unit,
     /** Opened from Tổng quan: a Back arrow; as a tab: none. */
     onBack: (() -> Unit)? = null,
+    onCreate: (() -> Unit)? = null,
 ) {
     val page = state.page
     Column(Modifier.fillMaxSize()) {
@@ -126,6 +137,7 @@ fun ExamListContent(
                 onNearEnd = onLoadMore,
                 header = {
                     Column(verticalArrangement = Arrangement.spacedBy(Dimens.space8)) {
+                        if (onCreate != null) PrimaryButton(stringResource(R.string.create_exam), onCreate, icon = R.drawable.ic_plus)
                         Filters(state, onSearch, onClass, onStatus)
                         ListStatus(
                             page = page,

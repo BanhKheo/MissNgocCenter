@@ -1,5 +1,6 @@
 package com.missngoc.mobile.core.designsystem.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -45,6 +46,9 @@ fun MissNgocTopBar(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
+    /** Forms close with an X ("Đóng") instead of the back arrow. */
+    @DrawableRes backIcon: Int = R.drawable.ic_arrow_left,
+    backLabel: String = stringResource(R.string.back),
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val colors = MissNgocTheme.colors
@@ -61,8 +65,8 @@ fun MissNgocTopBar(
                 if (onBack != null) {
                     IconButton(onClick = onBack) {
                         Icon(
-                            painterResource(R.drawable.ic_arrow_left),
-                            contentDescription = stringResource(R.string.back),
+                            painterResource(backIcon),
+                            contentDescription = backLabel,
                             tint = colors.heading,
                             modifier = Modifier.size(Dimens.barIcon),
                         )

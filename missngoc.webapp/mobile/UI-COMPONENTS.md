@@ -2,7 +2,7 @@
 
 Shared composables in `core/designsystem/components/`. Tokens, type and shapes are defined in [UI-STYLE.md](UI-STYLE.md); screens that use these are in [UI-SCREENS.md](UI-SCREENS.md).
 
-**Built (05/12/2026, phases 1 to 3):** `ZoomablePhoto`, `AnswerCell` and the bottom bar badge in phase 3; `GridPaper`, `InkBlock`, `BubbleMeter`, `LoginArt`, `ListCard`, `StudentRow`, `AdaptiveList`, `LoadingCards`, `EmptyState`, `StatusTag`, `SubmissionStatusTag`, `ScoreBadge`, `StatTile`, `StatTileRow`, `PhotoThumb`, `CropBox`, the buttons, `ConfirmDialog`, `LabeledField`, `PasswordField`, `SearchField`, `SelectField`, `FilterMenu`, `Banner`, `MissNgocSnackbarHost`, `MissNgocBottomBar`, `MissNgocTabs`, `MissNgocTopBar`. Not yet built: the rest. Where the built code differs from this page, the difference is noted under the component.
+**Built (06/12/2026, phases 1 to 4):** `FormScaffold`, `UnsavedGuard`, `DateField`, `TimeRangeField`, `CodeChips`, `SaveBar`, `SegmentedChoice`, `CheckboxRow`, `MultiChoiceChips` and `OverflowMenu` in phase 4; `ZoomablePhoto`, `AnswerCell` and the bottom bar badge in phase 3; `GridPaper`, `InkBlock`, `BubbleMeter`, `LoginArt`, `ListCard`, `StudentRow`, `AdaptiveList`, `LoadingCards`, `EmptyState`, `StatusTag`, `SubmissionStatusTag`, `ScoreBadge`, `StatTile`, `StatTileRow`, `PhotoThumb`, `CropBox`, the buttons, `ConfirmDialog`, `LabeledField`, `PasswordField`, `SearchField`, `SelectField`, `FilterMenu`, `Banner`, `MissNgocSnackbarHost`, `MissNgocBottomBar`, `MissNgocTabs`, `MissNgocTopBar`. Not yet built: the rest. Where the built code differs from this page, the difference is noted under the component.
 
 Rules for every component:
 
@@ -125,8 +125,11 @@ fun ListCard(
     title: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     meta: String? = null, dimmed: Boolean = false,
     tags: (@Composable FlowRowScope.() -> Unit)? = null,
+    menu: (@Composable () -> Unit)? = null,
 )
 ```
+
+Built, one exception to "no icon button inside": `menu` puts an `OverflowMenu` beside the title, for the card menus the web has as row actions (Lưu trữ lớp / Mở lại lớp, Sửa bài kiểm tra). The card stays the button; the 48dp menu button is its own target.
 
 ### `StudentRow`
 
@@ -240,6 +243,7 @@ Header row and first column stay; body scrolls both ways and only visible cells 
 | `AccentButton` | Pill, `accent`, `onAccent` | Main action inside an `InkBlock` (replaces `PrimaryButton` on that screen) |
 | `MissNgocTextButton` | `primary` text | "Xoá bộ lọc", "Thử lại" in a banner |
 | `DangerTextButton` | `danger` text | Confirm in destructive dialogs |
+| `OverflowMenu` | 48dp "⋮" button opening a Material menu of `MenuAction(label, icon, danger, enabled, onClick)` | Top bar and card menus (`Menus.kt`); the description names the object: "Thao tác với buổi 12" |
 | `RowAction` | 48dp `IconButton` | Retry, delete; description required |
 
 All take `loading` and `enabled`. Labels never change while loading. Two buttons in a row share the width; they stack below 320dp or at font scale 1.5.
@@ -274,13 +278,19 @@ Built: `FilterToggle(label, checked, onChange, modifier, icon)` for on/off filte
 
 Read-only fields that open Material pickers; values as `dd/MM/yyyy`, `HH:mm – HH:mm`, `MM/yyyy`. Dates are calendar dates, never shifted by time zone.
 
+Built: `DateField(label, value, onChange, modifier, enabled, clearable)` and `TimeRangeField(label, start, end, onChange, modifier, enabled)`. Dates are `yyyy-MM-dd` strings; the picker's UTC midnight converts with `dateOfUtcMillis` / `utcMillisOf` (`core/util/Dates.kt`, no `java.time` on API 24). The range opens the start picker, then the end one. The Material time picker has no minute step, so a picked time is rounded down to 5 minutes (`fiveMinutes`), the web's `minuteStep={5}`. `MonthField` is not built yet.
+
 ### `FormScaffold`, `UnsavedGuard`
 
 `FormScaffold`: full-screen form with close, title and save action on compact; dialog of at most 560dp when wider. Error banner at the top. `UnsavedGuard(dirty)` intercepts Back, bottom tabs and logout with the web's dialog.
 
+Built: `FormScaffold(title, onClose, onSave, saving, saveEnabled, error, content)` is a navigation route, not a dialog destination: on a wider window it draws a scrim and a card of at most 560dp with "Huỷ" / "Lưu" under the fields. The bottom bar is hidden on form routes. `FieldGroup(label, hint, error)` wraps a field that is not a text field; `CheckboxRow` and `MultiChoiceChips` are the web's `Checkbox` and `Checkbox.Group`. `UnsavedGuard(dirty, asking, onAsk, onStay, onLeave)` takes Back and the system gesture; the bottom bar is hidden on Buổi học, so tabs and logout cannot be reached with changes.
+
 ### `CodeChips`
 
 Attendance and homework codes: bold code and label, 48dp target, `Field` shape, wraps. Selected: the code's own colors from the server, or `primary`. Tapping again clears. `Role.RadioButton` inside a named group: "Điểm danh {student}".
+
+Built: `CodeChips(groupLabel, codes, selected, onTap, modifier, enabled)` with `CodeChip(code, label, fill, font)`; `serverColor("#RRGGBB")` turns the template's colors into `Color`, anything else gives the default look. Each chip reads "P, Có mặt" with "Đã chọn" / "Chưa chọn". An edited row gets `Modifier.editedLine(edited, color)` and the state "Đã sửa".
 
 ### `AnswerBubbles`
 
@@ -323,6 +333,8 @@ Built: one host in the shell, reached through `LocalMessenger` (`Messenger.show(
 ### `SaveBar`
 
 At the bottom, above the system bar, in place of the bottom bar: `surface`, 1dp `border`, `Panel` shape. Left: "3 học sinh có thay đổi chưa lưu" (polite live region). Right: "Bỏ thay đổi", "Lưu". Leaves 76dp on the right for the AI button on compact.
+
+Built: `SaveBar(text, dirty, onDiscard, onSave, modifier, saving)`. No space is kept for the AI button yet (phase 7).
 
 ### Progress
 

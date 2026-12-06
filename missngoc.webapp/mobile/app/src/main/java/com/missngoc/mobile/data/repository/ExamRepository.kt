@@ -42,11 +42,12 @@ class ExamRepository(
     suspend fun examsOfClass(classId: String): Paged<ExamDto> = api.exams(classId, pageSize = 100).requireData()
 
     /** One exam; the saved copy (if Chụp bài saved one) gets the new counts. */
-    suspend fun exam(id: String): ExamDto {
-        val exam = api.exam(id).requireData()
+    suspend fun exam(id: String): ExamDto = api.exam(id).requireData().also { remember(it) }
+
+    /** Updates the copy Chụp bài saved of [exam], if there is one. */
+    suspend fun remember(exam: ExamDto) {
         val classId = exam.classRef?.id
-        if (classId != null && db.examDao().get(id) != null) db.examDao().insert(exam.toEntity(classId))
-        return exam
+        if (classId != null && db.examDao().get(exam.id) != null) db.examDao().insert(exam.toEntity(classId))
     }
 
     fun observeSaved(id: String): Flow<ExamEntity?> = db.examDao().observe(id)

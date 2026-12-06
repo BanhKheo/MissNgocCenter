@@ -57,6 +57,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.work.WorkInfo
 import com.missngoc.mobile.R
+import com.missngoc.mobile.core.designsystem.components.MenuAction
+import com.missngoc.mobile.core.designsystem.components.OverflowMenu
 import com.missngoc.mobile.appContainer
 import com.missngoc.mobile.core.designsystem.components.AccentButton
 import com.missngoc.mobile.core.designsystem.components.Banner
@@ -95,7 +97,13 @@ import com.missngoc.mobile.util.formatScore
 import kotlinx.coroutines.launch
 
 /** What the account may do on this exam: grade and review (GRD.USER), view a graded paper (VIEW_SUBMISSION). */
-data class ExamAbilities(val canGrade: Boolean, val canView: Boolean = canGrade)
+data class ExamAbilities(
+    val canGrade: Boolean,
+    val canView: Boolean = canGrade,
+    /** EXAM.AD; with [attendance] (ATT.USER) a manual exam can be edited too (ExamDetailPage.tsx). */
+    val examAdmin: Boolean = false,
+    val attendance: Boolean = false,
+)
 
 /** Bài kiểm tra (UI-SCREENS.md section 14). Phase 2: Bài làm; Đáp án and Thống kê câu sai say they are on the web. */
 @Composable
@@ -107,6 +115,7 @@ fun ExamScreen(
     onCapture: (examId: String, studentId: String?) -> Unit,
     onReview: () -> Unit = {},
     onOpenPaper: (submissionId: String) -> Unit = {},
+    onEditExam: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -169,6 +178,8 @@ fun ExamScreen(
             clearImages = viewModel::askClear,
             review = onReview,
             openPaper = { row -> row.submissionId?.let(onOpenPaper) },
+            editExam = onEditExam,
+            toggleArchive = viewModel::toggleArchive,
         ),
     )
 
@@ -237,6 +248,10 @@ data class ExamActions(
     val review: () -> Unit = {},
     /** Duyệt bài of one paper: row tap, "Xem bài đã chấm", "Sửa kết quả chấm". */
     val openPaper: (SubmissionRowDto) -> Unit = {},
+    /** Menu "Sửa thông tin bài". */
+    val editExam: () -> Unit = {},
+    /** Menu "Lưu trữ bài" / "Mở lại bài". */
+    val toggleArchive: () -> Unit = {},
 )
 
 @Composable
@@ -248,6 +263,22 @@ fun ExamContent(state: ExamUiState, abilities: ExamAbilities, watching: Boolean,
             title = stringResource(if (exam?.isManual == true) R.string.exam_title_manual else R.string.exam_title_ai),
             subtitle = exam?.let { subtitleOf(it) },
             onBack = onBack,
+            actions = {
+                // "Mở bảng điểm" comes with Bảng điểm in phase 5
+                if (exam != null && canEditExam(exam, abilities.examAdmin, abilities.attendance)) {
+                    OverflowMenu(
+                        stringResource(R.string.exam_settings),
+                        listOf(
+                            MenuAction(stringResource(R.string.edit_exam_info), R.drawable.ic_edit, onClick = actions.editExam),
+                            MenuAction(
+                                stringResource(if (exam.isOpen) R.string.archive_exam else R.string.reopen_exam),
+                                if (exam.isOpen) R.drawable.ic_inbox else R.drawable.ic_undo,
+                                onClick = actions.toggleArchive,
+                            ),
+                        ),
+                    )
+                }
+            },
         )
         if (exam == null) {
             Column(Modifier.padding(Dimens.screenPadding)) {

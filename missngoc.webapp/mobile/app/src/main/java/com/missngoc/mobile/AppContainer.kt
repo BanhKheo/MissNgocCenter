@@ -11,6 +11,7 @@ import com.missngoc.mobile.data.remote.MissNgocApi
 import com.missngoc.mobile.data.remote.SessionEvents
 import com.missngoc.mobile.data.repository.AuthRepository
 import com.missngoc.mobile.data.repository.ClassRepository
+import com.missngoc.mobile.data.repository.ClassroomRepository
 import com.missngoc.mobile.data.repository.ExamRepository
 import com.missngoc.mobile.data.repository.GradingRepository
 import com.missngoc.mobile.data.repository.OpenExamsStore
@@ -61,6 +62,7 @@ class AppContainer(context: Context) {
     val links = AppLinks()
     val classRepository = ClassRepository(api, database)
     val examRepository = ExamRepository(api, database)
+    val classroomRepository = ClassroomRepository(api, examRepository)
     val uploadRepository = UploadRepository(appContext, api, database, sessionStore, uploadRecovery)
     val submissionRepository = SubmissionRepository(api, database, uploadRepository)
     val gradingRepository = GradingRepository(appContext, api)

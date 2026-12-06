@@ -61,6 +61,8 @@ fun ListCard(
     modifier: Modifier = Modifier,
     meta: String? = null,
     dimmed: Boolean = false,
+    /** A 48dp menu button at the top right, for cards with actions ("Lưu trữ lớp", "Sửa bài kiểm tra"). */
+    menu: (@Composable () -> Unit)? = null,
     tags: (@Composable FlowRowScope.() -> Unit)? = null,
 ) {
     val colors = MissNgocTheme.colors
@@ -79,11 +81,18 @@ fun ListCard(
                 else Modifier
             )
             .semantics(mergeDescendants = true) { }
-            .padding(horizontal = Dimens.space16, vertical = 14.dp),
+            .padding(start = Dimens.space16, end = if (menu != null) Dimens.space4 else Dimens.space16, top = 14.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(Dimens.space4),
     ) {
-        Text(title, style = MaterialTheme.typography.bodyLarge, color = colors.heading)
-        if (meta != null) Text(meta, style = MaterialTheme.typography.bodySmall, color = colors.muted)
+        if (menu == null) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = colors.heading)
+        } else {
+            androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Top) {
+                Text(title, style = MaterialTheme.typography.bodyLarge, color = colors.heading, modifier = Modifier.weight(1f).padding(top = 12.dp))
+                menu()
+            }
+        }
+        if (meta != null) Text(meta, style = MaterialTheme.typography.bodySmall, color = colors.muted, modifier = Modifier.padding(end = if (menu != null) Dimens.space12 else 0.dp))
         if (tags != null) {
             FlowRow(
                 Modifier.padding(top = Dimens.space4),

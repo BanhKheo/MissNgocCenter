@@ -39,6 +39,17 @@ import com.missngoc.mobile.feature.classes.ClassListScreen
 import com.missngoc.mobile.feature.classes.ClassListViewModel
 import com.missngoc.mobile.feature.classes.ClassScreen
 import com.missngoc.mobile.feature.classes.ClassViewModel
+import com.missngoc.mobile.feature.classes.ClassAbilities
+import com.missngoc.mobile.feature.classes.ClassFormScreen
+import com.missngoc.mobile.feature.classes.ClassFormViewModel
+import com.missngoc.mobile.feature.classes.ClassLinks
+import com.missngoc.mobile.feature.classes.SessionScreen
+import com.missngoc.mobile.feature.classes.SessionViewModel
+import com.missngoc.mobile.feature.classes.StudentFormScreen
+import com.missngoc.mobile.feature.classes.StudentFormViewModel
+import com.missngoc.mobile.feature.exams.ExamFormScreen
+import com.missngoc.mobile.feature.exams.ExamFormViewModel
+import com.missngoc.mobile.data.remote.StudentDto
 import com.missngoc.mobile.feature.exams.ExamAbilities
 import com.missngoc.mobile.feature.exams.ExamListScreen
 import com.missngoc.mobile.feature.exams.ExamListViewModel
@@ -60,8 +71,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /**
- * Every screen after sign-in, one nested graph per bottom tab, plus the review screens that any tab opens. Phase 3
- * adds Tổng quan, Cần duyệt, Bài cần duyệt and Duyệt bài; screens of later phases are placeholders that say the function is still on the web. A route opened without its permission shows "Không có quyền".
+ * Every screen after sign-in, one nested graph per bottom tab, plus the review screens, forms and Buổi học that any
+ * tab opens. Phase 4 adds Lớp's tabs, Buổi học and the class, student and exam forms; screens of later phases are placeholders that say the function is still on the web. A route opened without its permission shows "Không có quyền".
  */
 @Composable
 fun MissNgocNavHost(
@@ -108,35 +119,35 @@ fun MissNgocNavHost(
             }
             composable<HomeExamsRoute> {
                 Guarded(HomeExamsRoute, permissions, back) {
-                    ExamListRoute(onBack = back) { id -> navController.navigate(HomeExamRoute(id)) }
+                    ExamListRoute(onBack = back, permissions, navController) { id -> navController.navigate(HomeExamRoute(id)) }
                 }
             }
             composable<HomeExamRoute> { entry ->
                 val route = entry.toRoute<HomeExamRoute>()
-                Guarded(route, permissions, back) { ExamRouteScreen(route.id, permissions, back, onOpenCapture, review) }
+                Guarded(route, permissions, back) { ExamRouteScreen(route.id, permissions, back, onOpenCapture, review, navController) }
             }
             composable<HomeClassRoute> { entry ->
                 val route = entry.toRoute<HomeClassRoute>()
                 Guarded(route, permissions, back) {
-                    ClassRouteScreen(route.id, back) { examId -> navController.navigate(HomeExamRoute(examId)) }
+                    ClassRouteScreen(route.id, permissions, navController, back) { examId -> navController.navigate(HomeExamRoute(examId)) }
                 }
             }
         }
         navigation<ClassesGraph>(startDestination = ClassesRoute) {
             composable<ClassesRoute> {
                 Guarded(ClassesRoute, permissions, onBack = null) {
-                    ClassListRoute(permissions) { id -> navController.navigate(ClassRoute(id)) }
+                    ClassListRoute(permissions, onAdd = { navController.navigate(ClassFormRoute()) }) { id -> navController.navigate(ClassRoute(id)) }
                 }
             }
             composable<ClassRoute> { entry ->
                 val route = entry.toRoute<ClassRoute>()
                 Guarded(route, permissions, back) {
-                    ClassRouteScreen(route.id, back) { examId -> navController.navigate(ClassExamRoute(examId)) }
+                    ClassRouteScreen(route.id, permissions, navController, back) { examId -> navController.navigate(ClassExamRoute(examId)) }
                 }
             }
             composable<ClassExamRoute> { entry ->
                 val route = entry.toRoute<ClassExamRoute>()
-                Guarded(route, permissions, back) { ExamRouteScreen(route.id, permissions, back, onOpenCapture, review) }
+                Guarded(route, permissions, back) { ExamRouteScreen(route.id, permissions, back, onOpenCapture, review, navController) }
             }
         }
         navigation<CaptureGraph>(startDestination = CaptureRoute) {
@@ -163,7 +174,7 @@ fun MissNgocNavHost(
             }
             composable<CaptureExamRoute> { entry ->
                 val route = entry.toRoute<CaptureExamRoute>()
-                Guarded(route, permissions, back) { ExamRouteScreen(route.id, permissions, back, onOpenCapture, review) }
+                Guarded(route, permissions, back) { ExamRouteScreen(route.id, permissions, back, onOpenCapture, review, navController) }
             }
         }
         navigation<ReviewInboxGraph>(startDestination = ReviewInboxRoute) {
@@ -194,15 +205,61 @@ fun MissNgocNavHost(
                 SubmissionReviewScreen(viewModel, back)
             }
         }
+        composable<ClassFormRoute> { entry ->
+            val route = entry.toRoute<ClassFormRoute>()
+            Guarded(route, permissions, back) {
+                val container = LocalContext.current.appContainer
+                val viewModel = viewModel { ClassFormViewModel(route.id, createSavedStateHandle(), container.classroomRepository) }
+                ClassFormScreen(viewModel, onClose = back) { saved ->
+                    val newId = saved.classId
+                    // "Đã tạo lớp" opens the new class; "Đã lưu lớp" returns to it
+                    if (newId != null) navController.navigate(ClassRoute(newId)) { popUpTo<ClassFormRoute> { inclusive = true } } else back()
+                }
+            }
+        }
+        composable<StudentFormRoute> { entry ->
+            val route = entry.toRoute<StudentFormRoute>()
+            Guarded(route, permissions, back) {
+                val container = LocalContext.current.appContainer
+                val student = route.studentId?.let { StudentDto(it, route.code.orEmpty(), route.name.orEmpty(), route.dob, route.phone) }
+                val viewModel = viewModel { StudentFormViewModel(route.classId, student, createSavedStateHandle(), container.classroomRepository) }
+                StudentFormScreen(viewModel, onClose = back)
+            }
+        }
+        composable<SessionRoute> { entry ->
+            val route = entry.toRoute<SessionRoute>()
+            Guarded(route, permissions, back) {
+                val container = LocalContext.current.appContainer
+                val canEdit = permissions.hasAny(PermissionGroups.EDIT_SESSIONS)
+                val viewModel = viewModel { SessionViewModel(route.sessionId, createSavedStateHandle(), container.classroomRepository, canEdit) }
+                SessionScreen(viewModel, onBack = back) { examId -> navController.navigate(OpenExamRoute(examId)) }
+            }
+        }
+        composable<ExamFormRoute> { entry ->
+            val route = entry.toRoute<ExamFormRoute>()
+            Guarded(route, permissions, back) {
+                val container = LocalContext.current.appContainer
+                val canAi = Pms.EXAM_AD in permissions
+                val viewModel = viewModel { ExamFormViewModel(route.examId, route.classId, createSavedStateHandle(), container.classroomRepository, canAi) }
+                ExamFormScreen(viewModel, onClose = back) { saved ->
+                    // A new exam opens its Bài kiểm tra screen
+                    if (saved.created) navController.navigate(OpenExamRoute(saved.examId)) { popUpTo<ExamFormRoute> { inclusive = true } } else back()
+                }
+            }
+        }
+        composable<OpenExamRoute> { entry ->
+            val route = entry.toRoute<OpenExamRoute>()
+            Guarded(route, permissions, back) { ExamRouteScreen(route.id, permissions, back, onOpenCapture, review, navController) }
+        }
         navigation<ExamsGraph>(startDestination = ExamsRoute) {
             composable<ExamsRoute> {
                 Guarded(ExamsRoute, permissions, onBack = null) {
-                    ExamListRoute(onBack = null) { id -> navController.navigate(ExamRoute(id)) }
+                    ExamListRoute(onBack = null, permissions, navController) { id -> navController.navigate(ExamRoute(id)) }
                 }
             }
             composable<ExamRoute> { entry ->
                 val route = entry.toRoute<ExamRoute>()
-                Guarded(route, permissions, back) { ExamRouteScreen(route.id, permissions, back, onOpenCapture, review) }
+                Guarded(route, permissions, back) { ExamRouteScreen(route.id, permissions, back, onOpenCapture, review, navController) }
             }
         }
         tabRoot(UsersGraph, UsersTabRoute, R.string.title_users, permissions)
@@ -228,25 +285,53 @@ fun MissNgocNavHost(
 // ───── Screens with their ViewModels, built from the app container ─────
 
 @Composable
-private fun ClassListRoute(permissions: List<String>, onOpen: (String) -> Unit) {
+private fun ClassListRoute(permissions: List<String>, onAdd: () -> Unit, onOpen: (String) -> Unit) {
     val container = LocalContext.current.appContainer
     val canPickTeacher = permissions.any { it == Pms.CLS_AD || it == Pms.USER_AD }
-    val viewModel = viewModel { ClassListViewModel(container.classRepository, canPickTeacher) }
-    ClassListScreen(viewModel, onOpen)
+    val canEdit = Pms.CLS_AD in permissions
+    val viewModel = viewModel { ClassListViewModel(container.classRepository, canPickTeacher, container.classroomRepository, canEdit) }
+    ClassListScreen(viewModel, onOpen, onAdd)
 }
 
 @Composable
-private fun ClassRouteScreen(id: String, onBack: () -> Unit, onOpenExam: (String) -> Unit) {
+private fun ClassRouteScreen(
+    id: String,
+    permissions: List<String>,
+    navController: NavHostController,
+    onBack: () -> Unit,
+    onOpenExam: (String) -> Unit,
+) {
     val container = LocalContext.current.appContainer
-    val viewModel = viewModel { ClassViewModel(id, container.classRepository::classDetail, container.examRepository::examsOfClass) }
-    ClassScreen(viewModel, onBack, onOpenExam)
+    val abilities = ClassAbilities(
+        canEditClass = Pms.CLS_AD in permissions,
+        canStudents = permissions.hasAny(PermissionGroups.VIEW_STUDENTS),
+        canSessions = permissions.hasAny(PermissionGroups.EDIT_SESSIONS),
+        canExam = Pms.EXAM_AD in permissions,
+    )
+    val viewModel = viewModel { ClassViewModel(id, createSavedStateHandle(), container.classroomRepository, abilities) }
+    ClassScreen(
+        viewModel,
+        ClassLinks(
+            back = onBack,
+            edit = { navController.navigate(ClassFormRoute(id)) },
+            addStudent = { navController.navigate(StudentFormRoute(id)) },
+            editStudent = { st -> navController.navigate(StudentFormRoute(id, st.id, st.studentCode, st.fullName, st.dob?.take(10), st.parentPhone)) },
+            openSession = { s -> navController.navigate(SessionRoute(id, s.id)) },
+            openExam = onOpenExam,
+            createExam = { navController.navigate(ExamFormRoute(classId = id)) },
+            editExam = { examId -> navController.navigate(ExamFormRoute(examId = examId)) },
+        ),
+    )
 }
 
 @Composable
-private fun ExamListRoute(onBack: (() -> Unit)?, onOpen: (String) -> Unit) {
+private fun ExamListRoute(onBack: (() -> Unit)?, permissions: List<String>, navController: NavHostController, onOpen: (String) -> Unit) {
     val container = LocalContext.current.appContainer
     val viewModel = viewModel { ExamListViewModel(container.examRepository) }
-    ExamListScreen(viewModel, onOpen, onBack)
+    val onCreate: ((String?) -> Unit)? = if (Pms.EXAM_AD in permissions) {
+        { classId -> navController.navigate(ExamFormRoute(classId = classId)) }
+    } else null
+    ExamListScreen(viewModel, onOpen, onBack, onCreate)
 }
 
 /** Opens Bài cần duyệt and Duyệt bài from any tab. */
@@ -259,16 +344,27 @@ private fun ExamRouteScreen(
     onBack: () -> Unit,
     onOpenCapture: (examId: String, studentId: String?) -> Unit,
     review: ReviewLinks,
+    navController: NavHostController,
 ) {
     val container = LocalContext.current.appContainer
     val viewModel = viewModel {
-        ExamViewModel(id, container.examRepository::exam, container.submissionRepository, container.gradingRepository)
+        ExamViewModel(
+            id, container.examRepository::exam, container.submissionRepository, container.gradingRepository,
+            setArchived = container.classroomRepository::setExamArchived,
+        )
     }
     val abilities = ExamAbilities(
         canGrade = permissions.hasAny(PermissionGroups.CAPTURE),
         canView = permissions.hasAny(PermissionGroups.VIEW_SUBMISSION),
+        examAdmin = Pms.EXAM_AD in permissions,
+        attendance = Pms.ATT_USER in permissions,
     )
-    ExamScreen(id, viewModel, abilities, onBack, onOpenCapture, onReview = { review.queue(id) }, onOpenPaper = { review.paper(id, it) })
+    ExamScreen(
+        id, viewModel, abilities, onBack, onOpenCapture,
+        onReview = { review.queue(id) },
+        onOpenPaper = { review.paper(id, it) },
+        onEditExam = { navController.navigate(ExamFormRoute(examId = id)) },
+    )
 }
 
 @Composable
