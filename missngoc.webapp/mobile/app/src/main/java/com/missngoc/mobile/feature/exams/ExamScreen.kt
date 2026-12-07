@@ -111,8 +111,8 @@ data class ExamAbilities(
 )
 
 /**
- * Bài kiểm tra (UI-SCREENS.md section 14): Bài làm, Thống kê câu sai ([statsTab], only with VIEW_REPORT); Đáp án
- * still says it is on the web. A manual exam has Điểm and Thông tin.
+ * Bài kiểm tra (UI-SCREENS.md section 14): Bài làm, Đáp án ([keysTab], only with EXAM.AD or GRD.USER), Thống kê câu
+ * sai ([statsTab], only with VIEW_REPORT). A manual exam has Điểm and Thông tin.
  */
 @Composable
 fun ExamScreen(
@@ -128,6 +128,7 @@ fun ExamScreen(
     /** "Nhập điểm trong sổ điểm" of a manual exam: Sổ điểm of the class. */
     onOpenGradebook: ((classId: String) -> Unit)? = null,
     statsTab: (@Composable () -> Unit)? = null,
+    keysTab: (@Composable () -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val save = com.missngoc.mobile.feature.common.rememberFileSaver()
@@ -199,6 +200,7 @@ fun ExamScreen(
             openGradebook = onOpenGradebook,
         ),
         statsTab = statsTab,
+        keysTab = keysTab,
     )
 
     if (state.confirmRegrade) {
@@ -286,6 +288,7 @@ fun ExamContent(
     onBack: () -> Unit,
     actions: ExamActions,
     statsTab: (@Composable () -> Unit)? = null,
+    keysTab: (@Composable () -> Unit)? = null,
 ) {
     val exam = state.exam
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -340,25 +343,32 @@ fun ExamContent(
             }
             return@Column
         }
-        val titles = if (exam.isManual) {
-            listOf(stringResource(R.string.tab_scores), stringResource(R.string.tab_info))
+        val tabs = if (exam.isManual) {
+            listOf(ExamTab.Papers, ExamTab.Info)
         } else {
-            listOfNotNull(
-                stringResource(R.string.tab_papers, "${exam.count(SubmissionStatus.GRADED)}/${exam.total}"),
-                stringResource(R.string.tab_keys),
-                if (statsTab != null) stringResource(R.string.tab_question_stats) else null,
-            )
+            // Đáp án only for those the server shows keys to; Thống kê câu sai only with VIEW_REPORT
+            listOfNotNull(ExamTab.Papers, if (keysTab != null) ExamTab.Keys else null, if (statsTab != null) ExamTab.Stats else null)
+        }
+        val titles = tabs.map { t ->
+            when (t) {
+                ExamTab.Papers -> if (exam.isManual) stringResource(R.string.tab_scores) else stringResource(R.string.tab_papers, "${exam.count(SubmissionStatus.GRADED)}/${exam.total}")
+                ExamTab.Info -> stringResource(R.string.tab_info)
+                ExamTab.Keys -> stringResource(R.string.tab_keys)
+                ExamTab.Stats -> stringResource(R.string.tab_question_stats)
+            }
         }
         val shown = tab.coerceAtMost(titles.lastIndex)
         MissNgocTabs(titles, shown, { tab = it })
-        when {
-            shown == 0 -> Papers(state, exam, abilities, watching, actions)
-            exam.isManual -> Info(exam)
-            shown == 2 && statsTab != null -> statsTab()
-            else -> EmptyState(stringResource(R.string.later_phase_tab))
+        when (tabs[shown]) {
+            ExamTab.Papers -> Papers(state, exam, abilities, watching, actions)
+            ExamTab.Info -> Info(exam)
+            ExamTab.Keys -> keysTab?.invoke()
+            ExamTab.Stats -> statsTab?.invoke()
         }
     }
 }
+
+private enum class ExamTab { Papers, Info, Keys, Stats }
 
 @Composable
 private fun subtitleOf(exam: ExamDto): String {

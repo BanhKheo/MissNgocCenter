@@ -80,6 +80,11 @@ import kotlinx.serialization.Serializable
 @Serializable data class GradebookRoute(val classId: String) // "/classes/:id/gradebook"
 @Serializable data class ReportRoute(val examId: String) // "/exams/:id/report"
 
+// Phase 6, outside the tab graphs; focused tasks (no bottom bar).
+/** "Nhập từ Excel": [type] "students" for class [targetId], or "answer-keys" for exam [targetId]. */
+@Serializable data class ImportRoute(val type: String, val targetId: String)
+@Serializable data class AiAnswerRoute(val examId: String) // "Soạn đáp án bằng AI"
+
 // Under Tài khoản
 @Serializable data object AccountRoute
 @Serializable data object ChangePasswordRoute // "/change-password", opened voluntarily
@@ -142,6 +147,8 @@ fun requiredFor(route: Any): List<String> = when (route) {
     is OpenExamRoute -> PermissionGroups.VIEW_EXAMS
     is GradebookRoute -> PermissionGroups.VIEW_CLASSES
     is ReportRoute -> PermissionGroups.VIEW_REPORT
+    is ImportRoute -> listOf(if (route.type == "students") Pms.CLS_AD else Pms.EXAM_AD)
+    is AiAnswerRoute -> listOf(Pms.EXAM_AD)
     HomeRoute -> MainTab.Home.required
     ClassesRoute -> MainTab.Classes.required
     CaptureRoute, ReviewInboxRoute -> PermissionGroups.CAPTURE

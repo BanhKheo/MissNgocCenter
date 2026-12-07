@@ -2,7 +2,7 @@
 
 Shared composables in `core/designsystem/components/`. Tokens, type and shapes are defined in [UI-STYLE.md](UI-STYLE.md); screens that use these are in [UI-SCREENS.md](UI-SCREENS.md).
 
-**Built (06/12/2026, phases 1 to 5):** `FrozenTable`, `TableCell`, `TableHeader`, `MonthField`, `rememberFileSaver` and the snackbar action in phase 5; `FormScaffold`, `UnsavedGuard`, `DateField`, `TimeRangeField`, `CodeChips`, `SaveBar`, `SegmentedChoice`, `CheckboxRow`, `MultiChoiceChips` and `OverflowMenu` in phase 4; `ZoomablePhoto`, `AnswerCell` and the bottom bar badge in phase 3; `GridPaper`, `InkBlock`, `BubbleMeter`, `LoginArt`, `ListCard`, `StudentRow`, `AdaptiveList`, `LoadingCards`, `EmptyState`, `StatusTag`, `SubmissionStatusTag`, `ScoreBadge`, `StatTile`, `StatTileRow`, `PhotoThumb`, `CropBox`, the buttons, `ConfirmDialog`, `LabeledField`, `PasswordField`, `SearchField`, `SelectField`, `FilterMenu`, `Banner`, `MissNgocSnackbarHost`, `MissNgocBottomBar`, `MissNgocTabs`, `MissNgocTopBar`. Not yet built: the rest. Where the built code differs from this page, the difference is noted under the component.
+**Built (07/12/2026, phases 1 to 6):** `AnswerBubbles`, `TitledPanel`, `KeyPreview`, `ImportScreen`, `rememberFilePicker`, `copyText` and `shareText` in phase 6; `FrozenTable`, `TableCell`, `TableHeader`, `MonthField`, `rememberFileSaver` and the snackbar action in phase 5; `FormScaffold`, `UnsavedGuard`, `DateField`, `TimeRangeField`, `CodeChips`, `SaveBar`, `SegmentedChoice`, `CheckboxRow`, `MultiChoiceChips` and `OverflowMenu` in phase 4; `ZoomablePhoto`, `AnswerCell` and the bottom bar badge in phase 3; `GridPaper`, `InkBlock`, `BubbleMeter`, `LoginArt`, `ListCard`, `StudentRow`, `AdaptiveList`, `LoadingCards`, `EmptyState`, `StatusTag`, `SubmissionStatusTag`, `ScoreBadge`, `StatTile`, `StatTileRow`, `PhotoThumb`, `CropBox`, the buttons, `ConfirmDialog`, `LabeledField`, `PasswordField`, `SearchField`, `SelectField`, `FilterMenu`, `Banner`, `MissNgocSnackbarHost`, `MissNgocBottomBar`, `MissNgocTabs`, `MissNgocTopBar`. Not yet built: the rest. Where the built code differs from this page, the difference is noted under the component.
 
 Rules for every component:
 
@@ -298,6 +298,8 @@ Built: `CodeChips(groupLabel, codes, selected, onTap, modifier, enabled)` with `
 
 Circles of 30dp in 48dp targets, 1.5dp `iconMuted` outline; selected `primary` fill with `onPrimary` letter. Read-only keeps the fill at full strength. Label: "Câu 7, đáp án B".
 
+Built (phase 6) in `core/designsystem/components/AnswerKeys.kt`: `AnswerBubbles(question, options, selected, onToggle, modifier, enabled)`. Each circle is a toggleable 48dp target that reads "Câu N, đáp án X" with "Đã chọn" / "Chưa chọn". The same file has `TitledPanel(title) { }`, the bordered panel with a small heading used for the key groups and the AI preview parts. `feature/answerkeys/KeyPreview.kt` has `KeyPreview`, `KeyItems` and `ExpandableKeys` for read-only keys (import preview, AI preview).
+
 ### `ColorField`
 
 Swatch, `#RRGGBB` text field and a sheet with hue, saturation and brightness sliders; "Bỏ màu" where allowed.
@@ -338,7 +340,7 @@ Built in phase 5: `Messenger.show(text, actionLabel, onAction)` shows a long mes
 
 At the bottom, above the system bar, in place of the bottom bar: `surface`, 1dp `border`, `Panel` shape. Left: "3 học sinh có thay đổi chưa lưu" (polite live region). Right: "Bỏ thay đổi", "Lưu". Leaves 76dp on the right for the AI button on compact.
 
-Built: `SaveBar(text, dirty, onDiscard, onSave, modifier, saving)`. No space is kept for the AI button yet (phase 7).
+Built: `SaveBar(text, dirty, onDiscard, onSave, modifier, saving, saveLabel, saveEnabled)`. Phase 6 made `onDiscard` nullable (no "Bỏ thay đổi" when null, as on Đáp án), added `saveLabel` ("Lưu đáp án") and `saveEnabled` (defaults to `dirty`). No space is kept for the AI button yet (phase 7).
 
 ### Progress
 
@@ -348,7 +350,15 @@ Known amount: text plus `BubbleMeter`. Unknown: 18dp spinner in a button, pull-t
 
 Built in `feature/common/FileSaver.kt`: `rememberFileSaver()` returns a function that takes an `ExportedFile(path, name)` (already streamed to `cache/exports` by the repository, under the server's name from `Content-Disposition`). It opens the Android "save to" picker (`CreateDocument`) with that name, copies the file on the IO dispatcher, then shows "Đã lưu {name}" with "Chia sẻ", or "Không lưu được file". "Chia sẻ" sends the cached copy through the app's `FileProvider` (`exports/` cache path). Used by Sổ điểm, Bảng điểm and Bài kiểm tra.
 
+### File picking and clipboard
+
+Built (phase 6) in `feature/common/FilePicker.kt`: `rememberFilePicker(mimes, onPicked)` opens the system picker (`OpenDocument`) for the given types and gives back a `PickedFile(uri, name, size)` read through `describe(resolver, uri)`. The file is never copied: `ContentUriRequestBody` streams it from the `ContentResolver` into the multipart "file" part (chunked, no length). Size limits are the server's; its refusal message is shown. `copyText(context, label, text)` puts text on the clipboard and returns true only below API 33, where the app shows its own "Đã sao chép" (API 33+ shows the system's). `shareText` opens the share sheet.
+
 ## Features
+
+### `ImportScreen`
+
+Built (phase 6) in `feature/imports/ImportScreen.kt`, a full-screen task on `FormScaffold` (bottom bar hidden). From top: the format card (columns with required marks, formats and examples), "Tải file mẫu", "Prompt cho AI" (bottom sheet with `PromptBox`: copy and share), the file row with "Chọn file", then the preview after the dry run: summary chips (`summaryChips`), invalid rows first with their errors, an "Cập nhật" tag on rows that change existing data, 50 rows at a time with "Xem thêm", and the answer-key `KeyPreview` when importing keys. The save button reads "Lưu N dòng" and is enabled only when the server says `canSave`. Used for Học sinh (CLS.AD) and Đáp án (EXAM.AD).
 
 ### `CodeEditor`
 

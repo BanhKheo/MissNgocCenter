@@ -65,6 +65,25 @@ data class ExamDto(
     val counts: Map<String, Int> = emptyMap(),
     /** Choice letters of an AI exam: "ABCD" or "ABCDE". */
     val options: String? = null,
+    /** The parts of an exam entered with "Soạn đáp án bằng AI"; null for others. */
+    val structure: List<ExamPart>? = null,
+)
+
+/**
+ * One part of the paper (web: ExamPart): [from]–[to] are the numbers printed on the paper, [firstQ]–[lastQ] the
+ * system's question numbers.
+ */
+data class ExamPart(
+    val name: String,
+    val kind: String = "choice",
+    val from: Int,
+    val to: Int,
+    val points: Double = 0.0,
+    val readAt: String = "",
+    val ignoreAccents: Boolean = false,
+    val boxWins: Boolean = false,
+    val firstQ: Int,
+    val lastQ: Int,
 )
 
 data class ClassRef(val id: String, val name: String)
@@ -328,3 +347,68 @@ data class QuestionStatDto(
 
 /** GET exams/:id/stats: one entry per version code; graded papers only. */
 data class QuestionStatsVersionDto(val versionCode: String = "", val submissions: Int = 0, val questions: List<QuestionStatDto> = emptyList())
+
+// ───── Phase 6: Đáp án, Nhập từ Excel, Soạn đáp án bằng AI ─────
+
+/** One question of an answer key: kind "choice" (letters) or "text" (accepted spellings). */
+data class AnswerKeyItemDto(val q: Int, val kind: String = "choice", val correct: List<String> = emptyList(), val points: Double? = null)
+
+/** GET exams/:id/answer-keys: one entry per version code; "" is "Mã đề chung". */
+data class AnswerKeyGridDto(val versionCode: String = "", val items: List<AnswerKeyItemDto> = emptyList())
+
+/** PUT exams/:id/answer-keys/:code and POST …/ai-answer/apply. */
+data class KeySaveResult(val rescored: Int = 0, val needRegrade: Int = 0, val warnings: List<String> = emptyList())
+
+/** GET import-specs/:type: the columns, rules and chatbot prompt of an Excel import. */
+data class ImportSpecDto(
+    val type: String = "",
+    val title: String = "",
+    val columns: List<ImportColumnDto> = emptyList(),
+    val rules: List<String> = emptyList(),
+    val prompt: String = "",
+    val privacyNote: String? = null,
+    val maxRows: Int = 0,
+)
+
+data class ImportColumnDto(val header: String, val required: Boolean = false, val format: String = "", val examples: List<String?> = emptyList())
+
+data class ImportErrorDto(val column: String = "", val message: String = "")
+
+data class ImportRowDto(
+    val rowNumber: Int,
+    val values: Map<String, String?> = emptyMap(),
+    val errors: List<ImportErrorDto> = emptyList(),
+    /** "create" or "update". */
+    val action: String? = null,
+)
+
+data class ImportSummaryDto(val total: Int = 0, val valid: Int = 0, val invalid: Int = 0, val create: Int = 0, val update: Int = 0)
+
+/** The preview of an import (dryRun) or its result. [extra]: the answer keys read from the file, for answer keys. */
+data class ImportPreviewDto(
+    val type: String = "",
+    val headers: List<String> = emptyList(),
+    val rows: List<ImportRowDto> = emptyList(),
+    val fileErrors: List<String> = emptyList(),
+    val summary: ImportSummaryDto = ImportSummaryDto(),
+    val canSave: Boolean = false,
+    val saved: Boolean = false,
+    val extra: List<AnswerKeyGridDto>? = null,
+)
+
+data class PromptDto(val prompt: String = "")
+
+data class AiInfoDto(val title: String? = null, val maxScore: Double = 0.0, val pages: Int = 1, val sheetType: String = "", val options: String = "")
+
+data class AiResultDto(
+    val info: AiInfoDto = AiInfoDto(),
+    val parts: List<ExamPart> = emptyList(),
+    val questionCount: Int = 0,
+    val keys: List<AnswerKeyGridDto> = emptyList(),
+    val layoutHint: String = "",
+    val errors: List<String> = emptyList(),
+    val warnings: List<String> = emptyList(),
+)
+
+/** POST exams/:id/ai-answer/parse. [tables] go back unchanged to …/apply. */
+data class AiPreviewDto(val tables: Map<String, Any?> = emptyMap(), val result: AiResultDto = AiResultDto())

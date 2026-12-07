@@ -305,7 +305,7 @@ Student form: Họ và tên (required), Mã HS ("Để trống thì hệ thống
 Built (phase 4), with these choices:
 
 - The Học sinh tab needs `VIEW_STUDENTS` (`CLS.AD`, `EXAM.AD`, `GRD.USER`, `RPT.AD`, `RPT.USER`), the roles the server lets read the list. Without it (an `ATT.USER`-only teacher) the tab is hidden, Lớp opens on **Lịch học**, and Sĩ số comes from the class.
-- "Nhập từ Excel" (phase 6) is hidden until its screen exists. "Mở sổ điểm" on Theo dõi opens Sổ điểm (phase 5).
+- "Nhập từ Excel" (phase 6) sits beside "Thêm học sinh vào lớp" for `CLS.AD`. "Mở sổ điểm" on Theo dõi opens Sổ điểm (phase 5).
 - The menu's Lưu trữ / Mở lại asks the web's question ("Lưu trữ lớp? Lớp sẽ ẩn khỏi danh sách, điểm vẫn giữ.", "Mở lại lớp này?") and then shows "Đã cập nhật".
 - "Chuyển lớp" opens a sheet of the other classes with "Điểm ở lớp cũ vẫn được giữ." and "Chuyển"; a refusal keeps the sheet open.
 - Lịch học: the weekly card keeps an unsaved draft through rotation and process death; it starts again when the saved schedule changes. "Tạo buổi theo lịch" and "Cập nhật buổi tương lai theo lịch" need a saved schedule. Sessions load 15 at a time as the list nears its end; changing the order starts again at 15. Session cards: "Buổi N", tags "Hôm nay" / "Buổi tới", "Dự kiến" / "Đã học", "Điểm danh x/y" or "Chưa điểm danh", and one tag per linked exam.
@@ -313,6 +313,34 @@ Built (phase 4), with these choices:
 - The forms (class, student, exam) are routes: full screen on compact, a dialog of at most 560dp when wider. The bottom bar is hidden on them and on Buổi học.
 
 **Nhập từ Excel** (students and answer keys; web [ImportModal](../apps/web/src/components/ImportModal.tsx)): full screen, steps down the page: required format, "Tải file mẫu", "Tạo prompt cho chatbot" (copy or share), choose `.xlsx`/`.csv` → preview: counts, file errors, rows with errors first → "Lưu N dòng" only when the whole file is valid.
+
+Built (phase 6), `ImportRoute(type, targetId)`:
+
+```text
+Compact                                Medium / Expanded: the same in a 560dp dialog
+┌──────────────────────────────┐
+│ ✕  Nhập từ Excel: Học sinh [Lưu 12 dòng]
+│ ┌ File cần đúng định dạng sau ┐
+│ │ ┌ Họ tên          (Bắt buộc)│
+│ │ │ Định dạng  Chữ            │
+│ │ │ Ví dụ      Nguyễn An · …  │
+│ │ • rules…                    │
+│ │ (Tải file mẫu)(Tạo prompt…) │
+│ ┌ ( Chọn file .xlsx / .csv )  ┐
+│ │ Đã chọn: lop.xlsx. Chọn …   │
+│ (Tổng 12 dòng)(Hợp lệ 11)(Lỗi 1)
+│ ▲ Còn dòng lỗi nên chưa lưu…  │
+│ ┌ Dòng 3   errors in red     ┐
+│ ┌ Dòng 2          (Cập nhật) ┐
+└──────────────────────────────┘
+```
+
+- The format comes from `GET import-specs/{type}?classId|examId`: one card per column (Cột, Bắt buộc, Định dạng, Ví dụ), then the rules. "Tải file mẫu" saves `import-specs/{type}/template` with the "save to" picker, then "Chia sẻ".
+- "Tạo prompt cho chatbot": a bottom sheet "Lời nhắn cho chatbot" with the web's text, the privacy note as a warning, the prompt in monospace (selectable), "Sao chép", "Chia sẻ", "Đóng".
+- "Chọn file .xlsx / .csv" opens the system picker; the file is sent with `dryRun=true`, streamed from its `content://` address under its real name. A progress bar "Đang kiểm tra file" shows meanwhile.
+- Preview: tags Tổng, Hợp lệ, Lỗi, Tạo mới (students only), Cập nhật; "File chưa đúng định dạng" with its list; "Còn dòng lỗi…" or "File hợp lệ. Bấm Lưu để lưu."; for answer keys "Dò lại với đáp án giấy trước khi lưu"; rows as cards, errors first, 50 at a time.
+- "Lưu N dòng" is enabled only when the server says `canSave`. Saved: "Đã lưu N dòng", the screen closes and the list behind reloads. Still refused: the new preview and "File còn lỗi, chưa lưu dòng nào".
+- The chosen file and the preview stay through rotation; after process death the file is checked again, or forgotten quietly if it can no longer be read. A file too large shows the server's refusal.
 
 ## 11. Buổi học
 
@@ -383,6 +411,8 @@ Built (phase 4): the menu "Cài đặt" holds Sửa thông tin bài and Lưu tr�
 
 Built (phase 5): an Excel icon in the top bar (`VIEW_REPORT`, AI exam) saves Bảng điểm, with a progress bar while it downloads. "Mở bảng điểm" is in Cài đặt with `VIEW_REPORT`, as on the web (see the known gap in WEB-PARITY.md). The Thống kê câu sai tab shows only with `VIEW_REPORT`. A manual exam shows "Nhập điểm trong sổ điểm" above the hint.
 
+Built (phase 6): the Đáp án tab shows with `EXAM.AD` or `GRD.USER` (the server refuses the keys to others); Back asks first while it has unsaved edits.
+
 Tabs, AI exam: **Bài làm (x/y)**, **Đáp án**, **Thống kê câu sai**. Manual exam: **Điểm**, **Thông tin**.
 
 ```text
@@ -420,6 +450,35 @@ Web: [AnswerKeyPanel](../apps/web/src/views/exams/AnswerKeyPanel.tsx). 1 column 
 - Menu: Soạn đáp án bằng AI, Nhập từ Excel, Soạn bằng ExamDSL. View only without `EXAM.AD`.
 
 **Soạn đáp án bằng AI** ([AiAnswerModal](../apps/web/src/views/exams/AiAnswerModal.tsx)): full screen, three steps: Tải Excel mẫu (save or share) · Sao chép prompt · Chọn file Excel AI trả về, or paste tables and "Đọc bảng đã dán". Then preview (errors, warnings, parts, keys) → "Lưu đáp án" with the web's confirmation when papers are graded.
+
+Built (phase 6):
+
+```text
+Đáp án, compact                         Expanded (3 columns)
+┌──────────────────────────────┐       ┌─────────────────────────────────────────┐
+│ 40 câu · lựa chọn A, B, C, D │       │ 40 câu · … · đã điền 38/40               │
+│ [Mã đề 101            ▾]     │       │ [Mã đề 101 ▾] (Xoá…)(Soạn bằng AI)(Excel)│
+│ (Xoá đáp án mã đề này)       │       │ Part 1 · câu 1–20                        │
+│ (Soạn đáp án bằng AI)(Excel) │       │ 1. Ⓐ B C D   2. A Ⓑ C D   3. A B Ⓒ D    │
+│ Dán nhanh đáp án  [Cho phép…]│       │ …                                        │
+│ Part 1 · câu 1–20            │       ├─────────────────────────────────────────┤
+│ 1.  Ⓐ  B  C  D   Điền từ     │       │ Có thay đổi chưa lưu      (Lưu đáp án)   │
+│ 2.  [eight hours        ]    │       └─────────────────────────────────────────┘
+│     + đáp án đúng khác · đổi sang A–D
+├──────────────────────────────┤
+│ Đã điền 38/40 câu (Lưu đáp án)
+└──────────────────────────────┘
+```
+
+- Header: "{N} câu · lựa chọn A, B, C, D · thang điểm {max}" and, for editors, " · đã điền x/y". The selector "Mã đề" shows for editors or when there are several versions: "Mã đề chung" (when it exists or nothing does), "Mã đề X", "+ Thêm mã đề mới", which adds the field "Mã đề mới" ("Ví dụ 101"). "Xoá đáp án mã đề này" asks "Xoá đáp án mã đề này?"; then the next version shows. Changing version with unsaved edits asks "Còn thay đổi chưa lưu" with "Đổi mã đề" / "Ở lại".
+- Groups: the exam's parts when they end at the last question ("{name} · câu a–b · Trắc nghiệm/Điền từ · N điểm", numbers as on paper), otherwise "Part N · câu a–b" of 20. A lazy grid of 1, 2 or 3 columns.
+- Choice: `AnswerBubbles`; a tap replaces the answer, or adds to it with "Cho phép nhiều đáp án đúng" on; "Điền từ" makes it a text question. Text: one field per accepted spelling, ✕ on the extra ones, "+ đáp án đúng khác", "đổi sang A–D". An empty question's number is red and read "Câu N, chưa có đáp án".
+- "Dán nhanh đáp án" opens a field with "Điền" and the web's hint: "Đã điền N câu", or the web's warning when nothing is read.
+- Save bar (editors): "Có thay đổi chưa lưu" or "Đã điền x/y câu", "Lưu đáp án" (also enabled for a new version without edits). Before sending: "Còn thiếu câu: 1, 2…" (15, then "…"), a code of `^[A-Z0-9-]{1,10}$` ("Mã đề gồm chữ, số, tối đa 10 ký tự"), "Mã đề X đã có. Chọn mã đề này trong danh sách để sửa". Results: "Đã lưu đáp án và chấm lại N bài", or the long warning when papers need regrading. Saved points per question go back unchanged. Then the exam, its papers, Thống kê câu sai, Sổ điểm and the class reload.
+- "Soạn đáp án bằng AI" and "Nhập từ Excel" (answer keys) sit above the grid for `EXAM.AD`; "Soạn bằng ExamDSL" comes with phase 8. Without `EXAM.AD` the tab only shows.
+- The draft, version, typed code and paste box live in `SavedStateHandle`. Back with unsaved edits asks "Rời trang" / "Ở lại"; a bottom tab keeps the draft. A draft stays through a reload as long as the saved key it was edited from is unchanged; keys saved by AI or import replace it.
+
+Soạn đáp án bằng AI, `AiAnswerRoute(examId)`: full screen on a phone, a 560dp dialog when wider, "Lưu đáp án" in the bar. Steps 1–3 as the web, with "Chia sẻ" beside "Sao chép prompt" and a read-only prompt box. The preview: errors ("Chưa lưu được…") and warnings ("Lưu ý"); tags Điểm tối đa, trang ảnh / học sinh, sheet type, Lựa chọn, N câu, mã đề, "Số câu đổi từ X thành Y"; one card per part (Phần, Loại, Câu trên giấy, Câu hệ thống, Điểm phần, Ghi chú); per version an expandable "Đáp án mã đề X (N câu) — dò lại với đáp án giấy" with "q-A" or "q-[a/b/c…]". "Bỏ kết quả này"; "Lưu đáp án" asks "Thay đáp án hiện tại và chấm lại N bài đã chấm?" when papers are graded, then shows the result and returns to Đáp án.
 
 ## 16. Soạn đề bằng ExamDSL
 

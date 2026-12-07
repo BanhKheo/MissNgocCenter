@@ -72,6 +72,18 @@ import com.missngoc.mobile.feature.report.ReportLinks
 import com.missngoc.mobile.feature.report.ReportScreen
 import com.missngoc.mobile.feature.report.ReportViewModel
 import com.missngoc.mobile.feature.report.StatsViewModel
+import com.missngoc.mobile.feature.answerkeys.AiAnswerScreen
+import com.missngoc.mobile.feature.answerkeys.AiAnswerViewModel
+import com.missngoc.mobile.feature.answerkeys.AnswerKeyEffects
+import com.missngoc.mobile.feature.answerkeys.AnswerKeyTab
+import com.missngoc.mobile.feature.answerkeys.AnswerKeyViewModel
+import com.missngoc.mobile.feature.imports.ImportScreen
+import com.missngoc.mobile.feature.imports.ImportType
+import com.missngoc.mobile.feature.imports.ImportViewModel
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -80,8 +92,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /**
- * Every screen after sign-in, one nested graph per bottom tab, plus the review screens, forms, Buổi học, Sổ điểm and
- * Bảng điểm that any tab opens. Screens of later phases are placeholders that say the function is still on the web. A
+ * Every screen after sign-in, one nested graph per bottom tab, plus the review screens, forms, Buổi học, Sổ điểm,
+ * Bảng điểm, Nhập từ Excel and Soạn đáp án bằng AI that any tab opens. Screens of later phases are placeholders that say the function is still on the web. A
  * route opened without its permission shows "Không có quyền".
  */
 @Composable
@@ -318,6 +330,22 @@ fun MissNgocNavHost(
                 )
             }
         }
+        composable<ImportRoute> { entry ->
+            val route = entry.toRoute<ImportRoute>()
+            Guarded(route, permissions, back) {
+                val container = LocalContext.current.appContainer
+                val viewModel = viewModel { ImportViewModel(route.type, route.targetId, createSavedStateHandle(), container.answerKeyRepository) }
+                ImportScreen(viewModel, onClose = back, onSaved = back)
+            }
+        }
+        composable<AiAnswerRoute> { entry ->
+            val route = entry.toRoute<AiAnswerRoute>()
+            Guarded(route, permissions, back) {
+                val container = LocalContext.current.appContainer
+                val viewModel = viewModel { AiAnswerViewModel(route.examId, createSavedStateHandle(), container.answerKeyRepository) }
+                AiAnswerScreen(viewModel, onClose = back, onDone = back)
+            }
+        }
         navigation<ExamsGraph>(startDestination = ExamsRoute) {
             composable<ExamsRoute> {
                 Guarded(ExamsRoute, permissions, onBack = null) {
@@ -382,6 +410,7 @@ private fun ClassRouteScreen(
             back = onBack,
             edit = { navController.navigate(ClassFormRoute(id)) },
             addStudent = { navController.navigate(StudentFormRoute(id)) },
+            importStudents = { navController.navigate(ImportRoute(ImportType.STUDENTS, id)) },
             editStudent = { st -> navController.navigate(StudentFormRoute(id, st.id, st.studentCode, st.fullName, st.dob?.take(10), st.parentPhone)) },
             openSession = { s -> navController.navigate(SessionRoute(id, s.id)) },
             openExam = onOpenExam,
@@ -415,23 +444,43 @@ private fun ExamRouteScreen(
     navController: NavHostController,
 ) {
     val container = LocalContext.current.appContainer
+    val keyChanges = container.answerKeyRepository.changes
     val viewModel = viewModel {
         ExamViewModel(
             id, container.examRepository::exam, container.submissionRepository, container.gradingRepository,
             setArchived = container.classroomRepository::setExamArchived,
             exportReport = container.gradebookRepository::reportFile,
+            keyChanges = keyChanges,
         )
     }
     val canReport = permissions.hasAny(PermissionGroups.VIEW_REPORT)
+    val examAdmin = Pms.EXAM_AD in permissions
     val abilities = ExamAbilities(
         canGrade = permissions.hasAny(PermissionGroups.CAPTURE),
         canView = permissions.hasAny(PermissionGroups.VIEW_SUBMISSION),
-        examAdmin = Pms.EXAM_AD in permissions,
+        examAdmin = examAdmin,
         attendance = Pms.ATT_USER in permissions,
         canReport = canReport,
     )
+    // Đáp án only with EXAM.AD or GRD.USER: the server refuses the keys to the others (the web's endless spinner)
+    val keys = if (examAdmin || Pms.GRD_USER in permissions) {
+        viewModel(key = "keys-$id") {
+            AnswerKeyViewModel(
+                id, createSavedStateHandle(), container.answerKeyRepository, canEdit = examAdmin,
+                exam = viewModel.uiState.map { it.exam },
+            )
+        }
+    } else null
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    if (keys != null) {
+        LaunchedEffect(keys) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { keys.reload() } }
+        AnswerKeyEffects(keys, onLeave = onBack)
+    }
     ExamScreen(
-        id, viewModel, abilities, onBack, onOpenCapture,
+        id, viewModel, abilities,
+        // Back asks first while Đáp án has unsaved edits
+        onBack = { if (keys != null) keys.requestLeave() else onBack() },
+        onCapture = onOpenCapture,
         onReview = { review.queue(id) },
         onOpenPaper = { review.paper(id, it) },
         onEditExam = { navController.navigate(ExamFormRoute(examId = id)) },
@@ -442,10 +491,19 @@ private fun ExamRouteScreen(
         // Thống kê câu sai only with VIEW_REPORT: the stats API refuses the others
         statsTab = if (canReport) {
             {
-                val stats = viewModel { StatsViewModel(id, container.gradebookRepository) }
+                val stats = viewModel { StatsViewModel(id, container.gradebookRepository, keyChanges) }
                 QuestionStatsTab(stats)
             }
         } else null,
+        keysTab = keys?.let { vm ->
+            {
+                AnswerKeyTab(
+                    vm,
+                    openAi = { navController.navigate(AiAnswerRoute(id)) },
+                    openImport = { navController.navigate(ImportRoute(ImportType.ANSWER_KEYS, id)) },
+                )
+            }
+        },
     )
 }
 

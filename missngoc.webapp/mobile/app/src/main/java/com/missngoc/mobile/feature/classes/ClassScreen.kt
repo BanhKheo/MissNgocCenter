@@ -80,6 +80,8 @@ data class ClassLinks(
     val back: () -> Unit = {},
     val edit: () -> Unit = {},
     val addStudent: () -> Unit = {},
+    /** "Nhập từ Excel" (CLS.AD). */
+    val importStudents: () -> Unit = {},
     val editStudent: (StudentDto) -> Unit = {},
     val openSession: (SessionDto) -> Unit = {},
     val openExam: (String) -> Unit = {},
@@ -330,6 +332,7 @@ private fun StudentsTab(state: ClassUiState, links: ClassLinks, actions: ClassAc
                 SearchField(state.studentSearch, actions.searchStudents, stringResource(R.string.student_search))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.space8), verticalArrangement = Arrangement.spacedBy(Dimens.space8)) {
                     if (canEdit) PrimaryButton(stringResource(R.string.add_student), links.addStudent, icon = R.drawable.ic_user_add)
+                    if (canEdit) SecondaryButton(stringResource(R.string.import_excel), links.importStudents, icon = R.drawable.ic_file_excel)
                     SecondaryButton(
                         if (state.students != null) stringResource(R.string.left_count, state.leftCount) else stringResource(R.string.left_students),
                         { actions.showLeft(!state.showLeft) },

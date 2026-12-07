@@ -511,7 +511,17 @@ fun CodeChips(groupLabel: String, codes: List<CodeChip>, selected: String?, onTa
  * region), "Bỏ thay đổi" while there are changes, "Lưu".
  */
 @Composable
-fun SaveBar(text: String, dirty: Boolean, onDiscard: () -> Unit, onSave: () -> Unit, modifier: Modifier = Modifier, saving: Boolean = false) {
+fun SaveBar(
+    text: String,
+    dirty: Boolean,
+    onDiscard: (() -> Unit)?,
+    onSave: () -> Unit,
+    modifier: Modifier = Modifier,
+    saving: Boolean = false,
+    saveLabel: String = stringResource(R.string.save),
+    /** Đáp án saves a new version without edits too. */
+    saveEnabled: Boolean = dirty,
+) {
     val colors = MissNgocTheme.colors
     Surface(modifier.fillMaxWidth(), color = colors.surface) {
         Column(Modifier.navigationBarsPadding().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
@@ -527,8 +537,8 @@ fun SaveBar(text: String, dirty: Boolean, onDiscard: () -> Unit, onSave: () -> U
                     color = if (dirty) colors.heading else colors.muted,
                     modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                 )
-                if (dirty) SecondaryButton(stringResource(R.string.discard_changes), onDiscard, enabled = !saving)
-                PrimaryButton(stringResource(R.string.save), onSave, enabled = dirty, loading = saving, icon = R.drawable.ic_save)
+                if (dirty && onDiscard != null) SecondaryButton(stringResource(R.string.discard_changes), onDiscard, enabled = !saving)
+                PrimaryButton(saveLabel, onSave, enabled = saveEnabled, loading = saving, icon = R.drawable.ic_save)
             }
         }
     }

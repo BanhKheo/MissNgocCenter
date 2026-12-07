@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
@@ -72,6 +74,8 @@ class ExamViewModel(
     private val setArchived: suspend (examId: String, archived: Boolean) -> Unit = { _, _ -> },
     /** "Xuất Excel" (VIEW_REPORT, AI exams): GET exams/:id/report?format=xlsx, streamed to the cache. */
     private val exportReport: suspend (examId: String) -> ExportedFile = { throw IllegalStateException() },
+    /** Answer keys saved (Đáp án, AI, import): the exam and its papers reload, as the web's `refresh`. */
+    keyChanges: Flow<Int> = emptyFlow(),
 ) : ViewModel() {
     private val _state = MutableStateFlow(ExamUiState())
     val uiState: StateFlow<ExamUiState> = _state.asStateFlow()
@@ -80,6 +84,7 @@ class ExamViewModel(
     val events: Flow<ExamEvent> = _events.receiveAsFlow()
 
     init {
+        viewModelScope.launch { keyChanges.drop(1).collect { refresh(quiet = true) } }
         viewModelScope.launch {
             papers.rows(examId).filterNotNull().collect { rows -> _state.update { it.copy(rows = rows) } }
         }

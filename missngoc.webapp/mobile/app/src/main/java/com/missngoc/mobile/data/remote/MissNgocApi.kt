@@ -156,6 +156,56 @@ interface MissNgocApi {
     @GET("exams/{id}/stats")
     suspend fun stats(@Path("id") examId: String): ApiResponse<List<QuestionStatsVersionDto>>
 
+    // ───── Phase 6: Đáp án, Nhập từ Excel, Soạn đáp án bằng AI ─────
+
+    /** EXAM.AD or GRD.USER. */
+    @GET("exams/{id}/answer-keys")
+    suspend fun answerKeys(@Path("id") examId: String): ApiResponse<List<AnswerKeyGridDto>>
+
+    /** EXAM.AD. [code]: the version, "_" for "Mã đề chung". Body { items: [{ q, kind, correct, points? }] }. */
+    @PUT("exams/{id}/answer-keys/{code}")
+    suspend fun putAnswerKey(@Path("id") examId: String, @Path("code") code: String, @Body body: RequestBody): ApiResponse<KeySaveResult>
+
+    @DELETE("exams/{id}/answer-keys/{code}") // 204
+    suspend fun deleteAnswerKey(@Path("id") examId: String, @Path("code") code: String): Response<Unit>
+
+    /** CLS.AD or EXAM.AD; [type] is "students" (with classId) or "answer-keys" (with examId). */
+    @GET("import-specs/{type}")
+    suspend fun importSpec(@Path("type") type: String, @Query("classId") classId: String?, @Query("examId") examId: String?): ApiResponse<ImportSpecDto>
+
+    @Streaming
+    @GET("import-specs/{type}/template")
+    suspend fun importTemplate(@Path("type") type: String, @Query("classId") classId: String?, @Query("examId") examId: String?): Response<ResponseBody>
+
+    /** dryRun = true only checks the file; false saves it when every row is valid. Part name "file". */
+    @Multipart
+    @POST("classes/{id}/students/import")
+    suspend fun importStudents(@Path("id") classId: String, @Query("dryRun") dryRun: Boolean, @Part file: MultipartBody.Part): ApiResponse<ImportPreviewDto>
+
+    @Multipart
+    @POST("exams/{id}/answer-keys/import")
+    suspend fun importAnswerKeys(@Path("id") examId: String, @Query("dryRun") dryRun: Boolean, @Part file: MultipartBody.Part): ApiResponse<ImportPreviewDto>
+
+    @GET("exams/{id}/ai-answer/prompt")
+    suspend fun aiPrompt(@Path("id") examId: String): ApiResponse<PromptDto>
+
+    @Streaming
+    @GET("exams/{id}/ai-answer/template")
+    suspend fun aiTemplate(@Path("id") examId: String): Response<ResponseBody>
+
+    /** The .xlsx the AI returned; only a preview, nothing saved. */
+    @Multipart
+    @POST("exams/{id}/ai-answer/parse")
+    suspend fun aiParseFile(@Path("id") examId: String, @Part file: MultipartBody.Part): ApiResponse<AiPreviewDto>
+
+    /** { text }: the tables pasted. */
+    @POST("exams/{id}/ai-answer/parse")
+    suspend fun aiParseText(@Path("id") examId: String, @Body body: RequestBody): ApiResponse<AiPreviewDto>
+
+    /** { tables } as the preview returned them. */
+    @POST("exams/{id}/ai-answer/apply")
+    suspend fun aiApply(@Path("id") examId: String, @Body body: RequestBody): ApiResponse<KeySaveResult>
+
     @GET("exams/{examId}/submissions")
     suspend fun submissions(@Path("examId") examId: String): ApiResponse<List<SubmissionRowDto>>
 

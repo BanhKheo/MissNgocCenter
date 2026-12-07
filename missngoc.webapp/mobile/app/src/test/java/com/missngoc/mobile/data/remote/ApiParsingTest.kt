@@ -131,4 +131,41 @@ class ApiParsingTest {
         assertEquals("B", v.questions[0].topWrong!!.choice)
         assertNull(v.questions[1].correctRate)
     }
+
+    @Test
+    fun parsesPhase6Shapes() {
+        val keys = """
+            {"status":200,"data":[{"versionCode":"101","items":[{"q":1,"kind":"choice","correct":["C"],"points":0.25},
+            {"q":2,"kind":"text","correct":["eight hours","8 hours"],"points":0.5}]}],"timestamp":"t","path":"p"}
+        """.trimIndent()
+        val list = Types.newParameterizedType(List::class.java, AnswerKeyGridDto::class.java)
+        val key = parse<List<AnswerKeyGridDto>>(keys, list)!!.data!!.single()
+        assertEquals(listOf("eight hours", "8 hours"), key.items[1].correct)
+        assertEquals(0.25, key.items[0].points!!, 0.0)
+
+        // The parsed row and unknown fields are skipped; extra carries the answer keys read
+        val preview = """
+            {"status":200,"data":{"type":"answer-keys","headers":["Mã đề","Câu","Đáp án"],
+            "rows":[{"rowNumber":2,"values":{"Mã đề":"101","Câu":"1","Đáp án":"C"},"parsed":{"q":1,"answer":{"kind":"choice"}},
+            "errors":[],"action":"create"}],"fileErrors":["Mã đề 101 thiếu câu: 2"],
+            "summary":{"total":1,"valid":1,"invalid":0,"create":1,"update":0},"canSave":false,"saved":false,
+            "extra":[{"versionCode":"101","items":[{"q":1,"kind":"choice","correct":["C"],"points":5}]}]},"timestamp":"t","path":"p"}
+        """.trimIndent()
+        val p = parse<ImportPreviewDto>(preview, ImportPreviewDto::class.java)!!.data!!
+        assertEquals("C", p.rows.single().values["Đáp án"])
+        assertEquals("101", p.extra!!.single().versionCode)
+
+        val ai = """
+            {"status":200,"data":{"tables":{"info":[["Tên bài","Unit 1"]],"answers":[["Câu","Đáp án"],["1","A"]]},
+            "result":{"info":{"title":"Unit 1","maxScore":10,"pages":2,"sheetType":"Phiếu ô","options":"ABCD"},
+            "parts":[{"name":"Part 1","kind":"choice","from":1,"to":20,"points":5,"readAt":"","ignoreAccents":false,
+            "boxWins":true,"firstQ":1,"lastQ":20}],"questionCount":20,"keys":[],"layoutHint":"","errors":[],"warnings":["x"]}},
+            "timestamp":"t","path":"p"}
+        """.trimIndent()
+        val a = parse<AiPreviewDto>(ai, AiPreviewDto::class.java)!!.data!!
+        assertEquals(listOf(listOf("Câu", "Đáp án"), listOf("1", "A")), a.tables["answers"])
+        assertEquals(20, a.result.parts.single().lastQ)
+        // The tables go back to …/apply as they came
+        assertEquals("{\"tables\":{\"info\":[[\"Tên bài\",\"Unit 1\"]],\"answers\":[[\"Câu\",\"Đáp án\"],[\"1\",\"A\"]]}}", jsonText(mapOf("tables" to a.tables)))
+    }
 }

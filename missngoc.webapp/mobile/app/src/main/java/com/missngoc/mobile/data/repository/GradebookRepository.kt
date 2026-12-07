@@ -82,20 +82,7 @@ class GradebookRepository(
 
     override suspend fun stats(examId: String): List<QuestionStatsVersionDto> = api.stats(examId).requireData()
 
-    /**
-     * Streams the file straight to `cache/exports`, never holding it in memory, under the server's name. Only the
-     * last export is kept, so "Chia sẻ" can still send it after it was saved.
-     */
-    private suspend fun save(response: Response<ResponseBody>, fallback: String): ExportedFile = withContext(Dispatchers.IO) {
-        if (!response.isSuccessful) throw HttpException(response)
-        val body = response.body() ?: throw IllegalStateException("Máy chủ không trả dữ liệu")
-        val name = fileNameFrom(response.headers()["Content-Disposition"]) ?: fallback
-        val dir = File(cacheDir, EXPORTS).apply { mkdirs() }
-        dir.listFiles()?.forEach { it.delete() }
-        val file = File(dir, safeCacheName(name))
-        body.use { b -> b.byteStream().use { input -> file.outputStream().use { input.copyTo(it) } } }
-        ExportedFile(file.path, name)
-    }
+    private suspend fun save(response: Response<ResponseBody>, fallback: String): ExportedFile = saveExport(cacheDir, response, fallback)
 
     companion object {
         /** Matches `cache-path name="exports"` in res/xml/file_paths.xml. */
@@ -103,6 +90,21 @@ class GradebookRepository(
     }
 }
 
-private fun Response<Unit>.orFail() {
+/**
+ * Streams a downloaded file straight to `cache/exports`, never holding it in memory, under the server's name. Only the
+ * last export is kept, so "Chia sẻ" can still send it after it was saved. Also used for the import templates.
+ */
+suspend fun saveExport(cacheDir: File, response: Response<ResponseBody>, fallback: String): ExportedFile = withContext(Dispatchers.IO) {
+    if (!response.isSuccessful) throw HttpException(response)
+    val body = response.body() ?: throw IllegalStateException("Máy chủ không trả dữ liệu")
+    val name = fileNameFrom(response.headers()["Content-Disposition"]) ?: fallback
+    val dir = File(cacheDir, GradebookRepository.EXPORTS).apply { mkdirs() }
+    dir.listFiles()?.forEach { it.delete() }
+    val file = File(dir, safeCacheName(name))
+    body.use { b -> b.byteStream().use { input -> file.outputStream().use { input.copyTo(it) } } }
+    ExportedFile(file.path, name)
+}
+
+internal fun Response<Unit>.orFail() {
     if (!isSuccessful) throw HttpException(this)
 }
