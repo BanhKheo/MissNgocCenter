@@ -63,8 +63,22 @@ import kotlinx.serialization.Serializable
     val phone: String? = null,
 )
 @Serializable data class SessionRoute(val classId: String, val sessionId: String) // "/classes/:id/sessions/:sessionId"
-@Serializable data class ExamFormRoute(val examId: String? = null, val classId: String? = null) // "Tạo / Sửa bài kiểm tra"
-@Serializable data class OpenExamRoute(val id: String) // "/exams/:id" from Buổi học, or a new exam
+/**
+ * "Tạo / Sửa bài kiểm tra". From Sổ điểm ("Thêm cột điểm"): [manual], starting on [date], and back to Sổ điểm after
+ * saving ([openAfter] false) instead of opening the new exam.
+ */
+@Serializable data class ExamFormRoute(
+    val examId: String? = null,
+    val classId: String? = null,
+    val manual: Boolean = false,
+    val date: String? = null,
+    val openAfter: Boolean = true,
+)
+@Serializable data class OpenExamRoute(val id: String) // "/exams/:id" from Buổi học, Sổ điểm, or a new exam
+
+// Phase 5, also outside the tab graphs. Sổ điểm is a focused task (no bottom bar); Bảng điểm is not.
+@Serializable data class GradebookRoute(val classId: String) // "/classes/:id/gradebook"
+@Serializable data class ReportRoute(val examId: String) // "/exams/:id/report"
 
 // Under Tài khoản
 @Serializable data object AccountRoute
@@ -126,6 +140,8 @@ fun requiredFor(route: Any): List<String> = when (route) {
     is SessionRoute -> PermissionGroups.VIEW_CLASSES
     is ExamFormRoute -> PermissionGroups.EDIT_EXAMS
     is OpenExamRoute -> PermissionGroups.VIEW_EXAMS
+    is GradebookRoute -> PermissionGroups.VIEW_CLASSES
+    is ReportRoute -> PermissionGroups.VIEW_REPORT
     HomeRoute -> MainTab.Home.required
     ClassesRoute -> MainTab.Classes.required
     CaptureRoute, ReviewInboxRoute -> PermissionGroups.CAPTURE

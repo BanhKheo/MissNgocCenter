@@ -95,6 +95,10 @@ class ExamFormViewModel(
     private val handle: SavedStateHandle,
     private val source: ClassroomSource,
     canAi: Boolean,
+    /** "Thêm cột điểm" in Sổ điểm: a manual exam even with EXAM.AD (web: `defaultMode="MANUAL"`). */
+    private val manual: Boolean = false,
+    /** The date a new exam starts on instead of today (web: `defaultDate`). */
+    defaultDate: String? = null,
     today: () -> String = ::todayDate,
 ) : ViewModel() {
     private val filled = handle.get<Boolean>(KEY_FILLED) == true
@@ -107,7 +111,7 @@ class ExamFormViewModel(
             loading = examId != null,
             classId = if (filled) handle[KEY_CLASS] else defaultClassId,
             title = handle[KEY_TITLE] ?: "",
-            date = handle[KEY_DATE] ?: today(),
+            date = handle[KEY_DATE] ?: defaultDate ?: today(),
             maxScore = handle[KEY_MAX] ?: "10",
             sessionId = handle[KEY_SESSION],
             categoryId = handle[KEY_CATEGORY],
@@ -241,7 +245,7 @@ class ExamFormViewModel(
         viewModelScope.launch {
             try {
                 val saved = if (examId == null) {
-                    source.createExam(classId, if (s.canAi) "AI" else "MANUAL", input)
+                    source.createExam(classId, if (s.canAi && !manual) "AI" else "MANUAL", input)
                 } else {
                     source.updateExam(examId, input)
                 }

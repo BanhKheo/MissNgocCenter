@@ -72,7 +72,8 @@ interface ClassroomSource {
     suspend fun sessions(classId: String): List<SessionDto>
     /** [mode]: "create" adds missing sessions; "sync" also removes future ones outside the schedule. */
     suspend fun generateSessions(classId: String, mode: String): GenerateResult
-    suspend fun addSession(classId: String, date: String)
+    /** "Thêm buổi học"; [note] is Ghi chú (Sổ điểm), left out when empty. */
+    suspend fun addSession(classId: String, date: String, note: String? = null)
     suspend fun deleteSession(id: String)
     suspend fun session(id: String): SessionDetailDto
     suspend fun template(): GradebookTemplateDto
@@ -94,7 +95,8 @@ class ClassroomRepository(
     private val _changes = MutableStateFlow(0)
     override val changes: StateFlow<Int> = _changes.asStateFlow()
 
-    private fun changed() = _changes.update { it + 1 }
+    /** Also called by [GradebookRepository], whose writes change what Lớp and Buổi học show. */
+    fun changed() = _changes.update { it + 1 }
 
     override suspend fun classDetail(id: String): ClassDto = api.classDetail(id).requireData()
 
@@ -145,8 +147,12 @@ class ClassroomRepository(
     override suspend fun generateSessions(classId: String, mode: String): GenerateResult =
         api.generateSessions(classId, jsonBody(mapOf("mode" to mode))).requireData().also { changed() }
 
-    override suspend fun addSession(classId: String, date: String) {
-        api.createSession(classId, jsonBody(mapOf("date" to date)))
+    override suspend fun addSession(classId: String, date: String, note: String?) {
+        val body = buildMap<String, Any?> {
+            put("date", date)
+            note?.trim()?.takeIf { it.isNotEmpty() }?.let { put("note", it) }
+        }
+        api.createSession(classId, jsonBody(body))
         changed()
     }
 

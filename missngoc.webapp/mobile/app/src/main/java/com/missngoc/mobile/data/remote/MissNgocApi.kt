@@ -4,6 +4,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -16,6 +17,7 @@ import retrofit2.http.PUT
 import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
+import retrofit2.http.Streaming
 
 /** Endpoints of missngoc.services/api used by the app. Base URL ends with /api/v1/. */
 interface MissNgocApi {
@@ -98,7 +100,7 @@ interface MissNgocApi {
     @POST("classes/{id}/sessions/generate")
     suspend fun generateSessions(@Path("id") classId: String, @Body body: RequestBody): ApiResponse<GenerateResult>
 
-    /** { date: "yyyy-MM-dd" } */
+    /** { date: "yyyy-MM-dd", note? } */
     @POST("classes/{id}/sessions")
     suspend fun createSession(@Path("id") classId: String, @Body body: RequestBody): ApiResponse<SessionDto>
 
@@ -121,6 +123,38 @@ interface MissNgocApi {
 
     @GET("gradebook-template")
     suspend fun gradebookTemplate(): ApiResponse<GradebookTemplateDto>
+
+    // ───── Phase 5: Sổ điểm, Bảng điểm, Thống kê câu sai, Excel ─────
+
+    /** The whole course without dates; a month with from and to ("yyyy-MM-dd"). */
+    @GET("classes/{id}/gradebook")
+    suspend fun gradebook(@Path("id") classId: String, @Query("from") from: String?, @Query("to") to: String?): ApiResponse<GradebookDto>
+
+    /** The same grid as an .xlsx file; the name is in Content-Disposition. Streamed, never held in memory. */
+    @Streaming
+    @GET("classes/{id}/gradebook")
+    suspend fun gradebookFile(
+        @Path("id") classId: String,
+        @Query("from") from: String?,
+        @Query("to") to: String?,
+        @Query("format") format: String = "xlsx",
+    ): Response<ResponseBody>
+
+    /** Manual score: { score: number | null, absent? }. */
+    @PUT("exams/{examId}/scores/{studentId}")
+    suspend fun setScore(@Path("examId") examId: String, @Path("studentId") studentId: String, @Body body: RequestBody): Response<Unit>
+
+    /** RPT.AD, RPT.USER. */
+    @GET("exams/{id}/report")
+    suspend fun report(@Path("id") examId: String): ApiResponse<ReportDto>
+
+    @Streaming
+    @GET("exams/{id}/report")
+    suspend fun reportFile(@Path("id") examId: String, @Query("format") format: String = "xlsx"): Response<ResponseBody>
+
+    /** RPT.AD, RPT.USER. */
+    @GET("exams/{id}/stats")
+    suspend fun stats(@Path("id") examId: String): ApiResponse<List<QuestionStatsVersionDto>>
 
     @GET("exams/{examId}/submissions")
     suspend fun submissions(@Path("examId") examId: String): ApiResponse<List<SubmissionRowDto>>

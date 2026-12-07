@@ -122,7 +122,7 @@ class Phase3UiTest {
     fun queueStartsWithTheFirstPaperAndShowsWarnings() {
         val rows = listOf(row("a", "Nguyễn Văn An", uncertain = 3, mismatch = true, code = null), row("b", "Trần Thị Bình"))
         var opened: String? = null
-        bothWindows({ ReviewQueueContent(ReviewQueueUiState("Unit 5 Test", LoadedList(rows)), {}, {}) { opened = it } }) {
+        bothWindows({ ReviewQueueContent(ReviewQueueUiState("Unit 5 Test", LoadedList(rows)), {}, {}, onOpen = { opened = it }) }) {
             compose.onNodeWithText("Bắt đầu duyệt (2 bài)").assertIsDisplayed()
             compose.onNodeWithText("3 câu không chắc").assertIsDisplayed()
             compose.onNodeWithText("Tên trên bài khác").assertIsDisplayed()

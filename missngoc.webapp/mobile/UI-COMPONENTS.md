@@ -2,7 +2,7 @@
 
 Shared composables in `core/designsystem/components/`. Tokens, type and shapes are defined in [UI-STYLE.md](UI-STYLE.md); screens that use these are in [UI-SCREENS.md](UI-SCREENS.md).
 
-**Built (06/12/2026, phases 1 to 4):** `FormScaffold`, `UnsavedGuard`, `DateField`, `TimeRangeField`, `CodeChips`, `SaveBar`, `SegmentedChoice`, `CheckboxRow`, `MultiChoiceChips` and `OverflowMenu` in phase 4; `ZoomablePhoto`, `AnswerCell` and the bottom bar badge in phase 3; `GridPaper`, `InkBlock`, `BubbleMeter`, `LoginArt`, `ListCard`, `StudentRow`, `AdaptiveList`, `LoadingCards`, `EmptyState`, `StatusTag`, `SubmissionStatusTag`, `ScoreBadge`, `StatTile`, `StatTileRow`, `PhotoThumb`, `CropBox`, the buttons, `ConfirmDialog`, `LabeledField`, `PasswordField`, `SearchField`, `SelectField`, `FilterMenu`, `Banner`, `MissNgocSnackbarHost`, `MissNgocBottomBar`, `MissNgocTabs`, `MissNgocTopBar`. Not yet built: the rest. Where the built code differs from this page, the difference is noted under the component.
+**Built (06/12/2026, phases 1 to 5):** `FrozenTable`, `TableCell`, `TableHeader`, `MonthField`, `rememberFileSaver` and the snackbar action in phase 5; `FormScaffold`, `UnsavedGuard`, `DateField`, `TimeRangeField`, `CodeChips`, `SaveBar`, `SegmentedChoice`, `CheckboxRow`, `MultiChoiceChips` and `OverflowMenu` in phase 4; `ZoomablePhoto`, `AnswerCell` and the bottom bar badge in phase 3; `GridPaper`, `InkBlock`, `BubbleMeter`, `LoginArt`, `ListCard`, `StudentRow`, `AdaptiveList`, `LoadingCards`, `EmptyState`, `StatusTag`, `SubmissionStatusTag`, `ScoreBadge`, `StatTile`, `StatTileRow`, `PhotoThumb`, `CropBox`, the buttons, `ConfirmDialog`, `LabeledField`, `PasswordField`, `SearchField`, `SelectField`, `FilterMenu`, `Banner`, `MissNgocSnackbarHost`, `MissNgocBottomBar`, `MissNgocTabs`, `MissNgocTopBar`. Not yet built: the rest. Where the built code differs from this page, the difference is noted under the component.
 
 Rules for every component:
 
@@ -233,6 +233,8 @@ Built in `feature/review` (it shows a `CellLook` from the review rules), with `A
 
 Header row and first column stay; body scrolls both ways and only visible cells are composed. Cells at least 48 × 44dp, colors from the server, `tnum`. Each cell reads row name, column name and value. Used by Sổ điểm, Bảng điểm (wide) and import previews.
 
+Built: `FrozenTable(rows, rowKey, frozen, scrolling, header, cell, modifier, top, bottom, listState, horizontal, contentPadding)` with `TableColumn(key, width)`. It is one `LazyColumn`: `top` scrolls away, the header is a `stickyHeader`, rows are lazy and all lines share one horizontal `ScrollState`, so the header and every row move together. Only rows are lazy; the columns of a visible row are all composed (a class has tens of columns, not thousands). The frozen part ends with a 2dp line. Rows are 48dp, the header 56dp, cells at least `TableCellMinWidth` (48dp) wide. `TableCell(text, description, fill, font, bold, alignStart, secondLine, onClick)` reads only its `description` ("An · 01/09 · T3: X") and is a button when it has `onClick`; `TableHeader(title, subtitle, fill, font, description, trailing, onClick)` is the header cell.
+
 ## Actions
 
 | Component | Look | Use |
@@ -278,7 +280,7 @@ Built: `FilterToggle(label, checked, onChange, modifier, icon)` for on/off filte
 
 Read-only fields that open Material pickers; values as `dd/MM/yyyy`, `HH:mm – HH:mm`, `MM/yyyy`. Dates are calendar dates, never shifted by time zone.
 
-Built: `DateField(label, value, onChange, modifier, enabled, clearable)` and `TimeRangeField(label, start, end, onChange, modifier, enabled)`. Dates are `yyyy-MM-dd` strings; the picker's UTC midnight converts with `dateOfUtcMillis` / `utcMillisOf` (`core/util/Dates.kt`, no `java.time` on API 24). The range opens the start picker, then the end one. The Material time picker has no minute step, so a picked time is rounded down to 5 minutes (`fiveMinutes`), the web's `minuteStep={5}`. `MonthField` is not built yet.
+Built: `DateField(label, value, onChange, modifier, enabled, clearable)` and `TimeRangeField(label, start, end, onChange, modifier, enabled)`. Dates are `yyyy-MM-dd` strings; the picker's UTC midnight converts with `dateOfUtcMillis` / `utcMillisOf` (`core/util/Dates.kt`, no `java.time` on API 24). The range opens the start picker, then the end one. The Material time picker has no minute step, so a picked time is rounded down to 5 minutes (`fiveMinutes`), the web's `minuteStep={5}`. `MonthField(label, value, onChange, modifier, enabled)` takes `yyyy-MM`: a picker field that opens a dialog with "Năm trước" / "Năm sau" arrows and twelve "Tháng N" chips (Material has no month picker).
 
 ### `FormScaffold`, `UnsavedGuard`
 
@@ -323,6 +325,8 @@ A failed refresh never removes data already on screen.
 
 Built: one host in the shell, reached through `LocalMessenger` (`Messenger.show(text, long)`), so a message stays when the screen that sent it closes ("Đã lưu ảnh cho …" while the next student opens). For results of actions ("Đã lưu ảnh cho …", server refusals). Short; long when it has an action. Never `Toast`.
 
+Built in phase 5: `Messenger.show(text, actionLabel, onAction)` shows a long message whose action runs when tapped ("Đã lưu {file}" with "Chia sẻ").
+
 | Use a… | When |
 | --- | --- |
 | Field error | One input is wrong |
@@ -339,6 +343,10 @@ Built: `SaveBar(text, dirty, onDiscard, onSave, modifier, saving)`. No space is 
 ### Progress
 
 Known amount: text plus `BubbleMeter`. Unknown: 18dp spinner in a button, pull-to-refresh on lists. No full-screen spinner.
+
+### File saving
+
+Built in `feature/common/FileSaver.kt`: `rememberFileSaver()` returns a function that takes an `ExportedFile(path, name)` (already streamed to `cache/exports` by the repository, under the server's name from `Content-Disposition`). It opens the Android "save to" picker (`CreateDocument`) with that name, copies the file on the IO dispatcher, then shows "Đã lưu {name}" with "Chia sẻ", or "Không lưu được file". "Chia sẻ" sends the cached copy through the app's `FileProvider` (`exports/` cache path). Used by Sổ điểm, Bảng điểm and Bài kiểm tra.
 
 ## Features
 

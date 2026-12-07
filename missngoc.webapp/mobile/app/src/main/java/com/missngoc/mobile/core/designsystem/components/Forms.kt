@@ -337,6 +337,76 @@ fun DateField(
     }
 }
 
+/**
+ * A month ("yyyy-MM"), shown as MM/yyyy (web: `DatePicker picker="month"`). Material has no month picker, so a dialog
+ * shows the year with arrows and its twelve months; choosing one closes it.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun MonthField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val shown = value.split("-").let { if (it.size == 2) "${it[1]}/${it[0]}" else value }
+    PickerField(label, shown, label, R.drawable.ic_calendar, enabled, { open = true }, modifier)
+    if (!open) return
+    val (year0, month0) = value.split("-").map { it.toInt() }
+    var year by rememberSaveable { mutableIntStateOf(year0) }
+    val colors = MissNgocTheme.colors
+    Dialog(onDismissRequest = { open = false }) {
+        Surface(Modifier.widthIn(max = 360.dp), shape = MissNgocTheme.shapes.panel, color = colors.surface) {
+            Column(Modifier.padding(Dimens.space16), verticalArrangement = Arrangement.spacedBy(Dimens.space12)) {
+                Text(label, style = MaterialTheme.typography.titleMedium, color = colors.heading)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { year-- }) {
+                        Icon(painterResource(R.drawable.ic_left), stringResource(R.string.previous_year), Modifier.size(Dimens.fieldIcon), tint = colors.iconMuted)
+                    }
+                    Text(
+                        year.toString(),
+                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                        color = colors.heading,
+                        modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                    IconButton(onClick = { year++ }) {
+                        Icon(painterResource(R.drawable.ic_right), stringResource(R.string.next_year), Modifier.size(Dimens.fieldIcon), tint = colors.iconMuted)
+                    }
+                }
+                FlowRow(
+                    Modifier.fillMaxWidth().selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.space8),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.space8),
+                    maxItemsInEachRow = 3,
+                ) {
+                    (1..12).forEach { m ->
+                        val on = year == year0 && m == month0
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .heightIn(min = Dimens.minTouch)
+                                .clip(MissNgocTheme.shapes.pill)
+                                .background(if (on) colors.primary else colors.surface)
+                                .border(1.dp, if (on) colors.primary else colors.border, MissNgocTheme.shapes.pill)
+                                .selectable(selected = on, role = Role.RadioButton) {
+                                    onChange(String.format(Locale.US, "%04d-%02d", year, m))
+                                    open = false
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                stringResource(R.string.month_name, m),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (on) colors.onPrimary else colors.text,
+                            )
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    MissNgocTextButton(stringResource(R.string.cancel), { open = false })
+                }
+            }
+        }
+    }
+}
+
 /** Rounds a picked time to 5 minutes, as the web's pickers step (18:07 → 18:05, 18:58 → 18:55). */
 fun fiveMinutes(hour: Int, minute: Int): String = String.format(Locale.US, "%02d:%02d", hour, minute / 5 * 5)
 

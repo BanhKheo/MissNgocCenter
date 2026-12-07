@@ -305,7 +305,7 @@ Student form: Họ và tên (required), Mã HS ("Để trống thì hệ thống
 Built (phase 4), with these choices:
 
 - The Học sinh tab needs `VIEW_STUDENTS` (`CLS.AD`, `EXAM.AD`, `GRD.USER`, `RPT.AD`, `RPT.USER`), the roles the server lets read the list. Without it (an `ATT.USER`-only teacher) the tab is hidden, Lớp opens on **Lịch học**, and Sĩ số comes from the class.
-- "Nhập từ Excel" (phase 6) and "Mở sổ điểm" (phase 5) are hidden until their screens exist.
+- "Nhập từ Excel" (phase 6) is hidden until its screen exists. "Mở sổ điểm" on Theo dõi opens Sổ điểm (phase 5).
 - The menu's Lưu trữ / Mở lại asks the web's question ("Lưu trữ lớp? Lớp sẽ ẩn khỏi danh sách, điểm vẫn giữ.", "Mở lại lớp này?") and then shows "Đã cập nhật".
 - "Chuyển lớp" opens a sheet of the other classes with "Điểm ở lớp cũ vẫn được giữ." and "Chuyển"; a refusal keeps the sheet open.
 - Lịch học: the weekly card keeps an unsaved draft through rotation and process death; it starts again when the saved schedule changes. "Tạo buổi theo lịch" and "Cập nhật buổi tương lai theo lịch" need a saved schedule. Sessions load 15 at a time as the list nears its end; changing the order starts again at 15. Session cards: "Buổi N", tags "Hôm nay" / "Buổi tới", "Dự kiến" / "Đã học", "Điểm danh x/y" or "Chưa điểm danh", and one tag per linked exam.
@@ -357,6 +357,16 @@ Web: [GradebookPage](../apps/web/src/views/gradebook/GradebookPage.tsx). A table
 - Menu: "Thêm buổi học" (Ngày học, Ghi chú), "Thêm cột điểm" (manual exam form), "Xuất Excel". Legend text below the table.
 - TalkBack: each cell reads student, column, value.
 
+Built (phase 5), with these choices:
+
+- Opens from Lớp → Theo dõi → "Mở sổ điểm" and from a manual exam's "Nhập điểm trong sổ điểm". The bottom bar is hidden.
+- On a phone only Họ tên stays fixed; on a wider window every column up to Họ tên. Rows load lazily; all rows share one horizontal scroll.
+- "Theo tháng" starts on this month; the month field opens a dialog with year arrows and twelve "Tháng N" chips. Period, open sheet and typed score survive rotation and process death.
+- A code shows in the cell at once, then the gradebook reloads; a refusal shows the server's words and reloads. A score is sent with `PUT exams/{id}/scores/{studentId}`; "Lưu" with an empty field clears it, as on the web. Out-of-range numbers are brought into range with at most 2 decimals.
+- The sheet stays open after each change. The arrows skip students who left the class.
+- "Thêm cột điểm" opens the manual exam form; in a past month its date starts on the first day of that month. After saving it returns to Sổ điểm.
+- An account without `EDIT_SESSIONS` sees the table, the legend and "Xuất Excel" only; tapping a cell does nothing except on an AI score with a result.
+
 ## 13. Danh sách bài kiểm tra
 
 Web: [ExamListPage](../apps/web/src/views/exams/ExamListPage.tsx). Opened from the Tổng quan tile. Search, class, status (Đang mở / Đã lưu trữ). Card: title; class · date · N câu; tags "Đã chấm x/y", "N cần duyệt", key status. "Tạo bài kiểm tra" (`EXAM.AD`).
@@ -370,6 +380,8 @@ Built (phase 4): a new exam starts on today, links today's session if there is o
 Web: [ExamDetailPage](../apps/web/src/views/exams/ExamDetailPage.tsx). Title "Chấm bằng ảnh" or "Nhập điểm"; subtitle: exam, date, max, weight, session link. Menu: Xuất Excel (`VIEW_REPORT`, AI), Sửa thông tin bài, Mở bảng điểm, Lưu trữ bài / Mở lại bài.
 
 Built (phase 4): the menu "Cài đặt" holds Sửa thông tin bài and Lưu trữ bài / Mở lại bài, for `EXAM.AD`, or `ATT.USER` on a manual exam (as the web). Xuất Excel and Mở bảng điểm come with phase 5.
+
+Built (phase 5): an Excel icon in the top bar (`VIEW_REPORT`, AI exam) saves Bảng điểm, with a progress bar while it downloads. "Mở bảng điểm" is in Cài đặt with `VIEW_REPORT`, as on the web (see the known gap in WEB-PARITY.md). The Thống kê câu sai tab shows only with `VIEW_REPORT`. A manual exam shows "Nhập điểm trong sổ điểm" above the hint.
 
 Tabs, AI exam: **Bài làm (x/y)**, **Đáp án**, **Thống kê câu sai**. Manual exam: **Điểm**, **Thông tin**.
 
@@ -419,6 +431,8 @@ Editor: Consolas-like monospace 14sp, line numbers, syntax colors, wavy underlin
 
 Web: [ReviewQueuePage](../apps/web/src/views/review/ReviewQueuePage.tsx). "Bắt đầu duyệt (N bài)" then cards: name, "N câu không chắc", "Tên trên bài khác", "Thiếu mã đề?". Done: "Không còn bài nào cần duyệt" with "Mở bảng điểm" (only with `VIEW_REPORT`).
 
+Built (phase 5): "Mở bảng điểm" opens Bảng điểm of this exam.
+
 ## 18. Duyệt bài
 
 Web: [SubmissionReviewPage](../apps/web/src/views/review/SubmissionReviewPage.tsx).
@@ -449,6 +463,14 @@ Compact                              Medium / Expanded (and phone landscape)
 ## 19. Bảng điểm
 
 Web: [ReportPage](../apps/web/src/views/report/ReportPage.tsx). Summary: Đã chấm, Điểm trung bình, Cao nhất, Thấp nhất, Cần duyệt, Vắng. Tabs Bảng điểm, Thống kê câu sai. Compact: student cards with server colors, score and rank. Wide: the full table with fixed first columns. Tap → Duyệt bài (`GRD.USER`). "Chấm bằng ảnh", "Xuất Excel" (save or share).
+
+Built (phase 5), with these choices:
+
+- Cần duyệt and Vắng tiles show only above 0; with papers to review a yellow note explains the yellow rows.
+- A row opens Duyệt bài only when the paper is graded or waiting for review and the account has `GRD.USER`.
+- "Chấm bằng ảnh" goes back when Bảng điểm was opened from the exam, otherwise opens the exam.
+- Thống kê câu sai (also a tab on Bài kiểm tra): one card per question, most missed first, unanswered last; "Câu N", "Đáp án", "Đúng / đã làm", a bar with "N% đúng" (red below 50%), "Sai nhiều nhất". With several version codes, a title "Mã đề X · N bài" above each group. Cards sit in columns of at least 300dp.
+- "Xuất Excel" (here and on Sổ điểm): `format=xlsx` streamed to the app's cache under the server's file name, then the Android "save to" picker, then "Đã lưu {file}" with "Chia sẻ".
 
 ## 20. Góp ý & báo lỗi
 

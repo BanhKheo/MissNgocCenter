@@ -85,18 +85,30 @@ fun ReviewInboxContent(state: LoadedList<ExamDto>, onRefresh: () -> Unit, onOpen
 // ───── Bài cần duyệt ─────
 
 @Composable
-fun ReviewQueueScreen(viewModel: ReviewQueueViewModel, onBack: () -> Unit, onOpen: (submissionId: String) -> Unit) {
+fun ReviewQueueScreen(
+    viewModel: ReviewQueueViewModel,
+    onBack: () -> Unit,
+    onOpen: (submissionId: String) -> Unit,
+    onOpenReport: (() -> Unit)? = null,
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     ReloadOnStart(viewModel) { viewModel.reload() }
-    ReviewQueueContent(state, onBack, viewModel::refresh, onOpen)
+    ReviewQueueContent(state, onBack, viewModel::refresh, onOpen, onOpenReport)
 }
 
 /**
  * Bài cần duyệt (web: ReviewQueuePage.tsx): "Bắt đầu duyệt (N bài)", then one card per paper with its warnings.
- * When none is left: "Không còn bài nào cần duyệt". "Mở bảng điểm" is left out until Bảng điểm exists (phase 5).
+ * When none is left: "Không còn bài nào cần duyệt" with "Mở bảng điểm" ([onOpenReport], only with VIEW_REPORT: the web
+ * shows it to everyone, but Bảng điểm refuses the others).
  */
 @Composable
-fun ReviewQueueContent(state: ReviewQueueUiState, onBack: () -> Unit, onRefresh: () -> Unit, onOpen: (String) -> Unit) {
+fun ReviewQueueContent(
+    state: ReviewQueueUiState,
+    onBack: () -> Unit,
+    onRefresh: () -> Unit,
+    onOpen: (String) -> Unit,
+    onOpenReport: (() -> Unit)? = null,
+) {
     val queue = state.queue
     Column(Modifier.fillMaxSize()) {
         MissNgocTopBar(stringResource(R.string.title_review_queue), subtitle = state.examTitle, onBack = onBack)
@@ -109,7 +121,11 @@ fun ReviewQueueContent(state: ReviewQueueUiState, onBack: () -> Unit, onRefresh:
                         LoadStatus(state.list, R.string.loading_queue, R.string.load_failed_queue, R.string.refresh_failed_queue, onRefresh)
                         when {
                             queue == null -> Unit
-                            queue.isEmpty() -> EmptyState(stringResource(R.string.queue_done))
+                            queue.isEmpty() -> EmptyState(
+                                stringResource(R.string.queue_done),
+                                actionLabel = onOpenReport?.let { stringResource(R.string.open_report) },
+                                onAction = onOpenReport,
+                            )
                             else -> PrimaryButton(
                                 stringResource(R.string.start_review, queue.size),
                                 { queue.first().submissionId?.let(onOpen) },

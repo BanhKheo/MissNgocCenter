@@ -129,7 +129,7 @@ class FakeClassroom(
         return generated
     }
 
-    override suspend fun addSession(classId: String, date: String) = write("addSession $date")
+    override suspend fun addSession(classId: String, date: String, note: String?) = write(if (note == null) "addSession $date" else "addSession $date $note")
     override suspend fun deleteSession(id: String) = write("deleteSession $id")
     override suspend fun session(id: String): SessionDetailDto = detail ?: throw IOException("offline")
     override suspend fun template() = TEMPLATE

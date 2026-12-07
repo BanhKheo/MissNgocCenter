@@ -57,6 +57,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.work.WorkInfo
 import com.missngoc.mobile.R
+import com.missngoc.mobile.core.designsystem.components.PrimaryButton
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import com.missngoc.mobile.core.designsystem.components.MenuAction
 import com.missngoc.mobile.core.designsystem.components.OverflowMenu
 import com.missngoc.mobile.appContainer
@@ -103,9 +106,14 @@ data class ExamAbilities(
     /** EXAM.AD; with [attendance] (ATT.USER) a manual exam can be edited too (ExamDetailPage.tsx). */
     val examAdmin: Boolean = false,
     val attendance: Boolean = false,
+    /** VIEW_REPORT: Xuất Excel, Mở bảng điểm, Thống kê câu sai (the stats API refuses others). */
+    val canReport: Boolean = false,
 )
 
-/** Bài kiểm tra (UI-SCREENS.md section 14). Phase 2: Bài làm; Đáp án and Thống kê câu sai say they are on the web. */
+/**
+ * Bài kiểm tra (UI-SCREENS.md section 14): Bài làm, Thống kê câu sai ([statsTab], only with VIEW_REPORT); Đáp án
+ * still says it is on the web. A manual exam has Điểm and Thông tin.
+ */
 @Composable
 fun ExamScreen(
     examId: String,
@@ -116,8 +124,13 @@ fun ExamScreen(
     onReview: () -> Unit = {},
     onOpenPaper: (submissionId: String) -> Unit = {},
     onEditExam: () -> Unit = {},
+    onOpenReport: () -> Unit = {},
+    /** "Nhập điểm trong sổ điểm" of a manual exam: Sổ điểm of the class. */
+    onOpenGradebook: ((classId: String) -> Unit)? = null,
+    statsTab: (@Composable () -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val save = com.missngoc.mobile.feature.common.rememberFileSaver()
     val context = LocalContext.current
     val container = context.appContainer
     val messenger = LocalMessenger.current
@@ -148,6 +161,7 @@ fun ExamScreen(
         viewModel.events.collect { event ->
             when (event) {
                 is ExamEvent.Message -> messenger?.show(event.text.resolve(context))
+                is ExamEvent.Exported -> save(event.file)
                 ExamEvent.GradingStarted -> {
                     // Asked once, the first time grading starts, on Android 13 and later
                     val needed = Build.VERSION.SDK_INT >= 33 &&
@@ -180,7 +194,11 @@ fun ExamScreen(
             openPaper = { row -> row.submissionId?.let(onOpenPaper) },
             editExam = onEditExam,
             toggleArchive = viewModel::toggleArchive,
+            openReport = onOpenReport,
+            export = viewModel::export,
+            openGradebook = onOpenGradebook,
         ),
+        statsTab = statsTab,
     )
 
     if (state.confirmRegrade) {
@@ -252,10 +270,23 @@ data class ExamActions(
     val editExam: () -> Unit = {},
     /** Menu "Lưu trữ bài" / "Mở lại bài". */
     val toggleArchive: () -> Unit = {},
+    /** Menu "Mở bảng điểm". */
+    val openReport: () -> Unit = {},
+    /** "Xuất Excel" of the score report. */
+    val export: () -> Unit = {},
+    /** "Nhập điểm trong sổ điểm"; null hides it. */
+    val openGradebook: ((classId: String) -> Unit)? = null,
 )
 
 @Composable
-fun ExamContent(state: ExamUiState, abilities: ExamAbilities, watching: Boolean, onBack: () -> Unit, actions: ExamActions) {
+fun ExamContent(
+    state: ExamUiState,
+    abilities: ExamAbilities,
+    watching: Boolean,
+    onBack: () -> Unit,
+    actions: ExamActions,
+    statsTab: (@Composable () -> Unit)? = null,
+) {
     val exam = state.exam
     var tab by rememberSaveable { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
@@ -264,12 +295,23 @@ fun ExamContent(state: ExamUiState, abilities: ExamAbilities, watching: Boolean,
             subtitle = exam?.let { subtitleOf(it) },
             onBack = onBack,
             actions = {
-                // "Mở bảng điểm" comes with Bảng điểm in phase 5
+                if (exam != null && abilities.canReport && !exam.isManual) {
+                    IconButton(onClick = actions.export, enabled = !state.exporting) {
+                        Icon(
+                            painterResource(R.drawable.ic_file_excel),
+                            stringResource(R.string.export_excel),
+                            Modifier.size(Dimens.barIcon),
+                            tint = if (state.exporting) MissNgocTheme.colors.iconMuted else MissNgocTheme.colors.primary,
+                        )
+                    }
+                }
+                // As the web: "Mở bảng điểm" sits in Cài đặt, which needs EXAM.AD (or ATT.USER on a manual exam)
                 if (exam != null && canEditExam(exam, abilities.examAdmin, abilities.attendance)) {
                     OverflowMenu(
                         stringResource(R.string.exam_settings),
-                        listOf(
+                        listOfNotNull(
                             MenuAction(stringResource(R.string.edit_exam_info), R.drawable.ic_edit, onClick = actions.editExam),
+                            if (abilities.canReport) MenuAction(stringResource(R.string.open_report), R.drawable.ic_book, onClick = actions.openReport) else null,
                             MenuAction(
                                 stringResource(if (exam.isOpen) R.string.archive_exam else R.string.reopen_exam),
                                 if (exam.isOpen) R.drawable.ic_inbox else R.drawable.ic_undo,
@@ -280,6 +322,13 @@ fun ExamContent(state: ExamUiState, abilities: ExamAbilities, watching: Boolean,
                 }
             },
         )
+        if (state.exporting) {
+            val label = stringResource(R.string.exporting_excel)
+            androidx.compose.material3.LinearProgressIndicator(
+                Modifier.fillMaxWidth().semantics { contentDescription = label },
+                color = MissNgocTheme.colors.primary,
+            )
+        }
         if (exam == null) {
             Column(Modifier.padding(Dimens.screenPadding)) {
                 val error = state.error
@@ -294,16 +343,18 @@ fun ExamContent(state: ExamUiState, abilities: ExamAbilities, watching: Boolean,
         val titles = if (exam.isManual) {
             listOf(stringResource(R.string.tab_scores), stringResource(R.string.tab_info))
         } else {
-            listOf(
+            listOfNotNull(
                 stringResource(R.string.tab_papers, "${exam.count(SubmissionStatus.GRADED)}/${exam.total}"),
                 stringResource(R.string.tab_keys),
-                stringResource(R.string.tab_question_stats),
+                if (statsTab != null) stringResource(R.string.tab_question_stats) else null,
             )
         }
-        MissNgocTabs(titles, tab.coerceAtMost(titles.lastIndex), { tab = it })
+        val shown = tab.coerceAtMost(titles.lastIndex)
+        MissNgocTabs(titles, shown, { tab = it })
         when {
-            tab == 0 -> Papers(state, exam, abilities, watching, actions)
+            shown == 0 -> Papers(state, exam, abilities, watching, actions)
             exam.isManual -> Info(exam)
+            shown == 2 && statsTab != null -> statsTab()
             else -> EmptyState(stringResource(R.string.later_phase_tab))
         }
     }
@@ -381,6 +432,11 @@ private fun ColumnScope.Overview(
         }
     }
     if (exam.isManual) {
+        val classId = exam.classRef?.id
+        val open = actions.openGradebook
+        if (open != null && classId != null) {
+            PrimaryButton(stringResource(R.string.open_gradebook_manual), { open(classId) }, Modifier.fillMaxWidth(), icon = R.drawable.ic_book)
+        }
         Text(stringResource(R.string.manual_scores_hint), style = MaterialTheme.typography.bodySmall, color = MissNgocTheme.colors.muted)
     } else if (canAct) {
         SecondaryButton(stringResource(R.string.upload_batch), actions.uploadBatch, Modifier.fillMaxWidth(), icon = R.drawable.ic_cloud_upload)

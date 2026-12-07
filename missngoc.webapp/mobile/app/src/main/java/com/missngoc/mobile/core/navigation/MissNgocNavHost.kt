@@ -64,6 +64,15 @@ import com.missngoc.mobile.feature.review.ReviewQueueScreen
 import com.missngoc.mobile.feature.review.ReviewQueueViewModel
 import com.missngoc.mobile.feature.review.SubmissionReviewScreen
 import com.missngoc.mobile.feature.review.SubmissionReviewViewModel
+import com.missngoc.mobile.feature.gradebook.GradebookLinks
+import com.missngoc.mobile.feature.gradebook.GradebookScreen
+import com.missngoc.mobile.feature.gradebook.GradebookViewModel
+import com.missngoc.mobile.feature.report.QuestionStatsTab
+import com.missngoc.mobile.feature.report.ReportLinks
+import com.missngoc.mobile.feature.report.ReportScreen
+import com.missngoc.mobile.feature.report.ReportViewModel
+import com.missngoc.mobile.feature.report.StatsViewModel
+import androidx.navigation.NavDestination.Companion.hasRoute
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -71,8 +80,9 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /**
- * Every screen after sign-in, one nested graph per bottom tab, plus the review screens, forms and Buổi học that any
- * tab opens. Phase 4 adds Lớp's tabs, Buổi học and the class, student and exam forms; screens of later phases are placeholders that say the function is still on the web. A route opened without its permission shows "Không có quyền".
+ * Every screen after sign-in, one nested graph per bottom tab, plus the review screens, forms, Buổi học, Sổ điểm and
+ * Bảng điểm that any tab opens. Screens of later phases are placeholders that say the function is still on the web. A
+ * route opened without its permission shows "Không có quyền".
  */
 @Composable
 fun MissNgocNavHost(
@@ -191,7 +201,11 @@ fun MissNgocNavHost(
             Guarded(route, permissions, back) {
                 val container = LocalContext.current.appContainer
                 val viewModel = viewModel { ReviewQueueViewModel(route.examId, container.examRepository::exam, container.reviewRepository) }
-                ReviewQueueScreen(viewModel, back) { submissionId -> review.paper(route.examId, submissionId) }
+                // "Mở bảng điểm" only with VIEW_REPORT: the web shows it to everyone, but Bảng điểm refuses the others
+                val openReport: (() -> Unit)? = if (permissions.hasAny(PermissionGroups.VIEW_REPORT)) {
+                    { navController.navigate(ReportRoute(route.examId)) }
+                } else null
+                ReviewQueueScreen(viewModel, back, onOpen = { submissionId -> review.paper(route.examId, submissionId) }, onOpenReport = openReport)
             }
         }
         composable<SubmissionReviewRoute> { entry ->
@@ -240,16 +254,69 @@ fun MissNgocNavHost(
             Guarded(route, permissions, back) {
                 val container = LocalContext.current.appContainer
                 val canAi = Pms.EXAM_AD in permissions
-                val viewModel = viewModel { ExamFormViewModel(route.examId, route.classId, createSavedStateHandle(), container.classroomRepository, canAi) }
+                val viewModel = viewModel {
+                    ExamFormViewModel(
+                        route.examId, route.classId, createSavedStateHandle(), container.classroomRepository, canAi,
+                        manual = route.manual, defaultDate = route.date,
+                    )
+                }
                 ExamFormScreen(viewModel, onClose = back) { saved ->
-                    // A new exam opens its Bài kiểm tra screen
-                    if (saved.created) navController.navigate(OpenExamRoute(saved.examId)) { popUpTo<ExamFormRoute> { inclusive = true } } else back()
+                    // A new exam opens its Bài kiểm tra screen; one added from Sổ điểm returns there, as the web
+                    if (saved.created && route.openAfter) {
+                        navController.navigate(OpenExamRoute(saved.examId)) { popUpTo<ExamFormRoute> { inclusive = true } }
+                    } else {
+                        back()
+                    }
                 }
             }
         }
         composable<OpenExamRoute> { entry ->
             val route = entry.toRoute<OpenExamRoute>()
             Guarded(route, permissions, back) { ExamRouteScreen(route.id, permissions, back, onOpenCapture, review, navController) }
+        }
+        composable<GradebookRoute> { entry ->
+            val route = entry.toRoute<GradebookRoute>()
+            Guarded(route, permissions, back) {
+                val container = LocalContext.current.appContainer
+                val viewModel = viewModel {
+                    GradebookViewModel(
+                        route.classId, createSavedStateHandle(), container.gradebookRepository,
+                        canEdit = permissions.hasAny(PermissionGroups.EDIT_SESSIONS),
+                        canAddExam = permissions.hasAny(PermissionGroups.EDIT_EXAMS),
+                    )
+                }
+                GradebookScreen(
+                    viewModel,
+                    GradebookLinks(
+                        back = back,
+                        openReview = review.paper,
+                        openExam = { navController.navigate(OpenExamRoute(it)) },
+                        addExam = { date -> navController.navigate(ExamFormRoute(classId = route.classId, manual = true, date = date, openAfter = false)) },
+                    ),
+                )
+            }
+        }
+        composable<ReportRoute> { entry ->
+            val route = entry.toRoute<ReportRoute>()
+            Guarded(route, permissions, back) {
+                val container = LocalContext.current.appContainer
+                val viewModel = viewModel { ReportViewModel(route.examId, container.gradebookRepository, canReview = permissions.hasAny(PermissionGroups.CAPTURE)) }
+                val stats = viewModel { StatsViewModel(route.examId, container.gradebookRepository) }
+                ReportScreen(
+                    viewModel,
+                    stats,
+                    ReportLinks(
+                        back = back,
+                        // "Chấm bằng ảnh": the exam is one step back when Bảng điểm was opened from it
+                        openExam = {
+                            val previous = navController.previousBackStackEntry?.destination
+                            val fromExam = previous != null && EXAM_ROUTES.any { previous.hasRoute(it) }
+                            if (fromExam) back() else navController.navigate(OpenExamRoute(route.examId))
+                        },
+                        openPaper = { review.paper(route.examId, it) },
+                    ),
+                )
+            }
         }
         navigation<ExamsGraph>(startDestination = ExamsRoute) {
             composable<ExamsRoute> {
@@ -319,6 +386,7 @@ private fun ClassRouteScreen(
             openSession = { s -> navController.navigate(SessionRoute(id, s.id)) },
             openExam = onOpenExam,
             createExam = { navController.navigate(ExamFormRoute(classId = id)) },
+            openGradebook = { navController.navigate(GradebookRoute(id)) },
             editExam = { examId -> navController.navigate(ExamFormRoute(examId = examId)) },
         ),
     )
@@ -351,19 +419,33 @@ private fun ExamRouteScreen(
         ExamViewModel(
             id, container.examRepository::exam, container.submissionRepository, container.gradingRepository,
             setArchived = container.classroomRepository::setExamArchived,
+            exportReport = container.gradebookRepository::reportFile,
         )
     }
+    val canReport = permissions.hasAny(PermissionGroups.VIEW_REPORT)
     val abilities = ExamAbilities(
         canGrade = permissions.hasAny(PermissionGroups.CAPTURE),
         canView = permissions.hasAny(PermissionGroups.VIEW_SUBMISSION),
         examAdmin = Pms.EXAM_AD in permissions,
         attendance = Pms.ATT_USER in permissions,
+        canReport = canReport,
     )
     ExamScreen(
         id, viewModel, abilities, onBack, onOpenCapture,
         onReview = { review.queue(id) },
         onOpenPaper = { review.paper(id, it) },
         onEditExam = { navController.navigate(ExamFormRoute(examId = id)) },
+        onOpenReport = { navController.navigate(ReportRoute(id)) },
+        onOpenGradebook = if (permissions.hasAny(PermissionGroups.VIEW_CLASSES)) {
+            { classId -> navController.navigate(GradebookRoute(classId)) }
+        } else null,
+        // Thống kê câu sai only with VIEW_REPORT: the stats API refuses the others
+        statsTab = if (canReport) {
+            {
+                val stats = viewModel { StatsViewModel(id, container.gradebookRepository) }
+                QuestionStatsTab(stats)
+            }
+        } else null,
     )
 }
 
@@ -454,3 +536,6 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.exit(back: Boolean
     val direction = if (back) AnimatedContentTransitionScope.SlideDirection.End else AnimatedContentTransitionScope.SlideDirection.Start
     return fade + slideOutOfContainer(direction, tween(Motion.SCREEN_MS, easing = Motion.easing)) { it / 4 }
 }
+
+/** Routes that show Bài kiểm tra, whichever tab opened it. */
+private val EXAM_ROUTES = listOf(ExamRoute::class, ClassExamRoute::class, HomeExamRoute::class, CaptureExamRoute::class, OpenExamRoute::class)

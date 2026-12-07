@@ -231,3 +231,100 @@ data class GradebookTemplateDto(
 data class AttendanceCode(val code: String, val label: String, val present: Boolean = false, val fill: String? = null, val font: String? = null)
 
 data class HomeworkCode(val code: String, val label: String, val fill: String? = null, val font: String? = null)
+
+// ───── Phase 5: Sổ điểm, Bảng điểm, Thống kê câu sai ─────
+
+/** Colors of a cell or header, from the server's templates ("#RRGGBB"). */
+data class CellStyleDto(val fill: String? = null, val font: String? = null, val bold: Boolean = false)
+
+/**
+ * A column of GET classes/:id/gradebook. [kind]: stt, studentCode, fullName, average, rank, attendance, homework,
+ * score, total. Sessions carry [sessionId]; exams carry [examId], [gradingMode], [maxScore] and [weight].
+ */
+data class GbColumnDto(
+    val key: String,
+    val kind: String,
+    val title: String,
+    val subtitle: String? = null,
+    val width: Int = 10,
+    val header: CellStyleDto? = null,
+    val sessionId: String? = null,
+    val examId: String? = null,
+    val gradingMode: String? = null,
+    val maxScore: Double? = null,
+    val weight: Double? = null,
+)
+
+/** [value] is a code or name (String), a number (Double), or null. [pending]: an AI score still to review. */
+data class GbCellDto(
+    val value: Any? = null,
+    val style: CellStyleDto? = null,
+    val submissionId: String? = null,
+    val pending: Boolean = false,
+)
+
+/** [inClass] is false for students who left or moved: shown, never editable. */
+data class GbRowDto(val key: String, val studentId: String, val inClass: Boolean = true, val cells: Map<String, GbCellDto> = emptyMap())
+
+data class LowScoreDto(val below: Double = 5.0, val fill: String? = null, val font: String? = null)
+
+/** GET classes/:id/gradebook?from&to: columns, cells, colors, averages and ranks, all decided by the server. */
+data class GradebookDto(
+    val title: String,
+    val subtitle: String = "",
+    val columns: List<GbColumnDto> = emptyList(),
+    val rows: List<GbRowDto> = emptyList(),
+    val attendanceCodes: List<AttendanceCode> = emptyList(),
+    val homeworkCodes: List<HomeworkCode> = emptyList(),
+    val lowScore: LowScoreDto = LowScoreDto(),
+)
+
+data class ReportColumnDto(val key: String, val title: String, val width: Int = 10, val question: Int? = null)
+
+data class ReportCellDto(val value: Any? = null, val style: CellStyleDto? = null)
+
+data class ReportRowDto(
+    val key: String,
+    val studentId: String,
+    val submissionId: String? = null,
+    val status: String,
+    /** The row's color (a paper still to review is yellow). */
+    val style: CellStyleDto? = null,
+    val cells: Map<String, ReportCellDto> = emptyMap(),
+)
+
+data class ReportSummaryDto(
+    val total: Int = 0,
+    val graded: Int = 0,
+    val needsReview: Int = 0,
+    val absent: Int = 0,
+    val average: Double? = null,
+    val max: Double? = null,
+    val min: Double? = null,
+)
+
+/** GET exams/:id/report: the same grid the Excel file is drawn from. */
+data class ReportDto(
+    val title: String,
+    val subtitle: String = "",
+    val header: CellStyleDto? = null,
+    val columns: List<ReportColumnDto> = emptyList(),
+    val rows: List<ReportRowDto> = emptyList(),
+    val maxScore: Double = 10.0,
+    val summary: ReportSummaryDto = ReportSummaryDto(),
+)
+
+data class TopWrongDto(val choice: String, val count: Int)
+
+data class QuestionStatDto(
+    val q: Int,
+    val kind: String = "choice",
+    val correct: List<String> = emptyList(),
+    val answered: Int = 0,
+    /** Null when nobody answered. */
+    val correctRate: Double? = null,
+    val topWrong: TopWrongDto? = null,
+)
+
+/** GET exams/:id/stats: one entry per version code; graded papers only. */
+data class QuestionStatsVersionDto(val versionCode: String = "", val submissions: Int = 0, val questions: List<QuestionStatDto> = emptyList())

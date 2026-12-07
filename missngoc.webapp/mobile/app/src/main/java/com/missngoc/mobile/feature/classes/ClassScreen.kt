@@ -85,6 +85,7 @@ data class ClassLinks(
     val openExam: (String) -> Unit = {},
     val createExam: () -> Unit = {},
     val editExam: (String) -> Unit = {},
+    val openGradebook: () -> Unit = {},
 )
 
 /** What the tabs do; one object so the content can be shown in tests without a ViewModel. */
@@ -230,7 +231,7 @@ fun ClassContent(state: ClassUiState, links: ClassLinks, actions: ClassActions) 
                 ClassTab.Info -> InfoTab(state, status)
                 ClassTab.Students -> StudentsTab(state, links, actions, status)
                 ClassTab.Schedule -> ScheduleTab(state, links, actions, status)
-                ClassTab.Tracking -> TrackingTab(state, status)
+                ClassTab.Tracking -> TrackingTab(state, links, status)
                 ClassTab.Exams -> ExamsTab(state, links, status)
             }
         }
@@ -490,7 +491,7 @@ private fun SessionCard(s: SessionDto, state: ClassUiState, links: ClassLinks, a
 // ───── Theo dõi ─────
 
 @Composable
-private fun TrackingTab(state: ClassUiState, status: @Composable () -> Unit) {
+private fun TrackingTab(state: ClassUiState, links: ClassLinks, status: @Composable () -> Unit) {
     val sessions = state.sessions
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Dimens.screenPadding), verticalArrangement = Arrangement.spacedBy(Dimens.space16)) {
         status()
@@ -500,7 +501,7 @@ private fun TrackingTab(state: ClassUiState, status: @Composable () -> Unit) {
             StatTile(stringResource(R.string.tile_recorded), sessions?.let { recordedCount(it).toString() } ?: "—", tone = StatTone.Good)
         }
         Text(stringResource(R.string.tracking_note), style = MaterialTheme.typography.bodyMedium, color = MissNgocTheme.colors.muted)
-        // "Mở sổ điểm" comes with Sổ điểm in phase 5
+        Row { PrimaryButton(stringResource(R.string.open_gradebook), links.openGradebook, icon = R.drawable.ic_table) }
     }
 }
 

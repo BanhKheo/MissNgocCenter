@@ -8,6 +8,7 @@ import com.missngoc.mobile.core.util.UiText
 import com.missngoc.mobile.data.remote.ExamDto
 import com.missngoc.mobile.data.remote.GradingRunDto
 import com.missngoc.mobile.data.remote.SubmissionRowDto
+import com.missngoc.mobile.data.repository.ExportedFile
 import com.missngoc.mobile.data.remote.toUserMessage
 import com.missngoc.mobile.data.repository.GradingSource
 import com.missngoc.mobile.data.repository.PaperSource
@@ -41,6 +42,8 @@ data class ExamUiState(
     val confirmClear: SubmissionRowDto? = null,
     /** The student whose row action is being sent. */
     val working: String? = null,
+    /** "Xuất Excel" of the score report is being downloaded. */
+    val exporting: Boolean = false,
 ) {
     val running: Boolean get() = run?.finished == false
     val shown: List<SubmissionRowDto> get() = shownRows(rows.orEmpty(), search, status, sort)
@@ -51,6 +54,9 @@ sealed interface ExamEvent {
 
     /** Grading was started: the screen may ask for the notification permission. */
     data object GradingStarted : ExamEvent
+
+    /** "Xuất Excel": the file is in the cache; the screen asks where to save it. */
+    data class Exported(val file: ExportedFile) : ExamEvent
 }
 
 /**
@@ -64,6 +70,8 @@ class ExamViewModel(
     private val grading: GradingSource,
     /** "Lưu trữ bài" / "Mở lại bài": PATCH exams/:id { status }. */
     private val setArchived: suspend (examId: String, archived: Boolean) -> Unit = { _, _ -> },
+    /** "Xuất Excel" (VIEW_REPORT, AI exams): GET exams/:id/report?format=xlsx, streamed to the cache. */
+    private val exportReport: suspend (examId: String) -> ExportedFile = { throw IllegalStateException() },
 ) : ViewModel() {
     private val _state = MutableStateFlow(ExamUiState())
     val uiState: StateFlow<ExamUiState> = _state.asStateFlow()
@@ -123,6 +131,22 @@ class ExamViewModel(
                 throw e
             } catch (e: Exception) {
                 _events.send(ExamEvent.Message(UiText.Raw(e.toUserMessage())))
+            }
+        }
+    }
+
+    fun export() {
+        if (_state.value.exporting) return
+        _state.update { it.copy(exporting = true) }
+        viewModelScope.launch {
+            try {
+                _events.send(ExamEvent.Exported(exportReport(examId)))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _events.send(ExamEvent.Message(UiText.Raw(e.toUserMessage())))
+            } finally {
+                _state.update { it.copy(exporting = false) }
             }
         }
     }

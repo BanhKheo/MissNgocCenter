@@ -2,7 +2,7 @@
 
 Goal: **a person who knows the web app can use the Android app without learning anything new, and can switch between them at any moment.** Same functions, same names, same order of steps, same permissions, same server data.
 
-> **Status (06/12/2026): phases 1 to 4 built in Compose.** "Now" in the tables below says what exists: "Done" for Compose screens, "XML" for old screens nothing opens any more.
+> **Status (06/12/2026): phases 1 to 5 built in Compose.** "Now" in the tables below says what exists: "Done" for Compose screens, "XML" for old screens nothing opens any more.
 
 Layouts are in [UI-SCREENS.md](UI-SCREENS.md), components in [UI-COMPONENTS.md](UI-COMPONENTS.md), architecture and course rules in the [README](README.md). Web files were read on 01/12/2026 at commit `b63d2af`.
 
@@ -69,14 +69,14 @@ Phase numbers refer to [section 6](#6-build-order).
 | Work to do, totals, recent exams, classes | Tổng quan | `VIEW_EXAMS` / `VIEW_CLASSES` | `GET classes`, `GET exams` | Done | 3 |
 | List and filter classes (keyword, teacher, status, today) | Quản lý lớp học | `VIEW_CLASSES` | `GET classes`, `iam/users/options` | Done | 2 |
 | Create, edit, archive, reopen a class | Quản lý lớp học, Lớp | `CLS.AD` | `POST classes`, `PATCH classes/{id}` | Done | 4 |
-| Class info and tracking tabs | Lớp | `VIEW_CLASSES` | `GET classes/{id}` | Done; "Mở sổ điểm" hidden until phase 5 | 4 |
+| Class info and tracking tabs | Lớp | `VIEW_CLASSES` | `GET classes/{id}` | Done | 4, 5 |
 | Students: search, show left, add, edit, transfer, leave | Lớp → Học sinh | view `VIEW_STUDENTS`; `CLS.AD` to edit | `classes/{id}/students…`, `PATCH students/{id}` | Done; "Nhập từ Excel" hidden until phase 6 | 4 |
 | Import students from Excel | Lớp → Học sinh | `CLS.AD` | `import-specs/students`, `students/import` | No | 6 |
 | Weekly schedule | Lớp → Lịch học | `CLS.AD` | `PATCH classes/{id}` | Done | 4 |
 | Create sessions from schedule, sync, add, delete | Lớp → Lịch học | `EDIT_SESSIONS` | `classes/{id}/sessions…`, `class-sessions/{id}` | Done | 4 |
 | Attendance and homework | Buổi học | view `VIEW_CLASSES`; edit `EDIT_SESSIONS` | `GET class-sessions/{id}`, `gradebook-template`, `PUT class-sessions/{id}/attendance` | Done | 4 |
-| Gradebook: period, attendance, homework, manual scores, add session or column | Sổ điểm | view; `EDIT_SESSIONS` | `classes/{id}/gradebook`, `PUT exams/{id}/scores/{studentId}` | No | 5 |
-| Gradebook to Excel | Sổ điểm | `VIEW_CLASSES` | `gradebook?format=xlsx` | No | 5 |
+| Gradebook: period, attendance, homework, manual scores, add session or column | Sổ điểm | view; `EDIT_SESSIONS` | `classes/{id}/gradebook`, `PUT exams/{id}/scores/{studentId}` | Done | 5 |
+| Gradebook to Excel | Sổ điểm | `VIEW_CLASSES` | `gradebook?format=xlsx` | Done | 5 |
 
 ### Exams, capture, grading, review
 
@@ -88,10 +88,10 @@ Phase numbers refer to [section 6](#6-build-order).
 | Take, choose, check and crop a photo; offline queue; next student | Chụp bài | `GRD.USER` | `POST …/{studentId}/images` | Done | 2 |
 | Absent, move or delete an uploaded photo | Chụp bài | `GRD.USER` | `PUT …/absent`, `submission-images/{id}…` | Done | 2 |
 | Grade new, regrade, progress | Bài làm | `GRD.USER` (progress also `EXAM.AD`) | `exams/{id}/grading-runs…` | Done | 2 |
-| Review queue | Bài cần duyệt | `GRD.USER` | `GET exams/{id}/submissions` | Done; "Mở bảng điểm" hidden until phase 5 | 3 |
+| Review queue | Bài cần duyệt | `GRD.USER` | `GET exams/{id}/submissions` | Done | 3, 5 |
 | View a paper; correct answers, version code, confirm, skip | Duyệt bài | view `VIEW_SUBMISSION`; edit `GRD.USER` | `submissions/{id}…` | Done | 3 |
-| Wrong-answer statistics | Thống kê câu sai | `VIEW_REPORT` | `GET exams/{id}/stats` | No | 5 |
-| Score report, Excel | Bảng điểm | `VIEW_REPORT` | `GET exams/{id}/report` | No | 5 |
+| Wrong-answer statistics | Thống kê câu sai | `VIEW_REPORT` | `GET exams/{id}/stats` | Done | 5 |
+| Score report, Excel | Bảng điểm | `VIEW_REPORT` | `GET exams/{id}/report`, `report?format=xlsx` | Done | 5 |
 | Answer keys: versions, choices, text answers, quick paste | Bài kiểm tra → Đáp án | view `EXAM.AD`/`GRD.USER`; edit `EXAM.AD` | `exams/{id}/answer-keys…` | No | 6 |
 | Import answer keys from Excel | Đáp án | `EXAM.AD` | `answer-keys/import` | No | 6 |
 | Answer key with AI (template, prompt, read, apply) | Đáp án | `EXAM.AD` | `exams/{id}/ai-answer…` | No | 6 |
@@ -129,11 +129,16 @@ Only these. Anything else that differs is a bug.
 | In-page messages only | Also notifications: grading finished, upload refused | Course requirement |
 | Drag and drop a file | File picker | Platform |
 | Login: the logo covers the bottom of the bulb on phones | The bulb fits above the logo | The base of the bulb is part of the picture |
-| "Mở bảng điểm" on Bài cần duyệt when done | Hidden until Bảng điểm is built (phase 5) | No empty screen to tap into |
+| "Mở bảng điểm" on Bài cần duyệt when done, for everyone | Shown only with `VIEW_REPORT` | The server refuses the report to others, so the web's link only leads to an error |
 | "Duyệt xong" on the last paper and "Bỏ qua" with none left open the exam (Bài làm) | They return to the screen Duyệt bài was opened from (Bài cần duyệt or Bài làm) | Back stack: the exam is one step back in both cases |
 | — | Texts the web has no need for: "Còn ảnh chưa tải lên" before signing out with waiting photos, and the note on screens not built yet (until phase 8) | App only: photos waiting on the phone; screens built phase by phase |
 | Lớp shows the Học sinh tab to everyone who can open the class | The tab is hidden for accounts without `VIEW_STUDENTS` (for example `ATT.USER` only), and Lớp opens on Lịch học | The server refuses `GET classes/{id}/students` to them, so the web's tab only shows an error. Sĩ số then comes from the class |
-| "Mở sổ điểm" on Theo dõi, "Nhập từ Excel" on Học sinh | Hidden until Sổ điểm (phase 5) and Excel import (phase 6) are built | No empty screen to tap into |
+| "Nhập từ Excel" on Học sinh | Hidden until Excel import (phase 6) is built | No empty screen to tap into |
+| Thống kê câu sai tab on Bài kiểm tra for everyone who can open the exam | The tab is hidden without `VIEW_REPORT` | The server refuses `GET exams/{id}/stats` to them, so the web's tab only shows an error |
+| Sổ điểm: a popover on the cell, closed after each change | A bottom sheet "{student} · {column}" that stays open, with arrows to the previous and next student | Fill a whole column without reopening; the cell still changes at once |
+| Sổ điểm: one wide table with fixed STT, Mã HS and Họ tên | On a phone only Họ tên stays fixed; on a wider window everything up to Họ tên | Width of a phone |
+| Bảng điểm: one table | Cards on a phone, the full table on a wider window | Width of a phone |
+| Score field with arrow keys | "−" and "+" buttons of 0.25 beside the field | Touch |
 | Time range picker with a 5-minute step | Material time picker for the start, then the end; the time is rounded down to 5 minutes | The Material picker has no minute step |
 | Lưu trữ / Mở lại on Lớp: confirm button "Đồng ý" | Confirm button "Lưu trữ" or "Mở lại" | Material dialogs name the action on the button. The question text is the web's |
 | Leaving Buổi học with changes: browser dialog "Rời trang" / "Ở lại" | The same texts in an app dialog, also on the system Back gesture | Platform |
@@ -159,6 +164,10 @@ These run in the browser, so they must be rewritten in Kotlin as pure functions 
 | Exam date ↔ session link, session options, locked AI fields | [ExamFormModal.tsx](../apps/web/src/views/exams/ExamFormModal.tsx) → `ExamFormRules.kt` |
 | Answer key grid, quick paste, text answers, unsaved check | [answerKeyGrid.ts](../apps/web/src/views/exams/answerKeyGrid.ts) |
 | ExamDSL source and prompt from an exam | [dslSource.ts](../apps/web/src/views/exams/dslSource.ts) |
+| Gradebook period (Theo tháng), editable cells, AI cells to Duyệt bài, cell names, "Học sinh chưa điểm danh", the on-screen code change, score range and 0.25 steps | [GradebookPage.tsx](../apps/web/src/views/gradebook/GradebookPage.tsx) → `GradebookRules.kt` |
+| Rows that open Duyệt bài, summary texts | [ReportPage.tsx](../apps/web/src/views/report/ReportPage.tsx) → `ReportRules.kt` |
+| Most-missed order, ratio, top wrong answer, version titles | [QuestionStats.tsx](../apps/web/src/views/exams/QuestionStats.tsx) → `ReportRules.kt` |
+| File name from `Content-Disposition` | [client.ts](../apps/web/src/api/client.ts) `downloadBlob` → `FileNames.kt` |
 | Next task and headline on Tổng quan | [DashboardPage.tsx](../apps/web/src/views/dashboard/DashboardPage.tsx) |
 | Temporary password, initials | [UsersPage.tsx](../apps/web/src/views/admin/UsersPage.tsx), [AppHeader.tsx](../apps/web/src/layouts/AppHeader.tsx) |
 | Audit action names | [AuditLogsPage.tsx](../apps/web/src/views/admin/AuditLogsPage.tsx) |
@@ -190,3 +199,4 @@ Each phase ends with a working app, tests, and a review. Phases 0–3 already co
 | Known gap | Since |
 | --- | --- |
 | All functions marked "No" or "Partly" in section 3 | 01/12/2026 |
+| "Mở bảng điểm" on Bài kiểm tra sits only in Cài đặt, as on the web, so an account with `VIEW_REPORT` but without `EXAM.AD` (for example `RPT.USER`) reaches Bảng điểm only from Bài cần duyệt or by URL on the web. The app keeps the web's place | 06/12/2026 |

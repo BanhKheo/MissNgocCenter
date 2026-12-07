@@ -312,7 +312,7 @@
     <string name="grading_mode_ai">Chụp ảnh, AI chấm</string>
     <string name="grading_mode_manual">Nhập điểm tay</string>
     <string name="score_scale">Thang điểm</string>
-    <string name="manual_scores_hint">Điểm bài này nhập trong sổ điểm trên web.</string>
+    <string name="manual_scores_hint">Chạm vào ô điểm của từng học sinh để nhập, đánh vắng hoặc xoá.</string>
 
     <!-- Notification permission (section 23) -->
     <string name="notify_permission_text">Cho phép thông báo để biết khi chấm bài xong.</string>
@@ -584,4 +584,75 @@
     <string name="edit_exam_info">Sửa thông tin bài</string>
     <string name="archive_exam">Lưu trữ bài</string>
     <string name="reopen_exam">Mở lại bài</string>
+
+    <!-- Phase 5: Sổ điểm, Bảng điểm, Thống kê câu sai, Xuất Excel (words from the web) -->
+    <string name="title_gradebook">Sổ điểm</string>
+    <string name="open_gradebook">Mở sổ điểm</string>
+    <string name="open_gradebook_manual">Nhập điểm trong sổ điểm</string>
+    <string name="period_all">Cả khoá</string>
+    <string name="period_month">Theo tháng</string>
+    <string name="month_label">Tháng</string>
+    <string name="month_name">Tháng %1$d</string>
+    <string name="previous_year">Năm trước</string>
+    <string name="next_year">Năm sau</string>
+    <string name="gradebook_actions">Thao tác với sổ điểm</string>
+    <string name="add_score_column">Thêm cột điểm</string>
+    <string name="export_excel">Xuất Excel</string>
+    <string name="exporting_excel">Đang xuất Excel</string>
+    <string name="loading_gradebook">Đang tải sổ điểm</string>
+    <string name="load_failed_gradebook">Không tải được sổ điểm. %1$s</string>
+    <string name="refresh_failed_gradebook">Chưa cập nhật được sổ điểm, đang hiện dữ liệu cũ</string>
+    <string name="gradebook_empty">Lớp chưa có học sinh</string>
+    <string name="fill_unrecorded">Học sinh chưa điểm danh: %1$s</string>
+    <string name="delete_session_menu">Xoá buổi học</string>
+    <string name="session_column_actions">Thao tác với buổi %1$s</string>
+    <string name="delete_session_title">Xoá buổi %1$s (%2$s)?</string>
+    <string name="delete_session_text">Điểm danh và bài tập của buổi này sẽ bị xoá. Điểm các bài kiểm tra không bị ảnh hưởng.</string>
+    <string name="delete_session_confirm">Xoá buổi</string>
+    <string name="open_exam_column">Mở bài kiểm tra %1$s · thang %2$s · hệ số %3$s</string>
+    <string name="session_date">Ngày học</string>
+    <string name="session_note">Ghi chú</string>
+    <string name="session_note_placeholder">Ví dụ: Unit 2 lesson 3</string>
+    <string name="session_date_hint">Buổi không kiểm tra thì chỉ có điểm danh và bài tập</string>
+    <string name="add">Thêm</string>
+    <string name="session_added_on">Đã thêm buổi %1$s</string>
+    <string name="gradebook_legend">Điểm danh: %1$s · Bài tập: %2$s · V = vắng kiểm tra, không tính vào điểm trung bình · * = AI chấm, chờ duyệt · Điểm dưới %3$s (thang 10) được tô màu.</string>
+    <string name="gradebook_legend_edit">Chạm vào ô để điểm danh hoặc nhập điểm; chạm tiêu đề buổi để điểm danh cả lớp.</string>
+    <string name="clear_code">Xoá</string>
+    <string name="score_label">Điểm, từ 0 đến %1$s</string>
+    <string name="score_placeholder">0–%1$s</string>
+    <string name="absent">Vắng</string>
+    <string name="clear_score">Xoá điểm</string>
+    <string name="previous_student">Học sinh trước</string>
+    <string name="following_student">Học sinh sau</string>
+    <string name="score_minus">Bớt 0,25 điểm</string>
+    <string name="score_plus">Thêm 0,25 điểm</string>
+    <string name="saved_file">Đã lưu %1$s</string>
+    <string name="share">Chia sẻ</string>
+    <string name="save_file_failed">Không lưu được file</string>
+
+    <string name="title_report">Bảng điểm</string>
+    <string name="open_report">Mở bảng điểm</string>
+    <string name="report_actions">Thao tác với bảng điểm</string>
+    <string name="loading_report">Đang tải bảng điểm</string>
+    <string name="load_failed_report">Không tải được bảng điểm. %1$s</string>
+    <string name="refresh_failed_report">Chưa cập nhật được bảng điểm, đang hiện dữ liệu cũ</string>
+    <string name="tile_graded">Đã chấm</string>
+    <string name="tile_report_average">Điểm trung bình</string>
+    <string name="tile_max">Cao nhất</string>
+    <string name="tile_min">Thấp nhất</string>
+    <string name="tile_needs_review">Cần duyệt</string>
+    <string name="tile_absent">Vắng</string>
+    <string name="report_review_note">Dòng tô vàng là bài chưa duyệt xong, điểm có thể còn đổi</string>
+    <string name="tab_report_grid">Bảng điểm</string>
+
+    <string name="stats_question">Câu %1$d</string>
+    <string name="stats_answer">Đáp án: %1$s</string>
+    <string name="stats_ratio">Đúng / đã làm: %1$s</string>
+    <string name="stats_percent">%1$d%% đúng</string>
+    <string name="stats_top_wrong">Sai nhiều nhất: %1$s</string>
+    <string name="stats_empty">Chưa có bài nào được chấm.</string>
+    <string name="stats_note">Sắp xếp từ câu nhiều học sinh sai nhất. Chỉ tính bài đã chấm.</string>
+    <string name="loading_stats">Đang tải thống kê câu sai</string>
+    <string name="load_failed_stats">Không tải được thống kê câu sai. %1$s</string>
 </resources>

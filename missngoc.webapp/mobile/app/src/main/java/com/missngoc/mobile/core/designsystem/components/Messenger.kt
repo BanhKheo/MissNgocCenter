@@ -2,6 +2,7 @@ package com.missngoc.mobile.core.designsystem.components
 
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.staticCompositionLocalOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -15,6 +16,15 @@ class Messenger(private val host: SnackbarHostState, private val scope: Coroutin
         scope.launch {
             host.currentSnackbarData?.dismiss()
             host.showSnackbar(text, duration = if (long) SnackbarDuration.Long else SnackbarDuration.Short)
+        }
+    }
+
+    /** With one action ("Chia sẻ" after "Đã lưu …"); stays long enough to be reached. */
+    fun show(text: String, actionLabel: String, onAction: () -> Unit) {
+        scope.launch {
+            host.currentSnackbarData?.dismiss()
+            val result = host.showSnackbar(text, actionLabel = actionLabel, duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) onAction()
         }
     }
 }
