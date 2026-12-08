@@ -197,7 +197,7 @@ class ClassroomRepository(
 }
 
 /** 204 answers have no body to unwrap: a refusal still has to fail like the other calls. */
-private fun Response<Unit>.orThrow() {
+internal fun Response<Unit>.orThrow() {
     if (!isSuccessful) throw HttpException(this)
 }
 

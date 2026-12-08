@@ -21,6 +21,10 @@ import com.missngoc.mobile.data.repository.ReviewRepository
 import com.missngoc.mobile.data.repository.SubmissionRepository
 import com.missngoc.mobile.data.repository.UploadRepository
 import com.missngoc.mobile.data.repository.UserMessages
+import com.missngoc.mobile.data.repository.AssistantRepository
+import com.missngoc.mobile.data.repository.FeedbackRepository
+import com.missngoc.mobile.data.repository.IamRepository
+import com.missngoc.mobile.data.repository.SessionState
 import com.missngoc.mobile.core.navigation.AppLinks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -72,12 +76,21 @@ class AppContainer(context: Context) {
     val gradingRepository = GradingRepository(appContext, api)
     val openExams = OpenExamsStore(api)
     val reviewRepository = ReviewRepository(api, submissionRepository, openExams)
+    val feedbackRepository = FeedbackRepository(api, appContext.contentResolver)
+    val assistantRepository = AssistantRepository(api)
     val authRepository = AuthRepository(
         api, sessionStore, database, session, appScope,
         onSignedOut = {
             preferences.clearChoices()
             submissionRepository.clearMemory()
             openExams.clear()
+            feedbackRepository.clear()
+            assistantRepository.clear()
         },
+    )
+    val iamRepository = IamRepository(
+        api,
+        meId = { (authRepository.state.value as? SessionState.SignedIn)?.user?.id },
+        reloadProfile = authRepository::refreshProfile,
     )
 }

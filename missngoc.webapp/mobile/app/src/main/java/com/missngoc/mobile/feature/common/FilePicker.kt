@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -76,5 +77,38 @@ fun shareText(context: Context, text: String) {
         context.startActivity(chooser)
     } catch (e: ActivityNotFoundException) {
         // Nothing can receive it
+    }
+}
+
+/** What the feedback photo picker keeps, as the web's `accept="image/jpeg,image/png,image/webp"`. */
+val PHOTO_MIMES = setOf("image/jpeg", "image/png", "image/webp")
+
+/**
+ * Choosing photos with the system photo picker (PickMultipleVisualMedia; on older phones it falls back to the file
+ * picker). [remaining] is how many more may be added; other image types are left out, as the web's `accept`. The
+ * photos are never copied: they are streamed from their `content://` address when sent.
+ */
+@Composable
+fun rememberPhotoPicker(remaining: Int, onPicked: (List<PickedFile>) -> Unit): () -> Unit {
+    val context = LocalContext.current
+    val messenger = LocalMessenger.current
+    val picked by rememberUpdatedState(onPicked)
+    val left by rememberUpdatedState(remaining)
+    // The contract needs at least 2; the caller trims to what is left
+    val contract = ActivityResultContracts.PickMultipleVisualMedia(maxOf(2, remaining))
+    val launcher = rememberLauncherForActivityResult(contract) { uris ->
+        val resolver = context.contentResolver
+        val photos = uris
+            .filter { (resolver.getType(it) ?: "image/jpeg") in PHOTO_MIMES }
+            .take(left)
+            .map { describe(resolver, it) }
+        if (photos.isNotEmpty()) picked(photos)
+    }
+    return {
+        try {
+            launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        } catch (e: ActivityNotFoundException) {
+            messenger?.show(context.getString(R.string.no_file_app))
+        }
     }
 }

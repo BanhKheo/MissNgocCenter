@@ -30,6 +30,8 @@ data class AccountUiState(
     val reloading: Boolean = false,
     val showGuide: Boolean = false,
     val confirmLogout: Boolean = false,
+    /** Feedback of mine with a reply not seen yet: dot on "Góp ý & báo lỗi". */
+    val feedbackUnread: Int = 0,
 )
 
 private data class AccountDialogs(val reloading: Boolean = false, val showGuide: Boolean = false, val confirmLogout: Boolean = false)
@@ -47,8 +49,9 @@ class AccountViewModel(application: Application) : AndroidViewModel(application)
         if (id == null) flowOf(0) else container.uploadRepository.countForUser(id)
     }
 
-    val uiState: StateFlow<AccountUiState> = combine(user, waitingPhotos, dialogs) { user, waiting, dialogs ->
+    val uiState: StateFlow<AccountUiState> = combine(user, waitingPhotos, dialogs, container.feedbackRepository.unread) { user, waiting, dialogs, unread ->
         AccountUiState(
+            feedbackUnread = unread,
             user = user,
             groups = accountGroupsFor(user?.permissions.orEmpty()),
             waitingPhotos = waiting,

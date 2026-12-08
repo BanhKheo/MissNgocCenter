@@ -59,7 +59,11 @@ fun <T> AdaptiveList(
         columns = GridCells.Adaptive(320.dp),
         state = state,
         modifier = modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
-        contentPadding = PaddingValues(Dimens.screenPadding),
+        // The Trợ lý AI button floats over the end of the list: room for it below the last card
+        contentPadding = PaddingValues(
+            start = Dimens.screenPadding, top = Dimens.screenPadding, end = Dimens.screenPadding,
+            bottom = Dimens.screenPadding + LocalFabSpace.current,
+        ),
         horizontalArrangement = Arrangement.spacedBy(Dimens.space12),
         verticalArrangement = Arrangement.spacedBy(Dimens.space8),
     ) {

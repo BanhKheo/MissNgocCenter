@@ -85,6 +85,21 @@ import kotlinx.serialization.Serializable
 @Serializable data class ImportRoute(val type: String, val targetId: String)
 @Serializable data class AiAnswerRoute(val examId: String) // "Soạn đáp án bằng AI"
 
+// Phase 7. Góp ý's detail and form sit in the Tài khoản graph; the account and role forms sit outside the tab graphs,
+// since Quản lý nhân sự opens from Tài khoản or from its own tab. Forms and the matrix are focused tasks.
+@Serializable data class FeedbackDetailRoute(val id: String) // the web's FeedbackDrawer
+@Serializable data object FeedbackFormRoute // "Gửi góp ý / báo lỗi"
+/** "Cấp tài khoản" ([mode] create), "Sửa tài khoản" (edit) or "Đặt lại mật khẩu" (reset); the row travels along. */
+@Serializable data class UserFormRoute(
+    val mode: String,
+    val userId: String? = null,
+    val username: String = "",
+    val fullName: String = "",
+    val roleId: String? = null,
+)
+@Serializable data class RoleRoute(val id: String) // "Quyền của vai trò …": the permission matrix
+@Serializable data object RoleFormRoute // "Tạo vai trò"
+
 // Under Tài khoản
 @Serializable data object AccountRoute
 @Serializable data object ChangePasswordRoute // "/change-password", opened voluntarily
@@ -149,6 +164,7 @@ fun requiredFor(route: Any): List<String> = when (route) {
     is ReportRoute -> PermissionGroups.VIEW_REPORT
     is ImportRoute -> listOf(if (route.type == "students") Pms.CLS_AD else Pms.EXAM_AD)
     is AiAnswerRoute -> listOf(Pms.EXAM_AD)
+    is UserFormRoute, is RoleRoute, RoleFormRoute -> PermissionGroups.USERS
     HomeRoute -> MainTab.Home.required
     ClassesRoute -> MainTab.Classes.required
     CaptureRoute, ReviewInboxRoute -> PermissionGroups.CAPTURE

@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -104,7 +105,7 @@ fun AccountContent(
             if (isCompactWidth) {
                 Column(Modifier.widthIn(max = Dimens.maxTextWidth), verticalArrangement = Arrangement.spacedBy(Dimens.space20)) {
                     header()
-                    state.groups.forEach { (group, items) -> AccountGroupCard(group, items, state.reloading, onItem) }
+                    state.groups.forEach { (group, items) -> AccountGroupCard(group, items, state.reloading, state.feedbackUnread > 0, onItem) }
                 }
             } else {
                 // Two columns when wide: profile and the first groups on the left, the rest on the right
@@ -112,10 +113,10 @@ fun AccountContent(
                 Row(horizontalArrangement = Arrangement.spacedBy(Dimens.space16)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.space20)) {
                         header()
-                        state.groups.take(split).forEach { (group, items) -> AccountGroupCard(group, items, state.reloading, onItem) }
+                        state.groups.take(split).forEach { (group, items) -> AccountGroupCard(group, items, state.reloading, state.feedbackUnread > 0, onItem) }
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.space20)) {
-                        state.groups.drop(split).forEach { (group, items) -> AccountGroupCard(group, items, state.reloading, onItem) }
+                        state.groups.drop(split).forEach { (group, items) -> AccountGroupCard(group, items, state.reloading, state.feedbackUnread > 0, onItem) }
                     }
                 }
             }
@@ -159,7 +160,7 @@ private fun ProfileHeader(user: AuthUser) {
 }
 
 @Composable
-private fun AccountGroupCard(group: AccountGroup, items: List<AccountItem>, reloading: Boolean, onItem: (AccountItem) -> Unit) {
+private fun AccountGroupCard(group: AccountGroup, items: List<AccountItem>, reloading: Boolean, unread: Boolean, onItem: (AccountItem) -> Unit) {
     val colors = MissNgocTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(Dimens.space8)) {
         Text(
@@ -177,7 +178,7 @@ private fun AccountGroupCard(group: AccountGroup, items: List<AccountItem>, relo
         ) {
             items.forEachIndexed { index, item ->
                 if (index > 0) HorizontalDivider(Modifier.padding(start = Dimens.space16 + Dimens.rowIcon + Dimens.space12), color = colors.divider)
-                AccountRow(item, loading = item == AccountItem.Reload && reloading) { onItem(item) }
+                AccountRow(item, loading = item == AccountItem.Reload && reloading, dot = item == AccountItem.Feedback && unread) { onItem(item) }
             }
         }
     }
@@ -185,7 +186,7 @@ private fun AccountGroupCard(group: AccountGroup, items: List<AccountItem>, relo
 
 /** Screens show a chevron; actions (reload, log out) don't. Đăng xuất is in `danger`, as on the web. */
 @Composable
-private fun AccountRow(item: AccountItem, loading: Boolean, onClick: () -> Unit) {
+private fun AccountRow(item: AccountItem, loading: Boolean, dot: Boolean = false, onClick: () -> Unit) {
     val colors = MissNgocTheme.colors
     val destination = item.destination
     val danger = item == AccountItem.Logout
@@ -203,12 +204,15 @@ private fun AccountRow(item: AccountItem, loading: Boolean, onClick: () -> Unit)
             painterResource(destination.icon), contentDescription = null,
             tint = if (danger) colors.danger else colors.iconMuted, modifier = Modifier.size(Dimens.rowIcon),
         )
+        val unreadLabel = stringResource(R.string.fb_unread)
         Text(
             text = stringResource(destination.title),
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
             color = color,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).semantics { if (dot) stateDescription = unreadLabel },
         )
+        // "Góp ý & báo lỗi" with a reply not seen yet
+        if (dot) Box(Modifier.size(8.dp).clip(CircleShape).background(colors.badge).clearAndSetSemantics { })
         when {
             loading -> CircularProgressIndicator(Modifier.size(Dimens.buttonSpinner), color = colors.primary, strokeWidth = 2.dp)
             destination.route != null -> Icon(

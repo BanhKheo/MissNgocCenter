@@ -68,7 +68,8 @@ The bar changes when `GET auth/me` returns other permissions. If the open tab di
 - Deeper screens keep their tab selected: class, session, gradebook, exam and report → Lớp học (or the tab they were opened from); review → Cần duyệt. A notification opens its screen with the right parent, so Back works.
 - **Visible** on tabs and browsing screens. **Hidden** on focused tasks, which have their own bottom action: capturing one student and cropping, Buổi học, Sổ điểm (more rows), Duyệt bài, Đáp án, ExamDSL, all forms, import, Trợ lý AI, and while the keyboard is open. It returns on Back.
 - Leaving a screen with unsaved changes by a tab asks first, like Back.
-- **Trợ lý AI** button: 52dp circle, bottom right, 16dp above the bar, when `assistant/status` is enabled. It is separate from the center button. Content has bottom space of the bar plus 84dp. Hidden with the keyboard and on the photo steps.
+- **Trợ lý AI** button: 52dp circle, bottom right, 16dp above the bar, when `assistant/status` is enabled. It is separate from the center button. Content has bottom space of the bar plus 84dp (`LocalFabSpace`); a save bar leaves 76dp free at its end. Shown with the bar only: hidden on focused tasks, forms, the photo steps, with the keyboard and while the chat is open. `assistant/status` is read again on each return to the front and after a failed answer.
+- **Unread dot** on Tài khoản and on "Góp ý & báo lỗi": `feedback/unread-count` on each return to the front and every 60 s while in front; opening a feedback with a reply reads it again at once.
 
 ### Top bar
 
@@ -117,7 +118,7 @@ Groups and items keep the web's names and order; empty groups disappear. Opening
 
 **Đăng xuất** asks when there are unsaved changes (web text) or photos waiting: title "Còn ảnh chưa tải lên", text "Còn %d ảnh chưa tải lên. Ảnh được giữ trên máy cho tài khoản này." Buttons "Ở lại" / "Đăng xuất". Both texts are the app's own; the web has no waiting photos.
 
-Until a screen is built (phases 2–8), its tab or row opens a placeholder with the screen's title and "Màn hình này sẽ có trong bản cập nhật sau. Trong lúc chờ, bạn dùng chức năng này trên web."
+Until a screen is built (phase 8: Trợ lý AI quản trị, Mẫu bảng điểm, Sổ điểm và trọng số, Nhật ký thao tác), its row opens a placeholder with the screen's title and "Màn hình này sẽ có trong bản cập nhật sau. Trong lúc chờ, bạn dùng chức năng này trên web."
 
 ## 2. Layout rules
 
@@ -535,9 +536,31 @@ Built (phase 5), with these choices:
 
 Web: [FeedbackPage](../apps/web/src/views/support/FeedbackPage.tsx), [support/](../apps/web/src/views/support/). Tabs Góp ý của tôi (dot) / Cả trung tâm; search, status, type. Card: unread dot, title, author and time, tags. Detail: text, photos (enlarge), replies, reply box, status selector (`SYS.AD`). Form "Gửi góp ý / báo lỗi": Loại, Tiêu đề (3–200), Nội dung (5–5,000), up to 5 photos; a failed photo does not lose the feedback. Wide: list and detail side by side.
 
+Built (phase 7):
+
+```text
+Góp ý & báo lỗi, compact               Expanded
+┌──────────────────────────────┐       ┌───────────────────┬─────────────────────┐
+│ Góp ý & báo lỗi   (Thêm mới) │       │ (Góp ý của tôi ●) │ Lỗi ảnh             │
+│ (Góp ý của tôi ●)(Cả trung tâm)      │ [Tìm…]            │ Báo lỗi · Mới       │
+│ [Tìm tiêu đề, nội dung…]     │       │ ● Lỗi ảnh       › │ text, photos        │
+│ [Trạng thái ▾] [Loại ▾]      │       │   Góp ý màu     › │ replies             │
+│ ● Lỗi ảnh                    │       │                   │ [Viết phản hồi…]    │
+│ Lan · 07/12/2026 09:30       │       │                   │ (Gửi)               │
+│ [Báo lỗi] [Mới]              │       └───────────────────┴─────────────────────┘
+└──────────────────────────────┘
+```
+
+- `FeedbackRoute` in the Tài khoản graph. "Cả trung tâm" for `SYS.AD` only. Search on the keyboard's search key; status and type filters; "Xoá bộ lọc". 20 per page, "Xem thêm". Empty texts as the web, by tab and filter.
+- Card: "●" before an unread title, author, date and time (`dd/MM/yyyy HH:mm`), type and status tags in the web's colors.
+- Details (`FeedbackDetailRoute`, or the right pane when wide): type, status, author, time, text, photos (tap to enlarge in `PhotoViewer`), replies with the tag "Quản trị" on replies from someone other than the author. Reply box "Viết phản hồi…" (admin) or "Trả lời thêm…" when `canReply`. Status selector for `SYS.AD`.
+- Form `FeedbackFormRoute` "Gửi góp ý / báo lỗi": Loại, Tiêu đề (3–200), Nội dung (5–5,000), "Thêm ảnh" with the photo picker, up to 5, each removable. "Gửi" sends the feedback, then each photo. A refused photo keeps the feedback: "Đã gửi góp ý, nhưng N ảnh không tải lên được: {server reason}". The new feedback opens.
+
 ## 21. Trợ lý AI
 
 Web: [AssistantFab](../apps/web/src/components/AssistantFab.tsx). Compact: full screen. Wide: 440dp side sheet. Welcome: orb, four suggestions, greeting by time of day, "Mình giúp gì được cho bạn?". Messages, "Đang trả lời…", "Trò chuyện mới", up to 2,000 characters; the last 20 messages are sent. Paused: warning banner and input disabled. The chat is kept only while the app is open, as on the web.
+
+Built (phase 7): an overlay of the shell, not a route, so the screen behind keeps its state. Back or the scrim closes it. The chat lives in an activity-scoped view model: it survives rotation and tab changes and is cleared when another account signs in. Welcome: `AssistantOrb`, `TypedText` greeting ("Chào buổi sáng/chiều/tối, {name}!") and question at the web's speed (34 ms a character, after 1.1 s); with animations removed both show whole. The four suggestions as chips. Answers show whole, as on the web. A failed answer shows the server's message and reads `assistant/status` again. The input "Câu hỏi cho Trợ lý AI" keeps "Gửi" disabled while empty, over 2,000 characters or while waiting.
 
 ## 22. Quản trị
 
@@ -551,6 +574,13 @@ Web: [AssistantFab](../apps/web/src/components/AssistantFab.tsx). Compact: full 
 | Nhật ký thao tác | Filter; cards: time, person, action, object; expand for before and after |
 
 Web: [UsersPage](../apps/web/src/views/admin/UsersPage.tsx), [RolesPage](../apps/web/src/views/admin/RolesPage.tsx), [AiAssistantPage](../apps/web/src/views/admin/AiAssistantPage.tsx), [ReportTemplatePage](../apps/web/src/views/admin/ReportTemplatePage.tsx), [GradebookSettingsPage](../apps/web/src/views/admin/GradebookSettingsPage.tsx), [AuditLogsPage](../apps/web/src/views/admin/AuditLogsPage.tsx).
+
+Built (phase 7) for Quản lý nhân sự and Vai trò và quyền:
+
+- **Quản lý nhân sự** (`UsersRoute`, also the Nhân sự tab): "Cấp tài khoản" in the top bar. Search (300 ms after typing). Card: name and "Bạn", username, role tag (ADMIN in blue), status tag "Hoạt động" / "Chưa đổi mật khẩu tạm" / "Đã khoá", last login; "⋮" "Thao tác với {username}": Sửa, Đặt lại mật khẩu, Khoá (asks first) / Mở khoá; none of these locks yourself.
+- `UserFormRoute(mode)`: Cấp tài khoản (Tên đăng nhập, Họ tên, Vai trò, Mật khẩu tạm), Sửa (Họ tên, Vai trò), Đặt lại mật khẩu. "Tạo ngẫu nhiên" makes 10 characters with `SecureRandom`. The password stays in the view model only, never in `SavedStateHandle`. After saving, `SecureDialog` shows the login details with "Sao chép". Editing yourself reloads your permissions.
+- **Vai trò và quyền** (`RolesRoute`): "Tạo vai trò". Card: name, "Mặc định", description, permission chips (code; name on long press), "N tài khoản"; Sửa quyền, or Xem for ADMIN; "Xoá vai trò" asks first, not for "Mặc định" roles; the server refuses a role still in use.
+- `RoleRoute(id)` / `RoleFormRoute`: `FormScaffold` with Tên vai trò (`A–Z0–9_`, create only), Mô tả, then one card per permission group with "CODE — tên quyền" checkboxes. ADMIN is read only. Back with changes asks "Rời trang" / "Ở lại". Saving a role you hold reloads your permissions.
 
 Tables with editable rows become cards that open a form. Colors use `ColorField` (swatch, `#RRGGBB`, sheet with hue and tone sliders). Passwords are never logged, and the app blocks screenshots of the login-details dialog.
 

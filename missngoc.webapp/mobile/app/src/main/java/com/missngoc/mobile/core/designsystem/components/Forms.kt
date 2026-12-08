@@ -527,7 +527,13 @@ fun SaveBar(
         Column(Modifier.navigationBarsPadding().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
             HorizontalDivider(thickness = 1.dp, color = colors.border)
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = Dimens.space16, vertical = Dimens.space8),
+                // The Trợ lý AI button sits at the bottom right: the bar leaves room for it when it shows
+                Modifier.fillMaxWidth().padding(
+                    start = Dimens.space16,
+                    end = Dimens.space16 + if (LocalFabSpace.current > 0.dp) SAVE_BAR_FAB_GAP else 0.dp,
+                    top = Dimens.space8,
+                    bottom = Dimens.space8,
+                ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Dimens.space8),
             ) {
@@ -562,3 +568,6 @@ private fun FormsPreview() = MissNgocTheme {
         SaveBar("3 học sinh có thay đổi chưa lưu", true, {}, {})
     }
 }
+
+/** Room the save bar leaves on its right for the Trợ lý AI button (UI-COMPONENTS.md, SaveBar). */
+private val SAVE_BAR_FAB_GAP = 76.dp

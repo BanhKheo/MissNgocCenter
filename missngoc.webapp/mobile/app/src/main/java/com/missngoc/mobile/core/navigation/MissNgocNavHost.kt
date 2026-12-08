@@ -90,10 +90,29 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.missngoc.mobile.core.designsystem.isCompactWidth
+import com.missngoc.mobile.feature.admin.RoleMatrixScreen
+import com.missngoc.mobile.feature.admin.RoleMatrixViewModel
+import com.missngoc.mobile.feature.admin.RolesScreen
+import com.missngoc.mobile.feature.admin.RolesViewModel
+import com.missngoc.mobile.feature.admin.UserFormMode
+import com.missngoc.mobile.feature.admin.UserFormScreen
+import com.missngoc.mobile.feature.admin.UserFormViewModel
+import com.missngoc.mobile.feature.admin.UsersScreen
+import com.missngoc.mobile.feature.admin.UsersViewModel
+import com.missngoc.mobile.feature.feedback.FeedbackDetailScreen
+import com.missngoc.mobile.feature.feedback.FeedbackDetailViewModel
+import com.missngoc.mobile.feature.feedback.FeedbackFormScreen
+import com.missngoc.mobile.feature.feedback.FeedbackFormViewModel
+import com.missngoc.mobile.feature.feedback.FeedbackListScreen
+import com.missngoc.mobile.feature.feedback.FeedbackListViewModel
 
 /**
  * Every screen after sign-in, one nested graph per bottom tab, plus the review screens, forms, Buổi học, Sổ điểm,
- * Bảng điểm, Nhập từ Excel and Soạn đáp án bằng AI that any tab opens. Screens of later phases are placeholders that say the function is still on the web. A
+ * Bảng điểm, Nhập từ Excel, Soạn đáp án bằng AI and the account forms that any tab opens. Screens of later phases are
+ * placeholders that say the function is still on the web. A
  * route opened without its permission shows "Không có quyền".
  */
 @Composable
@@ -107,6 +126,8 @@ fun MissNgocNavHost(
     /** Another tab's first screen (Tổng quan's "Lớp đang hoạt động" tile). */
     onOpenTab: (MainTab) -> Unit = {},
     userName: String = "",
+    /** The signed-in account: "Bạn" on its card, no Khoá on itself, its own replies on the right. */
+    userId: String? = null,
 ) {
     val animate = animationsEnabled()
     val back: () -> Unit = { navController.popBackStack() }
@@ -357,7 +378,37 @@ fun MissNgocNavHost(
                 Guarded(route, permissions, back) { ExamRouteScreen(route.id, permissions, back, onOpenCapture, review, navController) }
             }
         }
-        tabRoot(UsersGraph, UsersTabRoute, R.string.title_users, permissions)
+        navigation<UsersGraph>(startDestination = UsersTabRoute) {
+            composable<UsersTabRoute> {
+                Guarded(UsersTabRoute, permissions, onBack = null) { UsersRouteScreen(userId, navController, onBack = null) }
+            }
+        }
+        composable<UserFormRoute> { entry ->
+            val route = entry.toRoute<UserFormRoute>()
+            Guarded(route, permissions, back) {
+                val container = LocalContext.current.appContainer
+                val mode = UserFormMode.entries.firstOrNull { it.name.equals(route.mode, ignoreCase = true) } ?: UserFormMode.Create
+                val viewModel = viewModel {
+                    UserFormViewModel(mode, route.userId, route.username, route.fullName, route.roleId, createSavedStateHandle(), container.iamRepository)
+                }
+                UserFormScreen(viewModel, onClose = back)
+            }
+        }
+        composable<RoleRoute> { entry ->
+            val route = entry.toRoute<RoleRoute>()
+            Guarded(route, permissions, back) {
+                val container = LocalContext.current.appContainer
+                val viewModel = viewModel { RoleMatrixViewModel(route.id, createSavedStateHandle(), container.iamRepository) }
+                RoleMatrixScreen(viewModel, onClose = back)
+            }
+        }
+        composable<RoleFormRoute> {
+            Guarded(RoleFormRoute, permissions, back) {
+                val container = LocalContext.current.appContainer
+                val viewModel = viewModel { RoleMatrixViewModel(null, createSavedStateHandle(), container.iamRepository) }
+                RoleMatrixScreen(viewModel, onClose = back)
+            }
+        }
 
         navigation<AccountGraph>(startDestination = AccountRoute) {
             composable<AccountRoute> {
@@ -366,18 +417,95 @@ fun MissNgocNavHost(
             composable<ChangePasswordRoute> {
                 ChangePasswordScreen(forced = false, onBack = back, onDone = back)
             }
-            deeper(UsersRoute, R.string.title_users, permissions, back)
-            deeper(RolesRoute, R.string.title_roles, permissions, back)
+            composable<UsersRoute> {
+                Guarded(UsersRoute, permissions, back) { UsersRouteScreen(userId, navController, onBack = back) }
+            }
+            composable<RolesRoute> {
+                Guarded(RolesRoute, permissions, back) {
+                    val container = LocalContext.current.appContainer
+                    val viewModel = viewModel { RolesViewModel(container.iamRepository) }
+                    RolesScreen(viewModel, onBack = back, onCreate = { navController.navigate(RoleFormRoute) }) { role ->
+                        navController.navigate(RoleRoute(role.id))
+                    }
+                }
+            }
             deeper(AiAdminRoute, R.string.title_ai_admin, permissions, back)
             deeper(ReportTemplateRoute, R.string.title_report_template, permissions, back)
             deeper(GradebookSettingsRoute, R.string.title_gradebook_settings, permissions, back)
             deeper(AuditRoute, R.string.title_audit, permissions, back)
-            deeper(FeedbackRoute, R.string.title_feedback, permissions, back)
+            composable<FeedbackRoute> { entry -> FeedbackRouteScreen(entry, permissions, userId, navController, back) }
+            composable<FeedbackDetailRoute> { entry ->
+                val route = entry.toRoute<FeedbackDetailRoute>()
+                val container = LocalContext.current.appContainer
+                val viewModel = viewModel {
+                    FeedbackDetailViewModel(route.id, container.feedbackRepository, Pms.SYS_AD in permissions, userId, createSavedStateHandle())
+                }
+                FeedbackDetailScreen(viewModel, onBack = back)
+            }
+            composable<FeedbackFormRoute> {
+                val container = LocalContext.current.appContainer
+                val viewModel = viewModel { FeedbackFormViewModel(createSavedStateHandle(), container.feedbackRepository) }
+                FeedbackFormScreen(viewModel, onClose = back) { id ->
+                    // Back on the list, which shows the new feedback on "Góp ý của tôi" (FeedbackPage's onCreated)
+                    navController.previousBackStackEntry?.savedStateHandle?.set(CREATED_FEEDBACK, id)
+                    back()
+                }
+            }
         }
     }
 }
 
 // ───── Screens with their ViewModels, built from the app container ─────
+
+/** Result key: the feedback just sent, for the list to open. */
+private const val CREATED_FEEDBACK = "createdFeedback"
+
+@Composable
+private fun FeedbackRouteScreen(
+    entry: NavBackStackEntry,
+    permissions: List<String>,
+    userId: String?,
+    navController: NavHostController,
+    onBack: () -> Unit,
+) {
+    val container = LocalContext.current.appContainer
+    val viewModel = viewModel { FeedbackListViewModel(createSavedStateHandle(), container.feedbackRepository) }
+    val compact = isCompactWidth
+    val created by entry.savedStateHandle.getStateFlow<String?>(CREATED_FEEDBACK, null).collectAsStateWithLifecycle()
+    LaunchedEffect(created) {
+        val id = created ?: return@LaunchedEffect
+        entry.savedStateHandle[CREATED_FEEDBACK] = null
+        viewModel.openCreated(id)
+        if (compact) navController.navigate(FeedbackDetailRoute(id))
+    }
+    FeedbackListScreen(
+        viewModel,
+        onBack = onBack,
+        onOpen = { id -> navController.navigate(FeedbackDetailRoute(id)) },
+        onCreate = { navController.navigate(FeedbackFormRoute) },
+        // Beside the list on a wide window: one ViewModel per feedback opened
+        detail = { id ->
+            val detail = viewModel(key = "feedback-$id") {
+                FeedbackDetailViewModel(id, container.feedbackRepository, Pms.SYS_AD in permissions, userId)
+            }
+            FeedbackDetailScreen(detail, onBack = null)
+        },
+    )
+}
+
+/** Quản lý nhân sự, from Tài khoản or as the Nhân sự tab ([onBack] null). */
+@Composable
+private fun UsersRouteScreen(userId: String?, navController: NavHostController, onBack: (() -> Unit)?) {
+    val container = LocalContext.current.appContainer
+    val viewModel = viewModel { UsersViewModel(container.iamRepository, userId, createSavedStateHandle()) }
+    UsersScreen(
+        viewModel,
+        onBack = onBack,
+        onAdd = { navController.navigate(UserFormRoute(UserFormMode.Create.name)) },
+        onEdit = { u -> navController.navigate(UserFormRoute(UserFormMode.Edit.name, u.id, u.username, u.fullName, u.role.id)) },
+        onReset = { u -> navController.navigate(UserFormRoute(UserFormMode.Reset.name, u.id, u.username, u.fullName, u.role.id)) },
+    )
+}
 
 @Composable
 private fun ClassListRoute(permissions: List<String>, onAdd: () -> Unit, onOpen: (String) -> Unit) {
@@ -545,20 +673,6 @@ private fun StudentCaptureRouteScreen(
         )
     }
     StudentCaptureScreen(viewModel, onBack, onOpen)
-}
-
-/** A tab with only its first screen so far (phase 1). */
-private inline fun <reified G : Any, reified T : Any> NavGraphBuilder.tabRoot(
-    graph: G,
-    root: T,
-    @StringRes title: Int,
-    permissions: List<String>,
-) {
-    navigation<G>(startDestination = root) {
-        composable<T> {
-            Guarded(root, permissions, onBack = null) { PlaceholderScreen(title, onBack = null) }
-        }
-    }
 }
 
 private inline fun <reified T : Any> NavGraphBuilder.deeper(

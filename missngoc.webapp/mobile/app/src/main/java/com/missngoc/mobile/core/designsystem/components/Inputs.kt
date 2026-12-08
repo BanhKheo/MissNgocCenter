@@ -62,6 +62,8 @@ fun SearchField(
     onValueChange: (String) -> Unit,
     placeholder: String,
     modifier: Modifier = Modifier,
+    /** The keyboard's search key, for lists that search on it (Góp ý) instead of while typing. */
+    onSearch: (() -> Unit)? = null,
 ) {
     val colors = MissNgocTheme.colors
     val focus = LocalFocusManager.current
@@ -84,7 +86,7 @@ fun SearchField(
         } else null,
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus(); onSearch?.invoke() }),
         shape = MissNgocTheme.shapes.field,
         colors = fieldColors(),
     )

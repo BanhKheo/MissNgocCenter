@@ -67,6 +67,31 @@ import com.missngoc.mobile.core.navigation.ChangePasswordRoute
 import com.missngoc.mobile.core.navigation.MissNgocNavHost
 import com.missngoc.mobile.core.navigation.destination
 import com.missngoc.mobile.data.remote.AuthUser
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.missngoc.mobile.core.designsystem.components.AssistantFab
+import com.missngoc.mobile.core.designsystem.components.FAB_SPACE
+import com.missngoc.mobile.core.designsystem.components.LocalFabSpace
+import com.missngoc.mobile.core.navigation.FeedbackFormRoute
+import com.missngoc.mobile.core.navigation.RoleFormRoute
+import com.missngoc.mobile.core.navigation.RoleRoute
+import com.missngoc.mobile.core.navigation.UserFormRoute
+import com.missngoc.mobile.data.repository.SessionState
+import com.missngoc.mobile.feature.assistant.AssistantActions
+import com.missngoc.mobile.feature.assistant.AssistantSheet
+import com.missngoc.mobile.feature.assistant.AssistantViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.isActive
 
 /**
  * Bottom bar with the raised Chụp bài button, the screens of each tab, and the Snackbar. The bar follows the
@@ -94,6 +119,27 @@ fun MainShell(user: AuthUser, @StringRes message: Int?, onMessageShown: () -> Un
     val openExams by container.openExams.exams.collectAsStateWithLifecycle()
     val reviewCount = openExams?.let(::reviewTotal) ?: 0
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val unread by container.feedbackRepository.unread.collectAsStateWithLifecycle()
+    // Activity-scoped (MainShell is not inside the NavHost): the chat survives rotation and closing the sheet
+    val assistant = viewModel {
+        AssistantViewModel(container.assistantRepository, container.authRepository.state.map { (it as? SessionState.SignedIn)?.user?.id })
+    }
+    val assistantState by assistant.uiState.collectAsStateWithLifecycle()
+    var assistantOpen by rememberSaveable { mutableStateOf(false) }
+
+    // Dot of Tài khoản and Góp ý: on start and return to the front, then every 60 s while in front, as the web
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (isActive) {
+                runCatching { container.feedbackRepository.refreshUnread() }
+                delay(UNREAD_POLL_MS)
+            }
+        }
+    }
+    // Trợ lý AI shows only when the server says it is on; asked again on each return to the front
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { runCatching { container.assistantRepository.refreshStatus() } }
+    }
 
     // Badge of Cần duyệt: open exams, reloaded on start and on return to the front
     LaunchedEffect(layout, lifecycle) {
@@ -154,8 +200,15 @@ fun MainShell(user: AuthUser, @StringRes message: Int?, onMessageShown: () -> Un
         destination?.hasRoute(ExamFormRoute::class) == true ||
         destination?.hasRoute(GradebookRoute::class) == true ||
         destination?.hasRoute(ImportRoute::class) == true ||
-        destination?.hasRoute(AiAnswerRoute::class) == true
-    val showBar = !focusedTask && !WindowInsets.isImeVisible
+        destination?.hasRoute(AiAnswerRoute::class) == true ||
+        destination?.hasRoute(FeedbackFormRoute::class) == true ||
+        destination?.hasRoute(UserFormRoute::class) == true ||
+        destination?.hasRoute(RoleRoute::class) == true ||
+        destination?.hasRoute(RoleFormRoute::class) == true
+    val imeOpen = WindowInsets.isImeVisible
+    val showBar = !focusedTask && !imeOpen
+    // Trợ lý AI: tabs and browsing screens only; never over a task, the photo steps or the keyboard
+    val showFab = assistantState.enabled && showBar && !assistantOpen
     val barMs = if (animationsEnabled()) Motion.BAR_MS else 0
 
     CompositionLocalProvider(LocalMessenger provides messenger, LocalPhotoLoader provides container.imageLoader) {
@@ -164,6 +217,18 @@ fun MainShell(user: AuthUser, @StringRes message: Int?, onMessageShown: () -> Un
             containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets(0, 0, 0, 0), // each part takes the insets it needs
             snackbarHost = { MissNgocSnackbarHost(snackbar) },
+            floatingActionButton = {
+                AnimatedVisibility(
+                    visible = showFab,
+                    enter = if (barMs > 0) scaleIn(tween(barMs)) + fadeIn(tween(barMs)) else androidx.compose.animation.EnterTransition.None,
+                    exit = if (barMs > 0) scaleOut(tween(barMs)) + fadeOut(tween(barMs)) else androidx.compose.animation.ExitTransition.None,
+                ) {
+                    AssistantFab(
+                        onClick = { assistant.opened(); assistantOpen = true },
+                        modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+                    )
+                }
+            },
             bottomBar = {
                 AnimatedVisibility(
                     visible = showBar,
@@ -171,7 +236,15 @@ fun MainShell(user: AuthUser, @StringRes message: Int?, onMessageShown: () -> Un
                     exit = slideOutVertically(tween(barMs)) { it },
                 ) {
                     MissNgocBottomBar(
-                        tabs = layout.tabs.map { it.toBottomTab(if (it == MainTab.ReviewInbox && reviewCount > 0) TabBadge.Count(reviewCount) else TabBadge.None) },
+                        tabs = layout.tabs.map {
+                            it.toBottomTab(
+                                when {
+                                    it == MainTab.ReviewInbox && reviewCount > 0 -> TabBadge.Count(reviewCount)
+                                    it == MainTab.Account && unread > 0 -> TabBadge.Dot
+                                    else -> TabBadge.None
+                                }
+                            )
+                        },
                         center = layout.center?.toBottomTab(),
                         selected = currentTab,
                         onSelect = { navController.openTab(it.route as MainTab, currentTab) },
@@ -179,19 +252,34 @@ fun MainShell(user: AuthUser, @StringRes message: Int?, onMessageShown: () -> Un
                 }
             },
         ) { padding ->
-            MissNgocNavHost(
-                navController = navController,
-                startTab = startTab,
-                permissions = user.permissions,
-                modifier = Modifier.padding(padding),
-                onOpenCapture = openCapture,
-                onOpenTab = { navController.openTab(it, currentTab) },
+            CompositionLocalProvider(LocalFabSpace provides if (showFab) FAB_SPACE else 0.dp) {
+                MissNgocNavHost(
+                    navController = navController,
+                    startTab = startTab,
+                    permissions = user.permissions,
+                    modifier = Modifier.padding(padding),
+                    onOpenCapture = openCapture,
+                    onOpenTab = { navController.openTab(it, currentTab) },
+                    userName = user.fullName,
+                    userId = user.id,
+                )
+            }
+        }
+        // Over everything, bar included: full screen on a phone, a sheet on the right when wide
+        if (assistantOpen && assistantState.enabled) {
+            AssistantSheet(
+                assistantState,
+                AssistantActions(text = assistant::setText, send = { q -> if (q == null) assistant.send() else assistant.send(q) }, reset = assistant::reset),
                 userName = user.fullName,
+                onClose = { assistantOpen = false },
             )
         }
     }
     }
 }
+
+/** The web asks for the unread count every 60 s. */
+private const val UNREAD_POLL_MS = 60_000L
 
 private fun MainTab.toBottomTab(badge: TabBadge = TabBadge.None) =
     destination.let { BottomTab(route = this, label = it.label, icon = it.icon, badge = badge) }

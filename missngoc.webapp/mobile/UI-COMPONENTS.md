@@ -2,7 +2,7 @@
 
 Shared composables in `core/designsystem/components/`. Tokens, type and shapes are defined in [UI-STYLE.md](UI-STYLE.md); screens that use these are in [UI-SCREENS.md](UI-SCREENS.md).
 
-**Built (07/12/2026, phases 1 to 6):** `AnswerBubbles`, `TitledPanel`, `KeyPreview`, `ImportScreen`, `rememberFilePicker`, `copyText` and `shareText` in phase 6; `FrozenTable`, `TableCell`, `TableHeader`, `MonthField`, `rememberFileSaver` and the snackbar action in phase 5; `FormScaffold`, `UnsavedGuard`, `DateField`, `TimeRangeField`, `CodeChips`, `SaveBar`, `SegmentedChoice`, `CheckboxRow`, `MultiChoiceChips` and `OverflowMenu` in phase 4; `ZoomablePhoto`, `AnswerCell` and the bottom bar badge in phase 3; `GridPaper`, `InkBlock`, `BubbleMeter`, `LoginArt`, `ListCard`, `StudentRow`, `AdaptiveList`, `LoadingCards`, `EmptyState`, `StatusTag`, `SubmissionStatusTag`, `ScoreBadge`, `StatTile`, `StatTileRow`, `PhotoThumb`, `CropBox`, the buttons, `ConfirmDialog`, `LabeledField`, `PasswordField`, `SearchField`, `SelectField`, `FilterMenu`, `Banner`, `MissNgocSnackbarHost`, `MissNgocBottomBar`, `MissNgocTabs`, `MissNgocTopBar`. Not yet built: the rest. Where the built code differs from this page, the difference is noted under the component.
+**Built (07/12/2026, phases 1 to 7):** `AssistantFab`, `AssistantOrb`, `AssistantWelcome`, `TypedText`, `WelcomePill`, `LocalFabSpace`, `SecureDialog`, `rememberPhotoPicker` and `SearchField(onSearch)` in phase 7; `AnswerBubbles`, `TitledPanel`, `KeyPreview`, `ImportScreen`, `rememberFilePicker`, `copyText` and `shareText` in phase 6; `FrozenTable`, `TableCell`, `TableHeader`, `MonthField`, `rememberFileSaver` and the snackbar action in phase 5; `FormScaffold`, `UnsavedGuard`, `DateField`, `TimeRangeField`, `CodeChips`, `SaveBar`, `SegmentedChoice`, `CheckboxRow`, `MultiChoiceChips` and `OverflowMenu` in phase 4; `ZoomablePhoto`, `AnswerCell` and the bottom bar badge in phase 3; `GridPaper`, `InkBlock`, `BubbleMeter`, `LoginArt`, `ListCard`, `StudentRow`, `AdaptiveList`, `LoadingCards`, `EmptyState`, `StatusTag`, `SubmissionStatusTag`, `ScoreBadge`, `StatTile`, `StatTileRow`, `PhotoThumb`, `CropBox`, the buttons, `ConfirmDialog`, `LabeledField`, `PasswordField`, `SearchField`, `SelectField`, `FilterMenu`, `Banner`, `MissNgocSnackbarHost`, `MissNgocBottomBar`, `MissNgocTabs`, `MissNgocTopBar`. Not yet built: the rest. Where the built code differs from this page, the difference is noted under the component.
 
 Rules for every component:
 
@@ -46,7 +46,7 @@ Every component family in the web app, and what happens to it on Android.
 | `RouteBoundary` | Not needed | No lazily loaded routes |
 | `AppSider`, `AppHeader`, `nav` | `MissNgocBottomBar`, `MissNgocShell`, Tài khoản screen | Bottom bar instead of the left menu |
 | `ReviewBell` | Cần duyệt tab with badge | |
-| `AssistantFab`, `AssistantWelcome`, `TypedText`, `SparkIcon` | `AssistantFab`, `AssistantWelcome` | |
+| `AssistantFab`, `AssistantWelcome`, `TypedText`, `SparkIcon` | `AssistantFab`, `AssistantWelcome`, `TypedText`, `AssistantOrb` | |
 | `DslEditor` | `CodeEditor` | |
 | `ImportModal` | `ImportScreen` | Students and answer keys |
 | `ColorSwatch` | `ColorField` | |
@@ -270,6 +270,8 @@ Label **above** the field (`bodyMedium`), like the web's vertical forms; not Mat
 
 One line, `search` icon, clear button ("Xoá tìm kiếm"), `ImeAction.Search` hides the keyboard. Placeholders: "Tìm theo tên lớp", "Tìm theo tên hoặc mã học sinh". Filters as you type; ignores case and Vietnamese accents.
 
+Built (phase 7): optional `onSearch`, run by the keyboard's search key, for lists searched on the server (Góp ý & báo lỗi).
+
 ### `SelectField`, `FilterMenu`
 
 Built: `FilterToggle(label, checked, onChange, modifier, icon)` for on/off filters such as "Có lịch học hôm nay". `OptionSheet` takes an optional `footer` for an action under the list ("Chuyển" when moving a photo).
@@ -340,7 +342,7 @@ Built in phase 5: `Messenger.show(text, actionLabel, onAction)` shows a long mes
 
 At the bottom, above the system bar, in place of the bottom bar: `surface`, 1dp `border`, `Panel` shape. Left: "3 học sinh có thay đổi chưa lưu" (polite live region). Right: "Bỏ thay đổi", "Lưu". Leaves 76dp on the right for the AI button on compact.
 
-Built: `SaveBar(text, dirty, onDiscard, onSave, modifier, saving, saveLabel, saveEnabled)`. Phase 6 made `onDiscard` nullable (no "Bỏ thay đổi" when null, as on Đáp án), added `saveLabel` ("Lưu đáp án") and `saveEnabled` (defaults to `dirty`). No space is kept for the AI button yet (phase 7).
+Built: `SaveBar(text, dirty, onDiscard, onSave, modifier, saving, saveLabel, saveEnabled)`. Phase 6 made `onDiscard` nullable (no "Bỏ thay đổi" when null, as on Đáp án), added `saveLabel` ("Lưu đáp án") and `saveEnabled` (defaults to `dirty`). Phase 7: while the Trợ lý AI button shows (`LocalFabSpace` > 0), the bar leaves 76dp free at its end so the button does not cover the save button.
 
 ### Progress
 
@@ -353,6 +355,12 @@ Built in `feature/common/FileSaver.kt`: `rememberFileSaver()` returns a function
 ### File picking and clipboard
 
 Built (phase 6) in `feature/common/FilePicker.kt`: `rememberFilePicker(mimes, onPicked)` opens the system picker (`OpenDocument`) for the given types and gives back a `PickedFile(uri, name, size)` read through `describe(resolver, uri)`. The file is never copied: `ContentUriRequestBody` streams it from the `ContentResolver` into the multipart "file" part (chunked, no length). Size limits are the server's; its refusal message is shown. `copyText(context, label, text)` puts text on the clipboard and returns true only below API 33, where the app shows its own "Đã sao chép" (API 33+ shows the system's). `shareText` opens the share sheet.
+
+Built (phase 7): `rememberPhotoPicker(remaining, onPicked)` opens the Android photo picker (`PickMultipleVisualMedia`; JPEG, PNG and WebP kept, as the web's file input) for at most `remaining` photos (Góp ý: 5 in all) and gives back `PickedFile`s, streamed the same way. No storage permission is needed.
+
+### `SecureDialog`
+
+Built (phase 7) in `SecureDialog.kt`: an `AlertDialog` that sets `FLAG_SECURE` on the activity and on the dialog's own window while it is open and clears it on close, so the temporary password cannot be captured by screenshots, screen recording or the recent-apps preview. Used for the login details after Cấp tài khoản and Đặt lại mật khẩu.
 
 ## Features
 
@@ -367,6 +375,8 @@ Monospace text field with line numbers, syntax colors, wavy underlines and a pro
 ### `AssistantFab`, `AssistantWelcome`
 
 FAB: 52dp circle, `accent`, spark icon in `onAccent`, "Mở Trợ lý AI"; Material's default FAB shadow. Welcome: orb (slow turn; still when animations are removed), four suggestion pills, typed greeting (shown at once when animations are removed).
+
+Built (phase 7) in `Assistant.kt`: `AssistantFab(onClick)`, `AssistantOrb(size, animate)`, `AssistantWelcome(greeting, greetingChars, question, questionChars, greetingDelayMs, questionDelayMs, pills, disabled, …)` with `WelcomePill` items, and `TypedText(text, chars, modifier, delayMs, stepMs, …, restartKey)`. `TypedText` gets the text already split into characters (`typedChars`: `BreakIterator` on NFC text, so Vietnamese marks are never split), types one every `stepMs` (34 ms) after `delayMs` (the greeting starts after 1.1 s) and keeps the untyped rest invisible in place, so lines do not move; TalkBack reads the whole text at once. The shell places the FAB in its `Scaffold` and provides `LocalFabSpace` (84dp while it shows, else 0), which `AdaptiveList` and `FrozenTable` add to their bottom padding. The chat itself is `AssistantSheet` in `feature/assistant`, an overlay of the shell.
 
 ## Navigation
 

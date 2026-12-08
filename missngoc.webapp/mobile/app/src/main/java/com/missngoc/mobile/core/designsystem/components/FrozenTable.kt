@@ -70,7 +70,7 @@ fun <R> FrozenTable(
     bottom: (@Composable () -> Unit)? = null,
     listState: LazyListState = rememberLazyListState(),
     horizontal: ScrollState = rememberScrollState(),
-    contentPadding: PaddingValues = PaddingValues(bottom = Dimens.space24),
+    contentPadding: PaddingValues = PaddingValues(bottom = Dimens.space24 + LocalFabSpace.current),
 ) {
     val colors = MissNgocTheme.colors
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = contentPadding) {

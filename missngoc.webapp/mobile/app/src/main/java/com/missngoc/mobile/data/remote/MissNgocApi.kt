@@ -206,6 +206,92 @@ interface MissNgocApi {
     @POST("exams/{id}/ai-answer/apply")
     suspend fun aiApply(@Path("id") examId: String, @Body body: RequestBody): ApiResponse<KeySaveResult>
 
+    // Bodies of the IAM writes are not read: the lists reload after each one.
+    // ───── Phase 7: Góp ý, Trợ lý AI, Quản lý nhân sự, Vai trò và quyền ─────
+
+    /** [scope] "mine" or "all"; null filters are left out. */
+    @GET("feedback")
+    suspend fun feedback(
+        @Query("scope") scope: String,
+        @Query("page") page: Int,
+        @Query("pageSize") pageSize: Int = 20,
+        @Query("keyword") keyword: String? = null,
+        @Query("status") status: String? = null,
+        @Query("type") type: String? = null,
+    ): ApiResponse<FeedbackListDto>
+
+    @GET("feedback/unread-count")
+    suspend fun feedbackUnread(): ApiResponse<CountDto>
+
+    /** Opening it marks it read for the author. */
+    @GET("feedback/{id}")
+    suspend fun feedbackItem(@Path("id") id: String): ApiResponse<FeedbackDetailDto>
+
+    @POST("feedback")
+    suspend fun createFeedback(@Body body: FeedbackCreateRequest): ApiResponse<IdDto>
+
+    @POST("feedback/{id}/replies")
+    suspend fun replyFeedback(@Path("id") id: String, @Body body: ContentRequest): ApiResponse<FeedbackDetailDto>
+
+    /** SYS.AD. */
+    @PATCH("feedback/{id}/status")
+    suspend fun setFeedbackStatus(@Path("id") id: String, @Body body: StatusRequest): ApiResponse<FeedbackDetailDto>
+
+    /** Part name "file"; 15 MB at most (the server refuses larger). */
+    @Multipart
+    @POST("feedback/{id}/images")
+    suspend fun addFeedbackImage(@Path("id") id: String, @Part file: MultipartBody.Part): ApiResponse<IdDto>
+
+    @GET("assistant/status")
+    suspend fun assistantStatus(): ApiResponse<AssistantStatusDto>
+
+    @POST("assistant/chat")
+    suspend fun assistantChat(@Body body: ChatRequest): ApiResponse<ChatReplyDto>
+
+    /** USER.AD. */
+    @GET("iam/users")
+    suspend fun users(
+        @Query("page") page: Int,
+        @Query("pageSize") pageSize: Int = 20,
+        @Query("keyword") keyword: String? = null,
+    ): ApiResponse<Paged<UserRowDto>>
+
+    /** { username, fullName, roleId, password } */
+    @POST("iam/users")
+    suspend fun createUser(@Body body: RequestBody): Response<Unit>
+
+    /** { fullName?, roleId?, status? } */
+    @PATCH("iam/users/{id}")
+    suspend fun updateUser(@Path("id") id: String, @Body body: RequestBody): Response<Unit>
+
+    /** { password }; 204. */
+    @POST("iam/users/{id}/password-reset")
+    suspend fun resetPassword(@Path("id") id: String, @Body body: RequestBody): Response<Unit>
+
+    @GET("iam/roles/options")
+    suspend fun roleOptions(): ApiResponse<List<RoleOptionDto>>
+
+    @GET("iam/roles")
+    suspend fun roles(): ApiResponse<List<RoleRowDto>>
+
+    @GET("iam/roles/{id}")
+    suspend fun role(@Path("id") id: String): ApiResponse<RoleDetailDto>
+
+    /** { name, description?, permissions } */
+    @POST("iam/roles")
+    suspend fun createRole(@Body body: RequestBody): Response<Unit>
+
+    /** { description, permissions } */
+    @PUT("iam/roles/{id}")
+    suspend fun updateRole(@Path("id") id: String, @Body body: RequestBody): Response<Unit>
+
+    /** 204; refused while the role still has accounts. */
+    @DELETE("iam/roles/{id}")
+    suspend fun deleteRole(@Path("id") id: String): Response<Unit>
+
+    @GET("iam/permissions")
+    suspend fun permissions(): ApiResponse<List<PermissionGroupDto>>
+
     @GET("exams/{examId}/submissions")
     suspend fun submissions(@Path("examId") examId: String): ApiResponse<List<SubmissionRowDto>>
 

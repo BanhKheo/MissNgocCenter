@@ -50,3 +50,17 @@ fun todayDate(): String {
 fun dateOfUtcMillis(millis: Long): String = dateOfEpochDay(Math.floorDiv(millis, 86_400_000L))
 
 fun utcMillisOf(date: String): Long = epochDay(date) * 86_400_000L
+
+/**
+ * The web's formatDateTime: an ISO instant from the server ("2026-10-24T03:15:00.000Z") as "dd/MM/yyyy HH:mm" in
+ * the phone's time zone; "" when missing or unreadable.
+ */
+fun formatDateTime(iso: String?, zone: java.util.TimeZone = java.util.TimeZone.getDefault()): String {
+    if (iso.isNullOrBlank()) return ""
+    val parsed = ISO_PATTERNS.firstNotNullOfOrNull { pattern ->
+        runCatching { java.text.SimpleDateFormat(pattern, java.util.Locale.US).apply { isLenient = false }.parse(iso) }.getOrNull()
+    } ?: return ""
+    return java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", java.util.Locale.US).apply { timeZone = zone }.format(parsed)
+}
+
+private val ISO_PATTERNS = listOf("yyyy-MM-dd'T'HH:mm:ss.SSSX", "yyyy-MM-dd'T'HH:mm:ssX", "yyyy-MM-dd'T'HH:mmX")

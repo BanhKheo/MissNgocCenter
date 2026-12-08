@@ -412,3 +412,111 @@ data class AiResultDto(
 
 /** POST exams/:id/ai-answer/parse. [tables] go back unchanged to …/apply. */
 data class AiPreviewDto(val tables: Map<String, Any?> = emptyMap(), val result: AiResultDto = AiResultDto())
+
+// ───── Phase 7: Góp ý, Trợ lý AI, Quản lý nhân sự, Vai trò và quyền ─────
+
+/** One row of GET feedback, as the web's FeedbackRow. [unread]: an admin replied and the author has not looked yet. */
+data class FeedbackRowDto(
+    val id: String,
+    val type: String,
+    val title: String,
+    val content: String = "",
+    val status: String,
+    val author: PersonRef,
+    val imageCount: Int = 0,
+    val replyCount: Int = 0,
+    val createdAt: String,
+    val lastReplyAt: String? = null,
+    val unread: Boolean = false,
+)
+
+/** GET feedback: a page plus the author's unread count. */
+data class FeedbackListDto(
+    val items: List<FeedbackRowDto> = emptyList(),
+    val total: Int = 0,
+    val page: Int = 1,
+    val pageSize: Int = 20,
+    val unreadCount: Int = 0,
+)
+
+data class FeedbackImageRef(val id: String)
+
+/** [fromAuthor]: written by the person who sent the feedback; otherwise by an admin ("Quản trị"). */
+data class FeedbackReplyDto(val id: String, val content: String, val createdAt: String, val author: PersonRef, val fromAuthor: Boolean = false)
+
+/** GET feedback/:id, also what replies and status changes return. Opening it marks it read for the author. */
+data class FeedbackDetailDto(
+    val id: String,
+    val type: String,
+    val title: String,
+    val content: String,
+    val status: String,
+    val author: PersonRef,
+    val createdAt: String,
+    val lastReplyAt: String? = null,
+    val canReply: Boolean = false,
+    val images: List<FeedbackImageRef> = emptyList(),
+    val replies: List<FeedbackReplyDto> = emptyList(),
+)
+
+data class FeedbackCreateRequest(val type: String, val title: String, val content: String)
+
+data class ContentRequest(val content: String)
+
+data class StatusRequest(val status: String)
+
+data class IdDto(val id: String)
+
+data class CountDto(val count: Int = 0)
+
+/** GET assistant/status: the button shows when [enabled]; [paused] once the month's budget is spent. */
+data class AssistantStatusDto(val enabled: Boolean = false, val paused: Boolean = false, val engine: String? = null)
+
+/** [role]: "user" or "assistant". */
+data class ChatMessage(val role: String, val content: String)
+
+data class ChatRequest(val messages: List<ChatMessage>)
+
+data class ChatReplyDto(val reply: String = "", val model: String? = null)
+
+data class RoleRef(val id: String, val name: String, val description: String? = null)
+
+/** One row of GET iam/users, as the web's UserRow. [status]: ACTIVE or BANNED. */
+data class UserRowDto(
+    val id: String,
+    val username: String,
+    val fullName: String,
+    val status: String = "ACTIVE",
+    val mustChangePassword: Boolean = false,
+    val lastLoginAt: String? = null,
+    val createdAt: String? = null,
+    val role: RoleRef,
+)
+
+/** GET iam/roles/options: [label] to show, [name] the role code. */
+data class RoleOptionDto(val id: String, val label: String, val name: String? = null)
+
+/** One row of GET iam/roles. */
+data class RoleRowDto(
+    val id: String,
+    val name: String,
+    val description: String? = null,
+    val isSystem: Boolean = false,
+    val userCount: Int = 0,
+    val permissions: List<String> = emptyList(),
+)
+
+/** [name] is the code ("SYS.AD"); [isInRole] only in a role's own groups. */
+data class PermissionItemDto(val id: String, val name: String, val displayName: String = "", val isInRole: Boolean = false)
+
+data class PermissionGroupDto(val id: String, val name: String, val permissions: List<PermissionItemDto> = emptyList())
+
+/** GET iam/roles/:id. [editable] is false for ADMIN, which always has every permission. */
+data class RoleDetailDto(
+    val id: String,
+    val name: String,
+    val description: String? = null,
+    val isSystem: Boolean = false,
+    val editable: Boolean = true,
+    val groups: List<PermissionGroupDto> = emptyList(),
+)

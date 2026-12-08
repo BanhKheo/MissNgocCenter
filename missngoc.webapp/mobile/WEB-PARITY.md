@@ -101,10 +101,10 @@ Phase numbers refer to [section 6](#6-build-order).
 
 | Web function | App screen | Permission | Endpoint | Now | Phase |
 | --- | --- | --- | --- | --- | --- |
-| Feedback: list, filter, send with photos, replies, unread dot | Góp ý & báo lỗi | signed in; status `SYS.AD` | `feedback…` | No | 7 |
-| AI assistant chat | Trợ lý AI | signed in, when enabled | `assistant/status`, `assistant/chat` | No | 7 |
-| Accounts: create, edit, reset password, lock | Quản lý nhân sự | `USER.AD` | `iam/users…` | No | 7 |
-| Roles and permissions | Vai trò và quyền | `USER.AD` | `iam/roles…`, `iam/permissions` | No | 7 |
+| Feedback: list, filter, send with photos, replies, unread dot | Góp ý & báo lỗi | signed in; status `SYS.AD` | `feedback…` | Done | 7 |
+| AI assistant chat | Trợ lý AI | signed in, when enabled | `assistant/status`, `assistant/chat` | Done | 7 |
+| Accounts: create, edit, reset password, lock | Quản lý nhân sự | `USER.AD` | `iam/users…` | Done | 7 |
+| Roles and permissions | Vai trò và quyền | `USER.AD` | `iam/roles…`, `iam/permissions` | Done | 7 |
 | AI usage, budget, connection test | Trợ lý AI (quản trị) | `SYS.AD` | `ai/usage`, `ai/settings`, `ai/test` | No | 8 |
 | Report template | Mẫu bảng điểm | `SYS.AD` | `report-templates/default` | No | 8 |
 | Gradebook settings | Sổ điểm và trọng số | `SYS.AD` | `gradebook-template`, `assessment-categories` | No | 8 |
@@ -151,6 +151,14 @@ Only these. Anything else that differs is a bug.
 | "Tạo prompt cho chatbot": a dialog with "Sao chép" | A bottom sheet with "Sao chép" and "Chia sẻ" (to the chatbot app) | Platform |
 | "Đã sao chép prompt…" after copying | Shown only below Android 13; from 13 Android shows its own copy confirmation | Platform: two messages for one copy |
 | Upload of a file too large: the server's refusal | The same: the phone does not check the size first | One rule, on the server |
+| Góp ý & báo lỗi: a table, the details in a drawer | Cards on a phone; Back from the details returns to the list. On a wider window the list and the details side by side | Width of a phone |
+| "Đã gửi góp ý, nhưng x ảnh không tải lên được" | The same text, followed by the server's reason for the first refused photo (for example "Ảnh quá lớn, tối đa 15 MB") | The teacher knows whether to retry or pick a smaller photo |
+| Photos for Góp ý from a file input | Android photo picker, at most 5 photos | Platform |
+| Trợ lý AI: a button at the bottom right on every page, the chat in a drawer | The button on tabs and lists, hidden on forms, focused tasks, photo steps and while the keyboard is open; the chat full screen on a phone and a 440dp side sheet on a wider window | The button would cover the save button and the camera. The chat is kept while the app runs and cleared on another account |
+| Unread Góp ý: a dot on the avatar and on "Góp ý & báo lỗi" in the account menu, checked every 60 s | A dot on the Tài khoản tab and on the "Góp ý & báo lỗi" row, checked on return to the front and every 60 s while in front | The tab stands for the avatar. No checks while the app is in the background |
+| Quản lý nhân sự, Vai trò và quyền: tables, forms in modals | Cards on a phone; forms full screen on a phone and a dialog of at most 560dp when wider; the row actions in a "⋮" menu | Width of a phone |
+| Permission tags on Vai trò và quyền: the name on hover | The code on the chip, the name on long press | No hover on a touch screen |
+| Temporary password after "Cấp tài khoản" and "Đặt lại mật khẩu" shown in a modal | The same details in a dialog with "Sao chép"; screenshots and the recent-apps preview are blocked while it is open | The password is on a phone that is passed around and photographed |
 | ExamDSL editor beside the preview | Editor and preview as tabs in portrait, side by side in wide landscape | Space. Everything works, but long editing is easier on a computer |
 
 ## 5. Web rules to port
@@ -180,6 +188,9 @@ These run in the browser, so they must be rewritten in Kotlin as pure functions 
 | File name from `Content-Disposition` | [client.ts](../apps/web/src/api/client.ts) `downloadBlob` → `FileNames.kt` |
 | Next task and headline on Tổng quan | [DashboardPage.tsx](../apps/web/src/views/dashboard/DashboardPage.tsx) |
 | Temporary password, initials | [UsersPage.tsx](../apps/web/src/views/admin/UsersPage.tsx), [AppHeader.tsx](../apps/web/src/layouts/AppHeader.tsx) |
+| Feedback type and status labels, status colors, admin reply, empty texts | [types.ts](../apps/web/src/api/types.ts), [FeedbackPage.tsx](../apps/web/src/views/support/FeedbackPage.tsx), [FeedbackDrawer.tsx](../apps/web/src/views/support/FeedbackDrawer.tsx), [FeedbackFormModal.tsx](../apps/web/src/views/support/FeedbackFormModal.tsx) → `FeedbackRules.kt` |
+| Assistant greeting by hour, suggestions, last 20 messages sent, typing speed and delay | [AssistantFab.tsx](../apps/web/src/components/AssistantFab.tsx), [AssistantWelcome.tsx](../apps/web/src/components/AssistantWelcome.tsx), [TypedText.tsx](../apps/web/src/components/TypedText.tsx) → `AssistantRules.kt` |
+| Username and role name checks, account status, lock and unlock, permission names | [UsersPage.tsx](../apps/web/src/views/admin/UsersPage.tsx), [RolesPage.tsx](../apps/web/src/views/admin/RolesPage.tsx), [permissions.ts](../packages/core/src/permissions.ts) → `AccountRules.kt` |
 | Audit action names | [AuditLogsPage.tsx](../apps/web/src/views/admin/AuditLogsPage.tsx) |
 
 The server still decides everything: scores, averages, ranks, permissions and cell colors come from the API and are only displayed.
