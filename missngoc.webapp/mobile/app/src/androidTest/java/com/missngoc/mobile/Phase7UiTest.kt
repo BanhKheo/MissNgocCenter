@@ -305,7 +305,9 @@ class Phase7UiTest {
         compose.onNodeWithContentDescription("Thao tác với user.me").performClick()
         compose.onNodeWithText("Đặt lại mật khẩu").assertIsDisplayed()
         compose.onAllNodesWithText("Khoá").assertCountEquals(0)
-        androidx.test.espresso.Espresso.pressBack()
+        // Close the menu by choosing an item (a no-op here): on API 17 images the popup never takes window focus,
+        // so Espresso.pressBack times out and a raw Back key closes the activity instead
+        compose.onNodeWithText("Đặt lại mật khẩu").performClick()
         compose.onNodeWithContentDescription("Thao tác với user.a").performClick()
         compose.onNodeWithText("Khoá").assertIsDisplayed()
     }

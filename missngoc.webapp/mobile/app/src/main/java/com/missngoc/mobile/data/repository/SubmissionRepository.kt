@@ -1,7 +1,6 @@
 package com.missngoc.mobile.data.repository
 
 import android.net.Uri
-import androidx.lifecycle.LiveData
 import androidx.room.withTransaction
 import com.missngoc.mobile.data.local.MissNgocDatabase
 import com.missngoc.mobile.data.local.entity.PendingUpload
@@ -97,15 +96,6 @@ class SubmissionRepository(
     private fun <T> Response<T>.orThrow() {
         if (!isSuccessful) throw HttpException(this)
     }
-
-    // ───── Used by the old XML screens, which are no longer opened ─────
-
-    fun students(classId: String): LiveData<List<StudentEntity>> = db.studentDao().getByClass(classId)
-
-    fun pendingForExam(examId: String): LiveData<List<PendingUpload>> = db.pendingUploadDao().getByExam(examId)
-
-    fun pendingForStudent(examId: String, studentId: String): LiveData<List<PendingUpload>> =
-        db.pendingUploadDao().getForStudent(examId, studentId)
 
     suspend fun submissions(examId: String, classId: String): List<SubmissionRowDto> = refreshRows(examId, classId)
 

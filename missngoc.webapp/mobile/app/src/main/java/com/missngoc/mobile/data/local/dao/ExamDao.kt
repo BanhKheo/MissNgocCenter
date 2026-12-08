@@ -1,6 +1,5 @@
 package com.missngoc.mobile.data.local.dao
 
-import androidx.lifecycle.LiveData
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -10,9 +9,6 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ExamDao {
-    @Query("SELECT * FROM exams WHERE class_id = :classId AND status = 'OPEN' ORDER BY exam_date DESC")
-    fun getByClass(classId: String): LiveData<List<ExamEntity>>
-
     /** Open exams of a class, newest first, as the server orders them. */
     @Query("SELECT * FROM exams WHERE class_id = :classId AND status = 'OPEN' ORDER BY exam_date DESC")
     fun observeByClass(classId: String): Flow<List<ExamEntity>>

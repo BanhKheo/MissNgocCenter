@@ -2,7 +2,7 @@
 
 Design rules for the Android app (Jetpack Compose, Material 3): brand, color, type, shape, motion, icons, wording and accessibility.
 
-> **Status (01/12/2026): specification, not built yet.** The code in `app/` still uses XML layouts and the old `#1677FF` blue. [Section 13](#13-current-app-vs-this-spec) lists the gaps.
+> **Status (08/12/2026): built.** Every screen is Compose with this theme; the XML layouts are removed. [Section 13](#13-current-app-vs-this-spec) records what the XML app looked like before.
 >
 > This version replaces the 29/11/2026 spec. That one described an earlier web palette (`#2563EB`, light and dark, Roboto) which the web no longer uses.
 
@@ -429,7 +429,9 @@ Not on the web's phone layout: the **bottom bar** (your request, 01/12/2026), th
 
 ## 13. Current app vs this spec
 
-| Area | Now | Should be |
+Written before the rewrite; the XML app is gone and the right column is what was built.
+
+| Area | XML app (before) | Should be |
 | --- | --- | --- |
 | UI toolkit | XML, ViewBinding, Fragments | Compose, one `ComponentActivity` |
 | Theme | `Theme.Material3.DayNight`, `#1677FF` | Light theme, tokens from section 3 |

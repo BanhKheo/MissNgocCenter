@@ -7,7 +7,6 @@
     <string name="username">Tên đăng nhập</string>
     <string name="password">Mật khẩu</string>
     <string name="login">Đăng nhập</string>
-    <string name="login_required">Nhập tên đăng nhập và mật khẩu</string>
     <string name="server_address">Máy chủ: %1$s</string>
     <string name="login_forgot">Quên mật khẩu? Liên hệ Admin</string>
     <string name="username_required">Nhập tên đăng nhập</string>
@@ -73,20 +72,12 @@
     <string name="logout_waiting_text">Còn %1$d ảnh chưa tải lên. Ảnh được giữ trên máy cho tài khoản này.</string>
     <string name="no_permission_title">Không có quyền</string>
     <string name="no_permission_text">Tài khoản của bạn không được mở trang này.</string>
-    <string name="placeholder_text">Màn hình này sẽ có trong bản cập nhật sau. Trong lúc chờ, bạn dùng chức năng này trên web.</string>
 
     <!-- Lists -->
-    <string name="classes_title">Lớp học</string>
     <string name="no_classes">Chưa có lớp nào. Admin thêm lớp trên web.</string>
-    <string name="no_exams">Lớp chưa có bài kiểm tra đang mở.</string>
-    <string name="no_students">Chưa có danh sách học sinh. Kéo xuống để tải.</string>
-    <string name="offline_cached">Không kết nối được máy chủ. Đang hiện dữ liệu đã lưu.</string>
     <string name="student_count">%1$d học sinh</string>
-    <string name="exam_subtitle">%1$s · %2$d câu</string>
     <string name="manual_exam">Nhập điểm tay</string>
-    <string name="manual_exam_on_web">Bài nhập điểm tay: nhập điểm trên web.</string>
     <string name="logout">Đăng xuất</string>
-    <string name="results">Kết quả và chấm bài</string>
     <string name="session_expired">Phiên đăng nhập hết hạn. Đăng nhập lại</string>
 
     <!-- Submission status, same labels as the web app -->
@@ -99,32 +90,18 @@
     <string name="status_failed">Lỗi</string>
     <string name="status_absent">Vắng</string>
     <string name="status_unknown">Chưa rõ</string>
-    <string name="status_waiting_upload">Chờ tải %1$d ảnh</string>
     <string name="status_upload_failed">Tải ảnh lỗi</string>
 
     <!-- Capture -->
-    <string name="take_photo">Chụp ảnh</string>
-    <string name="pick_photo">Chọn ảnh</string>
-    <string name="capture_help">Chụp từng trang bài làm. Ảnh được lưu trên máy và tự tải lên khi có mạng.</string>
-    <string name="server_image_count">Đã có %1$d ảnh trên máy chủ</string>
-    <string name="no_pending_photos">Không có ảnh nào đang chờ tải.</string>
-    <string name="upload_waiting">Đang chờ tải lên</string>
     <string name="retry">Thử lại</string>
     <string name="delete">Xoá</string>
-    <string name="photo_saved">Đã lưu ảnh, đang tải lên</string>
     <string name="no_camera_app">Máy không có ứng dụng chụp ảnh</string>
     <string name="thumbnail">Ảnh bài làm</string>
 
     <!-- Results -->
     <string name="grade_new">Chấm bài mới</string>
     <string name="regrade_all">Chấm lại tất cả</string>
-    <string name="regrade_confirm">Chấm lại tất cả bài đã có ảnh? Điểm và câu đã duyệt sẽ được tính lại.</string>
     <string name="cancel">Huỷ</string>
-    <string name="no_run_yet">Chưa chấm lần nào.</string>
-    <string name="run_progress">Đã chấm %1$d/%2$d bài</string>
-    <string name="run_finished">Lượt chấm gần nhất: xong %1$d/%2$d bài</string>
-    <string name="results_summary">%1$d bài đã chấm · %2$d cần duyệt · điểm TB %3$s</string>
-    <string name="review_on_web">Câu AI không chắc được duyệt trên web.</string>
 
     <!-- Notifications (README section 6) -->
     <string name="channel_grading">Kết quả chấm bài</string>

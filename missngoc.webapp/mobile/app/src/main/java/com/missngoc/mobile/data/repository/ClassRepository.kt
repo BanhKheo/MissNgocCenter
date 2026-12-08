@@ -1,6 +1,5 @@
 package com.missngoc.mobile.data.repository
 
-import androidx.lifecycle.LiveData
 import androidx.room.withTransaction
 import com.missngoc.mobile.core.util.SubmissionStatus
 import com.missngoc.mobile.data.local.MissNgocDatabase
@@ -41,12 +40,6 @@ class ClassRepository(
     private val api: MissNgocApi,
     private val db: MissNgocDatabase,
 ) : ClassSource {
-    /** For the old XML screens. */
-    val classes: LiveData<List<ClassEntity>> = db.classDao().getAll()
-
-    /** For the old XML screens. */
-    fun exams(classId: String): LiveData<List<ExamEntity>> = db.examDao().getByClass(classId)
-
     fun observeClasses(): Flow<List<ClassEntity>> = db.classDao().observeAll()
 
     fun observeExams(classId: String): Flow<List<ExamEntity>> = db.examDao().observeByClass(classId)

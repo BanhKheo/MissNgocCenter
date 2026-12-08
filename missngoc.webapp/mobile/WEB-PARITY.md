@@ -2,7 +2,7 @@
 
 Goal: **a person who knows the web app can use the Android app without learning anything new, and can switch between them at any moment.** Same functions, same names, same order of steps, same permissions, same server data.
 
-> **Status (07/12/2026): phases 1 to 6 built in Compose.** "Now" in the tables below says what exists: "Done" for Compose screens, "XML" for old screens nothing opens any more.
+> **Status (08/12/2026): phases 1 to 8 built in Compose; the old XML screens are removed.** "Now" in the tables below says what exists: "Done" for Compose screens.
 
 Layouts are in [UI-SCREENS.md](UI-SCREENS.md), components in [UI-COMPONENTS.md](UI-COMPONENTS.md), architecture and course rules in the [README](README.md). Web files were read on 01/12/2026 at commit `b63d2af`.
 
@@ -131,7 +131,7 @@ Only these. Anything else that differs is a bug.
 | Login: the logo covers the bottom of the bulb on phones | The bulb fits above the logo | The base of the bulb is part of the picture |
 | "Mở bảng điểm" on Bài cần duyệt when done, for everyone | Shown only with `VIEW_REPORT` | The server refuses the report to others, so the web's link only leads to an error |
 | "Duyệt xong" on the last paper and "Bỏ qua" with none left open the exam (Bài làm) | They return to the screen Duyệt bài was opened from (Bài cần duyệt or Bài làm) | Back stack: the exam is one step back in both cases |
-| — | Texts the web has no need for: "Còn ảnh chưa tải lên" before signing out with waiting photos, and the note on screens not built yet (until phase 8) | App only: photos waiting on the phone; screens built phase by phase |
+| — | A text the web has no need for: "Còn ảnh chưa tải lên" before signing out with waiting photos | App only: photos waiting on the phone |
 | Lớp shows the Học sinh tab to everyone who can open the class | The tab is hidden for accounts without `VIEW_STUDENTS` (for example `ATT.USER` only), and Lớp opens on Lịch học | The server refuses `GET classes/{id}/students` to them, so the web's tab only shows an error. Sĩ số then comes from the class |
 | Thống kê câu sai tab on Bài kiểm tra for everyone who can open the exam | The tab is hidden without `VIEW_REPORT` | The server refuses `GET exams/{id}/stats` to them, so the web's tab only shows an error |
 | Sổ điểm: a popover on the cell, closed after each change | A bottom sheet "{student} · {column}" that stays open, with arrows to the previous and next student | Fill a whole column without reopening; the cell still changes at once |

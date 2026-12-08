@@ -1,6 +1,5 @@
 package com.missngoc.mobile.data.local.dao
 
-import androidx.lifecycle.LiveData
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
@@ -11,13 +10,6 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface PendingUploadDao {
-    // Used by the old XML screens only (no longer opened). Phase 2 replaces them with Flow queries filtered by account.
-    @Query("SELECT * FROM pending_uploads WHERE exam_id = :examId ORDER BY created_at")
-    fun getByExam(examId: String): LiveData<List<PendingUpload>>
-
-    @Query("SELECT * FROM pending_uploads WHERE exam_id = :examId AND student_id = :studentId ORDER BY created_at")
-    fun getForStudent(examId: String, studentId: String): LiveData<List<PendingUpload>>
-
     /** Photos of one account that an uploader may send, oldest first. FAILED and UPLOADING rows are left alone. */
     @Query("SELECT * FROM pending_uploads WHERE status = 'PENDING' AND user_id = :userId ORDER BY created_at")
     suspend fun getWaiting(userId: String): List<PendingUpload>

@@ -1,6 +1,5 @@
 package com.missngoc.mobile.feature.shell
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -12,15 +11,6 @@ import com.missngoc.mobile.core.designsystem.components.EmptyState
 import com.missngoc.mobile.core.designsystem.components.MissNgocTopBar
 import com.missngoc.mobile.core.designsystem.theme.MissNgocTheme
 
-/** A screen of a later phase: its title, and a line saying the function is on the web for now. */
-@Composable
-fun PlaceholderScreen(@StringRes title: Int, onBack: (() -> Unit)?) {
-    Column(Modifier.fillMaxSize()) {
-        MissNgocTopBar(stringResource(title), onBack = onBack)
-        EmptyState(stringResource(R.string.placeholder_text))
-    }
-}
-
 /** Opened without the permission it needs, like the web's 403 page. */
 @Composable
 fun NoPermissionScreen(onBack: (() -> Unit)?) {
@@ -29,10 +19,6 @@ fun NoPermissionScreen(onBack: (() -> Unit)?) {
         EmptyState(stringResource(R.string.no_permission_text))
     }
 }
-
-@Preview(widthDp = 411, heightDp = 400)
-@Composable
-private fun PlaceholderPreview() = MissNgocTheme { PlaceholderScreen(R.string.title_classes, onBack = null) }
 
 @Preview(widthDp = 411, heightDp = 400)
 @Composable

@@ -18,8 +18,6 @@ import com.missngoc.mobile.feature.shell.MissNgocApp
 /**
  * The only activity: Jetpack Compose from here on. The window size class is computed once and passed down, so
  * layouts follow the window, not the orientation (which is never locked).
- *
- * The old XML screens (ui/…, res/layout, nav_graph.xml) still build but are no longer opened; phase 8 removes them.
  */
 class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
@@ -48,7 +46,7 @@ class MainActivity : ComponentActivity() {
     }
 
     /** `missngoc://app/…` from a notification; the shell opens it once signed in. */
-    private fun openLink(intent: Intent?) {
+    private fun openLink(intent: Intent?) {                                                          
         parseAppLink(intent?.dataString)?.let(appContainer.links::open)
     }
 }

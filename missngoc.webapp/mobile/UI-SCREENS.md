@@ -118,8 +118,6 @@ Groups and items keep the web's names and order; empty groups disappear. Opening
 
 **Đăng xuất** asks when there are unsaved changes (web text) or photos waiting: title "Còn ảnh chưa tải lên", text "Còn %d ảnh chưa tải lên. Ảnh được giữ trên máy cho tài khoản này." Buttons "Ở lại" / "Đăng xuất". Both texts are the app's own; the web has no waiting photos.
 
-Until a screen is built (phase 8: Trợ lý AI quản trị, Mẫu bảng điểm, Sổ điểm và trọng số, Nhật ký thao tác), its row opens a placeholder with the screen's title and "Màn hình này sẽ có trong bản cập nhật sau. Trong lúc chờ, bạn dùng chức năng này trên web."
-
 ## 2. Layout rules
 
 Decide by window size class, never by orientation. Orientation is not locked.

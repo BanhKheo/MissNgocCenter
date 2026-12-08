@@ -13,7 +13,7 @@ Android app with the **same functions as the React web app** (`missngoc.webapp/a
 | [UI-SCREENS.md](UI-SCREENS.md) | Every screen in portrait and landscape, server rules |
 | [SKILL.md](SKILL.md) | Short entry point for AI coding agents |
 
-> **Status (01/12/2026):** the code in `app/` still uses XML layouts, ViewBinding and Fragments. This README describes the Compose version that meets the course requirements and matches the web. Items marked 🔧 are planned and not in the code yet; everything else exists in the XML app and moves to Compose. Which web functions exist today: [WEB-PARITY.md](WEB-PARITY.md#3-function-map). The data layer (Retrofit, Room, DataStore, WorkManager, repositories) stays, except for the changes in [Data layer changes](#data-layer-changes-).
+> **Status (08/12/2026):** phases 1 to 8 are built: every screen is Compose, and the old XML layouts, ViewBinding and Fragments are removed. Items still marked 🔧 are planned and not in the code yet. Which web functions exist today: [WEB-PARITY.md](WEB-PARITY.md#3-function-map). The data layer (Retrofit, Room, DataStore, WorkManager, repositories) stays, except for the changes in [Data layer changes](#data-layer-changes-).
 
 ## Course requirements
 
@@ -21,14 +21,14 @@ The rules given for the course (items 2–5), and where each one is met.
 
 | Course rule | How the app meets it | Where | Status |
 | --- | --- | --- | --- |
-| **2. UI & UX:** Jetpack Compose | Every screen is a `@Composable`; one `ComponentActivity`; no XML layouts or Fragments at the end | `feature/*/…Screen.kt` | 🔧 |
-| Material Design | Material 3 components with the Ms Ngoc theme | [UI-STYLE.md](UI-STYLE.md), `core/designsystem/` | 🔧 (Material 3 exists in XML) |
-| Responsive, portrait and landscape | Layout from `WindowSizeClass`; a wide layout for every screen; state kept on rotation | [Responsive layout](#responsive-layout-portrait-and-landscape) | 🔧 |
-| **3. Architecture:** MVVM with ViewModel, LiveData, StateFlow | One `ViewModel` per screen exposing `StateFlow<UiState>`; `LiveData` for background upload and grading status | [StateFlow and LiveData](#stateflow-and-livedata) | 🔧 StateFlow (ViewModel, LiveData exist) |
+| **2. UI & UX:** Jetpack Compose | Every screen is a `@Composable`; one `ComponentActivity`; no XML layouts or Fragments at the end | `feature/*/…Screen.kt` | ✅ |
+| Material Design | Material 3 components with the Ms Ngoc theme | [UI-STYLE.md](UI-STYLE.md), `core/designsystem/` | ✅ |
+| Responsive, portrait and landscape | Layout from `WindowSizeClass`; a wide layout for every screen; state kept on rotation | [Responsive layout](#responsive-layout-portrait-and-landscape) | ✅ |
+| **3. Architecture:** MVVM with ViewModel, LiveData, StateFlow | One `ViewModel` per screen exposing `StateFlow<UiState>`; `LiveData` for background upload and grading status | [StateFlow and LiveData](#stateflow-and-livedata) | ✅ |
 | Each feature in a separate module or class | One package per feature with its own screen, ViewModel and state; features do not import each other | [Package layout](#package-layout) | 🔧 |
 | **4. Data:** Room, or Retrofit + coroutines, real-time | Both: Retrofit `suspend` calls; Room for saved lists and the photo queue; live updates by `Flow` and polling | [Real-time updates](#real-time-updates), sections [1](#1-connecting-to-the-api), [2](#2-persistence-room--coroutines-lesson-9) | ✅ base, 🔧 new features |
 | SharedPreferences or DataStore for preferences | DataStore: login, profile, last class and exam | [Storage](#where-each-kind-of-data-is-stored) | ✅ token, 🔧 the rest |
-| **5. Navigation:** Jetpack Navigation, 2–3+ screens | Navigation Compose, type-safe routes, about 25 destinations | [Screens](#3-screens-and-navigation) | 🔧 |
+| **5. Navigation:** Jetpack Navigation, 2–3+ screens | Navigation Compose, type-safe routes, about 25 destinations | [Screens](#3-screens-and-navigation) | ✅ |
 
 Also provided: forms, search and filters ([section 4](#4-search-filters-and-forms)), offline upload ([5](#5-offline-photos-and-background-upload-lesson-12)), notifications ([6](#6-notifications-)), unit and database tests ([7](#7-tests)).
 
@@ -226,7 +226,7 @@ app/src/main/java/com/missngoc/mobile/
 └─ work/             UploadWorker, GradingWatchWorker
 ```
 
-Each feature package: `XxxRoute` wiring, `XxxScreen` (ViewModel), `XxxContent` (stateless), `XxxViewModel`, `XxxUiState`, and pure rule files with their tests. `res/layout/`, `res/navigation/` and `res/menu/` are removed at the end; until then the XML screens keep working beside the Compose ones.
+Each feature package: `XxxRoute` wiring, `XxxScreen` (ViewModel), `XxxContent` (stateless), `XxxViewModel`, `XxxUiState`, and pure rule files with their tests. There is no `res/layout/`, `res/navigation/` or `res/menu/`: the XML screens were removed in phase 8.
 
 ## 1. Connecting to the API
 
@@ -449,7 +449,7 @@ On logout: token, profile, remembered choices and cached lists are deleted; wait
 
 Done in phase 1: the `pending_uploads` columns and `UPLOADING`, claiming, the resend rule and the migration 1 → 2 ([Migrations.kt](app/src/main/java/com/missngoc/mobile/data/local/Migrations.kt), schemas exported to `app/schemas`). The entity and database code above still shows version 1; Done in phase 2: the `exams` columns with the migration 2 → 3, and photos at 2,400 px with quality warnings and crop.
 
-**Old XML screens.** The XML activities and fragments still compile until phase 8 but nothing opens them. Their LiveData queries (`getByExam`, `getForStudent`) list every account's photos; do not open those screens again. New screens use the per-account queries (`getWaiting(userId)`, `countForUser(userId)`).
+**Photos per account.** Screens use the per-account queries (`getWaiting(userId)`, `countForUser(userId)`). The XML screens' queries that listed every account's photos were removed with them in phase 8.
 
 ### Coroutines
 
@@ -463,7 +463,7 @@ Network calls, database access and file writes are long-running tasks; on the ma
 
 #### ViewModel with `StateFlow`
 
-ViewModels extend `AndroidViewModel`, launch coroutines in `viewModelScope` (cancelled when the screen leaves the back stack), and expose a single `StateFlow`. For the offline set it is built from Room's `Flow` plus the screen's own inputs, as below; for online data the API result takes the place of the Room `Flow` ([ClassListViewModel.kt](app/src/main/java/com/missngoc/mobile/ui/classes/ClassListViewModel.kt)):
+ViewModels extend `AndroidViewModel`, launch coroutines in `viewModelScope` (cancelled when the screen leaves the back stack), and expose a single `StateFlow`. For the offline set it is built from Room's `Flow` plus the screen's own inputs, as below; for online data the API result takes the place of the Room `Flow` ([ClassListViewModel.kt](app/src/main/java/com/missngoc/mobile/feature/classes/ClassListViewModel.kt)):
 
 ```kotlin
 data class ClassListUiState(
@@ -549,7 +549,7 @@ suspend fun addPhoto(source: Uri, examId: String, studentId: String) {
 
 - [x] Room set up: 4 entities, 4 DAOs, `MissNgocDatabase` singleton
 - [x] Coroutines: `suspend` DAOs, `viewModelScope.launch` in ViewModels, `withContext` for photo work
-- [x] Coroutines with Room: screens observe Room queries and keep working offline (`LiveData` today, 🔧 `Flow` + `StateFlow`)
+- [x] Coroutines with Room: screens observe Room queries and keep working offline (`Flow` + `StateFlow`)
 - [x] Database test: in-memory Room tests pass
 
 ## 3. Screens and navigation
@@ -713,7 +713,7 @@ Not in phase 2: Duyệt and "Xem/Sửa kết quả" (phase 3), the class tabs ot
 | --- | --- |
 | `testDebugUnitTest` | 26 of 26 passed |
 | `connectedDebugAndroidTest` on Pixel_8 (Android 17, API 37) | 13 of 13 passed |
-| `lintDebug` | 0 errors; warnings are newer library versions, Vietnamese "plurals" (Vietnamese has none), long icon paths copied from Ant Design, and old XML resources |
+| `lintDebug` | 0 errors; warnings are newer library versions, Vietnamese "plurals" (Vietnamese has none), and long icon paths copied from Ant Design |
 | By hand on Pixel_8, against a mock of the three auth endpoints | Login: bulb plays once, field messages, Next/Done keys, focused field scrolls above the keyboard, autofill offers to save the password. Staff: Chụp bài first, bar with the raised button, Tài khoản without administration, Đổi mật khẩu without the bar, sign-out keeps the username. Landscape: two panes |
 | Real API and photo upload | Not tested: the backend was not running |
 
