@@ -306,6 +306,8 @@ Built (phase 6) in `core/designsystem/components/AnswerKeys.kt`: `AnswerBubbles(
 
 Swatch, `#RRGGBB` text field and a sheet with hue, saturation and brightness sliders; "Bỏ màu" where allowed.
 
+Built (phase 8) in `core/designsystem/components/ColorField.kt`: `ColorField(label, value, onChange, modifier, allowClear, enabled)`. A 48dp swatch and a `#RRGGBB` field that accepts a typed color when it is valid (`normalizeHex`). The swatch opens a bottom sheet with a large sample, the three sliders (`hexToHsv`, `hsvToHex`), "Bỏ màu" when `allowClear`, and "Xong". The swatch reads the label and the color or "Không màu". Colors come from the server's templates (data), so they are the only colors outside the theme.
+
 ## Feedback
 
 ### `Banner`
@@ -371,6 +373,8 @@ Built (phase 6) in `feature/imports/ImportScreen.kt`, a full-screen task on `For
 ### `CodeEditor`
 
 Monospace text field with line numbers, syntax colors, wavy underlines and a problem list that moves the cursor. Horizontal scroll, no autocorrect or suggestions. Highlighting runs off the main thread for long sources.
+
+Built (phase 8) in `core/designsystem/components/CodeEditor.kt`: `CodeEditor(value: TextFieldValue, onValueChange, highlight, marks, label, modifier, controller, readOnly)`. A `BasicTextField` in monospace 14sp on 22sp lines, with a gutter of line numbers (hidden from TalkBack), horizontal and vertical scroll. `highlight(text)` returns the colored spans (the screen passes the ExamDSL tokenizer, `tokenize` in `DslRules.kt`, with the `code*` theme colors); above 3,000 characters it runs on `Dispatchers.Default`. `marks` (line → `CodeMark(from, to, error)`) draw wavy underlines, red for errors and amber for warnings. The keyboard is asked for no suggestions or autocorrect (`TYPE_TEXT_FLAG_NO_SUGGESTIONS`). `CodeEditorController.reveal(line)` scrolls to a line; the problem list sets the selection through `problemSelection`.
 
 ### `AssistantFab`, `AssistantWelcome`
 

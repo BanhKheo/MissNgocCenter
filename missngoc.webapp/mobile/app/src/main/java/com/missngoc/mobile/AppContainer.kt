@@ -25,6 +25,10 @@ import com.missngoc.mobile.data.repository.AssistantRepository
 import com.missngoc.mobile.data.repository.FeedbackRepository
 import com.missngoc.mobile.data.repository.IamRepository
 import com.missngoc.mobile.data.repository.SessionState
+import com.missngoc.mobile.data.remote.DslApi
+import com.missngoc.mobile.data.remote.DslClient
+import com.missngoc.mobile.data.repository.AdminSettingsRepository
+import com.missngoc.mobile.data.repository.ExamDslRepository
 import com.missngoc.mobile.core.navigation.AppLinks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -45,6 +49,8 @@ class AppContainer(context: Context) {
     val session = SessionEvents()
     val httpClient: OkHttpClient = ApiClient.httpClient(sessionStore, session)
     val api: MissNgocApi = ApiClient.create(BuildConfig.API_BASE_URL, httpClient)
+    /** The ExamDSL compiler, on its own unsigned client (BuildConfig.DSL_URL). */
+    val dslApi: DslApi by lazy { DslClient.create() }
     val database: MissNgocDatabase = MissNgocDatabase.getInstance(appContext)
 
     /**
@@ -78,6 +84,8 @@ class AppContainer(context: Context) {
     val reviewRepository = ReviewRepository(api, submissionRepository, openExams)
     val feedbackRepository = FeedbackRepository(api, appContext.contentResolver)
     val assistantRepository = AssistantRepository(api)
+    val examDslRepository by lazy { ExamDslRepository(api, dslApi, examRepository, answerKeyRepository, appContext.cacheDir) }
+    val adminSettingsRepository = AdminSettingsRepository(api, assistantRepository, classroomRepository)
     val authRepository = AuthRepository(
         api, sessionStore, database, session, appScope,
         onSignedOut = {

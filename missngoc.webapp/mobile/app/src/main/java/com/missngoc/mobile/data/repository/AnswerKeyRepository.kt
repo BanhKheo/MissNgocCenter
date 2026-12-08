@@ -61,6 +61,9 @@ class AnswerKeyRepository(
     private val _changes = MutableStateFlow(0)
     override val changes: StateFlow<Int> = _changes.asStateFlow()
 
+    /** Keys changed elsewhere (Soạn đề bằng ExamDSL): the same screens reload. */
+    fun notifyChanged() = changed()
+
     /** Keys changed: scores were recomputed, so the gradebook and class screens reload too. */
     private fun changed() {
         _changes.update { it + 1 }

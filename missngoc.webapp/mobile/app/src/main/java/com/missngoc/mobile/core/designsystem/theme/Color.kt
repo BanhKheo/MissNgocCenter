@@ -86,6 +86,13 @@ data class MissNgocColors(
     val shadow: Color = Ink.copy(alpha = 0.18f),
     /** Behind dialogs and sheets. */
     val scrim: Color = Color.Black.copy(alpha = 0.45f),
+    /** ExamDSL source colors (web theme.ts code*). */
+    val codeKeyword: Color = Color(0xFF0F766E),
+    val codeString: Color = Color(0xFF9A3412),
+    val codeNumber: Color = Color(0xFF1F44B5),
+    val codeLetter: Color = Color(0xFF7C3AED),
+    val codeColor: Color = Color(0xFFBE185D),
+    val codeComment: Color = Color(0xFF6B7280),
     val tagNeutral: TonePair = TonePair(Text, Color(0xFFF5F5F5)),
     val tagBlue: TonePair = TonePair(Color(0xFF0B5BD3), Color(0xFFE6F4FF)),
     val tagCyan: TonePair = TonePair(Color(0xFF006D75), Color(0xFFE6FFFB)),

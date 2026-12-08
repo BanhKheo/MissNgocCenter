@@ -34,6 +34,9 @@ import com.missngoc.mobile.core.navigation.ExamFormRoute
 import com.missngoc.mobile.core.navigation.GradebookRoute
 import com.missngoc.mobile.core.navigation.ImportRoute
 import com.missngoc.mobile.core.navigation.AiAnswerRoute
+import com.missngoc.mobile.core.navigation.ExamDslRoute
+import com.missngoc.mobile.core.navigation.GradebookSettingsRoute
+import com.missngoc.mobile.core.navigation.ReportTemplateRoute
 import com.missngoc.mobile.core.navigation.SessionRoute
 import com.missngoc.mobile.core.navigation.StudentFormRoute
 import com.missngoc.mobile.core.designsystem.components.TabBadge
@@ -204,7 +207,10 @@ fun MainShell(user: AuthUser, @StringRes message: Int?, onMessageShown: () -> Un
         destination?.hasRoute(FeedbackFormRoute::class) == true ||
         destination?.hasRoute(UserFormRoute::class) == true ||
         destination?.hasRoute(RoleRoute::class) == true ||
-        destination?.hasRoute(RoleFormRoute::class) == true
+        destination?.hasRoute(RoleFormRoute::class) == true ||
+        destination?.hasRoute(ExamDslRoute::class) == true ||
+        destination?.hasRoute(ReportTemplateRoute::class) == true ||
+        destination?.hasRoute(GradebookSettingsRoute::class) == true
     val imeOpen = WindowInsets.isImeVisible
     val showBar = !focusedTask && !imeOpen
     // Trợ lý AI: tabs and browsing screens only; never over a task, the photo steps or the keyboard

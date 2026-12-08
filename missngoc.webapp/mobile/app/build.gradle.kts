@@ -1,5 +1,5 @@
-import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     id("com.android.application")
@@ -15,6 +15,8 @@ val localProperties = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 val apiBaseUrl: String = localProperties.getProperty("missngoc.apiUrl") ?: "http://10.0.2.2:3000/api/v1/"
+// ExamDSL compiler: its own setting, or the API address with /api/v1/ replaced by /dsl/api/ (the center's Nginx)
+val dslUrl: String = localProperties.getProperty("missngoc.dslUrl") ?: apiBaseUrl.replace(Regex("/api/v1/?$"), "/dsl/api/")
 
 android {
     namespace = "com.missngoc.mobile"
@@ -28,6 +30,7 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+        buildConfigField("String", "DSL_URL", "\"$dslUrl\"")
     }
 
     buildTypes {

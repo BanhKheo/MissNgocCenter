@@ -292,6 +292,71 @@ interface MissNgocApi {
     @GET("iam/permissions")
     suspend fun permissions(): ApiResponse<List<PermissionGroupDto>>
 
+    // ───── Phase 8: ExamDSL, Trợ lý AI (quản trị), Mẫu bảng điểm, Sổ điểm và hệ số, Nhật ký thao tác ─────
+
+    /** EXAM.AD. { status, data: { source: string | null } }, read with [DslJson]. */
+    @GET("exams/{id}/dsl")
+    suspend fun examDsl(@Path("id") examId: String): ResponseBody
+
+    /** The exam's fields from the compiler's exam block, numbers as it wrote them. */
+    @PATCH("exams/{id}")
+    suspend fun patchExamRaw(@Path("id") id: String, @Body body: RequestBody): ResponseBody
+
+    /** EXAM.AD. { source } */
+    @PUT("exams/{id}/dsl")
+    suspend fun putExamDsl(@Path("id") examId: String, @Body body: RequestBody): ResponseBody
+
+    /** EXAM.AD. { status, data: { submissions: [{ studentName, raw }] } }: kept raw for the compiler's simulate. */
+    @GET("exams/{id}/dsl/sheets")
+    suspend fun examDslSheets(@Path("id") examId: String): ResponseBody
+
+    /** SYS.AD. Null month: this month (Vietnam time). */
+    @GET("ai/usage")
+    suspend fun aiUsage(@Query("month") month: String?): ApiResponse<AiUsageDto>
+
+    @GET("ai/settings")
+    suspend fun aiSettings(): ApiResponse<AiSettingsDto>
+
+    @PUT("ai/settings")
+    suspend fun putAiSettings(@Body body: AiSettingsRequest): ApiResponse<AiSettingsDto>
+
+    @POST("ai/test")
+    suspend fun aiTest(): ApiResponse<AiTestResultDto>
+
+    @GET("report-templates/default")
+    suspend fun reportTemplate(): ApiResponse<ReportTemplateDto>
+
+    /** SYS.AD. { config } */
+    @PUT("report-templates/default")
+    suspend fun putReportTemplate(@Body body: ReportTemplateRequest): ResponseBody
+
+    /** SYS.AD. The ExamDSL's report block as the compiler wrote it: { config }. */
+    @PUT("report-templates/default")
+    suspend fun putReportTemplateRaw(@Body body: RequestBody): ResponseBody
+
+    /** SYS.AD. { name, weight, sortOrder } */
+    @POST("assessment-categories")
+    suspend fun createCategory(@Body body: RequestBody): ResponseBody
+
+    /** SYS.AD. Any of { name, weight, headerFill, headerFont, sortOrder }. */
+    @PATCH("assessment-categories/{id}")
+    suspend fun updateCategory(@Path("id") id: String, @Body body: RequestBody): ResponseBody
+
+    @DELETE("assessment-categories/{id}")
+    suspend fun deleteCategory(@Path("id") id: String): Response<Unit>
+
+    /** SYS.AD. { config } */
+    @PUT("gradebook-template")
+    suspend fun putGradebookTemplate(@Body body: GradebookTemplateRequest): ResponseBody
+
+    /** SYS.AD. Newest first; [keyword] filters the action code. Read with [DslJson]: before and after stay raw. */
+    @GET("audit-logs")
+    suspend fun auditLogs(
+        @Query("page") page: Int,
+        @Query("pageSize") pageSize: Int = 50,
+        @Query("keyword") keyword: String? = null,
+    ): ResponseBody
+
     @GET("exams/{examId}/submissions")
     suspend fun submissions(@Path("examId") examId: String): ApiResponse<List<SubmissionRowDto>>
 

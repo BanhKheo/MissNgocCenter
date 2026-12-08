@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ant Design Icons (MIT), @ant-design/icons-svg outlined/play-circle.svg. Converted, not redrawn. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="896"
+    android:viewportHeight="896">
+    <group android:translateX="-64" android:translateY="-64">
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M 512 64 C 264.6 64 64 264.6 64 512 s 200.6 448 448 448 448 -200.6 448 -448 S 759.4 64 512 64 z m 0 820 c -205.4 0 -372 -166.6 -372 -372 s 166.6 -372 372 -372 372 166.6 372 372 -166.6 372 -372 372 z" />
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M 719.4 499.1 l -296.1 -215 A 15.9 15.9 0 0 0 398 297 v 430 c 0 13.1 14.8 20.5 25.3 12.9 l 296.1 -215 a 15.9 15.9 0 0 0 0 -25.8 z m -257.6 134 V 390.9 L 628.5 512 461.8 633.1 z" />
+    </group>
+</vector>

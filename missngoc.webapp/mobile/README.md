@@ -566,7 +566,7 @@ One `MainActivity` (`ComponentActivity`) calls `setContent { MissNgocTheme { Mis
 | `GradebookRoute(classId)` | `/classes/:id/gradebook` | Sổ điểm |
 | `SessionRoute(classId, sessionId)` | `/classes/:id/sessions/:sessionId` | Buổi học |
 | `ExamsRoute`, `ExamRoute(id)` | `/exams`, `/exams/:id` | Danh sách, Bài kiểm tra |
-| `DslRoute(examId)` | `/exams/:id/dsl` | Soạn đề bằng ExamDSL |
+| `ExamDslRoute(examId)` | `/exams/:id/dsl` | Soạn đề bằng ExamDSL |
 | `ReviewQueueRoute(examId)`, `ReviewRoute(examId, submissionId)` | `/exams/:id/review…` | Bài cần duyệt, Duyệt bài |
 | `ReportRoute(examId)` | `/exams/:id/report` | Bảng điểm |
 | `FeedbackRoute(id?)`, `AssistantRoute` | `/feedback`, chat panel | Góp ý, Trợ lý AI |

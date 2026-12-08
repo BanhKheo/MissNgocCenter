@@ -84,6 +84,7 @@ import kotlinx.serialization.Serializable
 /** "Nhập từ Excel": [type] "students" for class [targetId], or "answer-keys" for exam [targetId]. */
 @Serializable data class ImportRoute(val type: String, val targetId: String)
 @Serializable data class AiAnswerRoute(val examId: String) // "Soạn đáp án bằng AI"
+@Serializable data class ExamDslRoute(val examId: String) // "Soạn đề bằng ExamDSL" ("/exams/:id/dsl")
 
 // Phase 7. Góp ý's detail and form sit in the Tài khoản graph; the account and role forms sit outside the tab graphs,
 // since Quản lý nhân sự opens from Tài khoản or from its own tab. Forms and the matrix are focused tasks.
@@ -163,7 +164,7 @@ fun requiredFor(route: Any): List<String> = when (route) {
     is GradebookRoute -> PermissionGroups.VIEW_CLASSES
     is ReportRoute -> PermissionGroups.VIEW_REPORT
     is ImportRoute -> listOf(if (route.type == "students") Pms.CLS_AD else Pms.EXAM_AD)
-    is AiAnswerRoute -> listOf(Pms.EXAM_AD)
+    is AiAnswerRoute, is ExamDslRoute -> listOf(Pms.EXAM_AD)
     is UserFormRoute, is RoleRoute, RoleFormRoute -> PermissionGroups.USERS
     HomeRoute -> MainTab.Home.required
     ClassesRoute -> MainTab.Classes.required

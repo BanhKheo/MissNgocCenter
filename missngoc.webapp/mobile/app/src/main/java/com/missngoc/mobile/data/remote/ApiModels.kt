@@ -67,6 +67,8 @@ data class ExamDto(
     val options: String? = null,
     /** The parts of an exam entered with "Soạn đáp án bằng AI"; null for others. */
     val structure: List<ExamPart>? = null,
+    /** How the paper is laid out, for the AI (ExamDSL's `layout`). */
+    val layoutHint: String? = null,
 )
 
 /**
@@ -238,11 +240,35 @@ data class ScoreCell(val status: String, val score: Double? = null)
 /** POST classes/:id/sessions/generate. */
 data class GenerateResult(val created: Int, val removed: Int)
 
-/** Loại bài (GET assessment-categories). */
-data class CategoryDto(val id: String, val name: String, val weight: Double, val sortOrder: Int = 0)
+/** Loại bài (GET assessment-categories). The header colors and [examCount] are for Sổ điểm và hệ số. */
+data class CategoryDto(
+    val id: String,
+    val name: String,
+    val weight: Double,
+    val sortOrder: Int = 0,
+    val headerFill: String? = null,
+    val headerFont: String? = null,
+    val examCount: Int = 0,
+)
 
-/** The parts of GET gradebook-template that Buổi học uses: codes, labels and colors. */
+/** Colors of a gradebook header ("#RRGGBB"). */
+data class HeaderColors(val fill: String = "#FFFFFF", val font: String = "#000000")
+
+/**
+ * GET / PUT gradebook-template (web: GradebookTemplate). Buổi học uses only the codes; Sổ điểm và hệ số edits it all
+ * and sends it back whole.
+ */
 data class GradebookTemplateDto(
+    val title: String = "",
+    val header: HeaderColors = HeaderColors(),
+    val sessionHeader: HeaderColors = HeaderColors(),
+    val homeworkHeader: HeaderColors = HeaderColors(),
+    val scoreHeader: HeaderColors = HeaderColors(),
+    val scoreColumnFill: String = "#FFFFFF",
+    val lowScore: LowScoreDto = LowScoreDto(),
+    val highlightLowAverage: Boolean = false,
+    val averageDecimals: Int = 1,
+    val showStudentCode: Boolean = false,
     val attendanceCodes: List<AttendanceCode> = emptyList(),
     val homeworkCodes: List<HomeworkCode> = emptyList(),
 )
@@ -520,3 +546,67 @@ data class RoleDetailDto(
     val editable: Boolean = true,
     val groups: List<PermissionGroupDto> = emptyList(),
 )
+
+// ───── Phase 8: Trợ lý AI (quản trị), Mẫu bảng điểm, Sổ điểm và hệ số ─────
+
+data class AiUserUsage(val userId: String? = null, val fullName: String = "", val questions: Int = 0, val calls: Int = 0, val costUsd: Double = 0.0)
+
+data class AiFeatureUsage(val feature: String = "", val label: String = "", val calls: Int = 0, val errors: Int = 0, val costUsd: Double = 0.0)
+
+data class AiDayUsage(val date: String = "", val calls: Int = 0, val costUsd: Double = 0.0)
+
+/** GET ai/usage?month=YYYY-MM (SYS.AD). [percent] is null without a budget. */
+data class AiUsageDto(
+    val month: String = "",
+    val enabled: Boolean = false,
+    val budgetUsd: Double = 0.0,
+    val spentUsd: Double = 0.0,
+    val percent: Int? = null,
+    val paused: Boolean = false,
+    val calls: Int = 0,
+    val chatQuestions: Int = 0,
+    val activeUsers: Int = 0,
+    val errors: Int = 0,
+    val byUser: List<AiUserUsage> = emptyList(),
+    val byFeature: List<AiFeatureUsage> = emptyList(),
+    val byDay: List<AiDayUsage> = emptyList(),
+)
+
+/** GET / PUT ai/settings. The engines are only named, never their keys. */
+data class AiSettingsDto(
+    val enabled: Boolean = false,
+    val monthlyBudgetUsd: Double = 0.0,
+    val assistantEngine: String = "",
+    val gradingEngine: String = "",
+)
+
+data class AiSettingsRequest(val enabled: Boolean, val monthlyBudgetUsd: Double)
+
+/** POST ai/test. */
+data class AiTestResultDto(val ok: Boolean = false, val engine: String = "", val model: String? = null, val mock: Boolean = false, val error: String? = null)
+
+data class ReportHeader(val fill: String = "#1F4E78", val font: String = "#FFFFFF", val bold: Boolean = true)
+
+/** A cell style of the report template; [font] may be missing (Ô bỏ trống). */
+data class ReportCellStyle(val fill: String = "#FFFFFF", val font: String? = null)
+
+data class ReportRowFill(val fill: String = "#FFF2CC")
+
+data class ScoreBand(val min: Double = 0.0, val label: String = "", val fill: String = "#FFFFFF", val font: String = "#000000")
+
+/** GET / PUT report-templates/default (web: ReportTemplateConfig), sent back whole as { config }. */
+data class ReportTemplateDto(
+    val title: String = "",
+    val header: ReportHeader = ReportHeader(),
+    val columns: List<String> = emptyList(),
+    val showPerQuestion: Boolean = true,
+    val wrongCell: ReportCellStyle = ReportCellStyle(),
+    val blankCell: ReportCellStyle = ReportCellStyle(),
+    val needsReviewRow: ReportRowFill = ReportRowFill(),
+    val scoreBands: List<ScoreBand> = emptyList(),
+    val freezeHeader: Boolean = true,
+)
+
+data class ReportTemplateRequest(val config: ReportTemplateDto)
+
+data class GradebookTemplateRequest(val config: GradebookTemplateDto)

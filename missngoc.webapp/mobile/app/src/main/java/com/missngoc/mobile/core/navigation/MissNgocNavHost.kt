@@ -1,6 +1,5 @@
 package com.missngoc.mobile.core.navigation
 
-import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -10,7 +9,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavBackStackEntry
-import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -23,7 +21,6 @@ import com.missngoc.mobile.core.designsystem.theme.animationsEnabled
 import com.missngoc.mobile.feature.login.ChangePasswordScreen
 import com.missngoc.mobile.feature.shell.AccountScreen
 import com.missngoc.mobile.feature.shell.NoPermissionScreen
-import com.missngoc.mobile.feature.shell.PlaceholderScreen
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -73,6 +70,16 @@ import com.missngoc.mobile.feature.report.ReportScreen
 import com.missngoc.mobile.feature.report.ReportViewModel
 import com.missngoc.mobile.feature.report.StatsViewModel
 import com.missngoc.mobile.feature.answerkeys.AiAnswerScreen
+import com.missngoc.mobile.feature.dsl.ExamDslScreen
+import com.missngoc.mobile.feature.dsl.ExamDslViewModel
+import com.missngoc.mobile.feature.settings.AiAdminScreen
+import com.missngoc.mobile.feature.settings.AiAdminViewModel
+import com.missngoc.mobile.feature.settings.AuditScreen
+import com.missngoc.mobile.feature.settings.AuditViewModel
+import com.missngoc.mobile.feature.settings.GradebookSettingsScreen
+import com.missngoc.mobile.feature.settings.GradebookSettingsViewModel
+import com.missngoc.mobile.feature.settings.ReportTemplateScreen
+import com.missngoc.mobile.feature.settings.ReportTemplateViewModel
 import com.missngoc.mobile.feature.answerkeys.AiAnswerViewModel
 import com.missngoc.mobile.feature.answerkeys.AnswerKeyEffects
 import com.missngoc.mobile.feature.answerkeys.AnswerKeyTab
@@ -367,6 +374,16 @@ fun MissNgocNavHost(
                 AiAnswerScreen(viewModel, onClose = back, onDone = back)
             }
         }
+        composable<ExamDslRoute> { entry ->
+            val route = entry.toRoute<ExamDslRoute>()
+            Guarded(route, permissions, back) {
+                val container = LocalContext.current.appContainer
+                // Mẫu bảng điểm is SYS.AD on the server: without it the editor never sends the report template
+                val canTemplate = Pms.SYS_AD in permissions
+                val viewModel = viewModel { ExamDslViewModel(route.examId, createSavedStateHandle(), container.examDslRepository, canTemplate) }
+                ExamDslScreen(viewModel, canTemplate, onClose = back)
+            }
+        }
         navigation<ExamsGraph>(startDestination = ExamsRoute) {
             composable<ExamsRoute> {
                 Guarded(ExamsRoute, permissions, onBack = null) {
@@ -429,10 +446,30 @@ fun MissNgocNavHost(
                     }
                 }
             }
-            deeper(AiAdminRoute, R.string.title_ai_admin, permissions, back)
-            deeper(ReportTemplateRoute, R.string.title_report_template, permissions, back)
-            deeper(GradebookSettingsRoute, R.string.title_gradebook_settings, permissions, back)
-            deeper(AuditRoute, R.string.title_audit, permissions, back)
+            composable<AiAdminRoute> {
+                Guarded(AiAdminRoute, permissions, back) {
+                    val container = LocalContext.current.appContainer
+                    AiAdminScreen(viewModel { AiAdminViewModel(container.adminSettingsRepository) }, onBack = back)
+                }
+            }
+            composable<ReportTemplateRoute> {
+                Guarded(ReportTemplateRoute, permissions, back) {
+                    val container = LocalContext.current.appContainer
+                    ReportTemplateScreen(viewModel { ReportTemplateViewModel(container.adminSettingsRepository) }, onBack = back)
+                }
+            }
+            composable<GradebookSettingsRoute> {
+                Guarded(GradebookSettingsRoute, permissions, back) {
+                    val container = LocalContext.current.appContainer
+                    GradebookSettingsScreen(viewModel { GradebookSettingsViewModel(container.adminSettingsRepository) }, onBack = back)
+                }
+            }
+            composable<AuditRoute> {
+                Guarded(AuditRoute, permissions, back) {
+                    val container = LocalContext.current.appContainer
+                    AuditScreen(viewModel { AuditViewModel(container.adminSettingsRepository) }, onBack = back)
+                }
+            }
             composable<FeedbackRoute> { entry -> FeedbackRouteScreen(entry, permissions, userId, navController, back) }
             composable<FeedbackDetailRoute> { entry ->
                 val route = entry.toRoute<FeedbackDetailRoute>()
@@ -629,6 +666,7 @@ private fun ExamRouteScreen(
                     vm,
                     openAi = { navController.navigate(AiAnswerRoute(id)) },
                     openImport = { navController.navigate(ImportRoute(ImportType.ANSWER_KEYS, id)) },
+                    openDsl = { navController.navigate(ExamDslRoute(id)) },
                 )
             }
         },
@@ -673,17 +711,6 @@ private fun StudentCaptureRouteScreen(
         )
     }
     StudentCaptureScreen(viewModel, onBack, onOpen)
-}
-
-private inline fun <reified T : Any> NavGraphBuilder.deeper(
-    route: T,
-    @StringRes title: Int,
-    permissions: List<String>,
-    noinline onBack: () -> Unit,
-) {
-    composable<T> {
-        Guarded(route, permissions, onBack) { PlaceholderScreen(title, onBack) }
-    }
 }
 
 @Composable

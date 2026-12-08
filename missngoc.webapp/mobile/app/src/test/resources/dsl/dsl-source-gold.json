@@ -1,0 +1,576 @@
+{
+  "cases": [
+    {
+      "name": "no keys",
+      "exam": {
+        "id": "e1",
+        "examDate": "2026-10-16T00:00:00.000Z",
+        "gradingMode": "AI",
+        "status": "OPEN",
+        "answerKeys": [],
+        "counts": {},
+        "title": "Unit 5 Test",
+        "questionCount": 40,
+        "maxScore": 10,
+        "options": "ABCD"
+      },
+      "keys": [],
+      "source": "// Tạo từ thông tin và đáp án đang có trong app. Sửa xong bấm \"Lưu vào bài kiểm tra\".\nexam \"Unit 5 Test\" {\n  questions 40\n  options   A B C D\n  max       10\n\n\n  key {\n    // Ghi đáp án câu 1 đến 40, ví dụ: 1-10  B A C D A B D C A B\n  }\n}\n\nreview {\n  flag \"AI không chắc\"  when answer.status in [unclear, multiple]\n  flag \"Tên không khớp\" when submission.nameMismatch\n  flag \"Không rõ mã đề\" when not submission.versionKnown\n}\n"
+    },
+    {
+      "name": "shared key, equal points",
+      "exam": {
+        "id": "e1",
+        "examDate": "2026-10-16T00:00:00.000Z",
+        "gradingMode": "AI",
+        "status": "OPEN",
+        "answerKeys": [],
+        "counts": {},
+        "title": "Kiểm tra \"giữa kỳ\"",
+        "questionCount": 12,
+        "maxScore": 10,
+        "options": "ABCD",
+        "layoutHint": "2 cột"
+      },
+      "keys": [
+        {
+          "versionCode": "",
+          "items": [
+            {
+              "q": 1,
+              "kind": "choice",
+              "correct": [
+                "A"
+              ]
+            },
+            {
+              "q": 2,
+              "kind": "choice",
+              "correct": [
+                "B"
+              ]
+            },
+            {
+              "q": 3,
+              "kind": "choice",
+              "correct": [
+                "C"
+              ]
+            },
+            {
+              "q": 4,
+              "kind": "choice",
+              "correct": [
+                "D"
+              ]
+            },
+            {
+              "q": 5,
+              "kind": "choice",
+              "correct": [
+                "A"
+              ]
+            },
+            {
+              "q": 6,
+              "kind": "choice",
+              "correct": [
+                "B"
+              ]
+            },
+            {
+              "q": 7,
+              "kind": "choice",
+              "correct": [
+                "C"
+              ]
+            },
+            {
+              "q": 8,
+              "kind": "choice",
+              "correct": [
+                "D"
+              ]
+            },
+            {
+              "q": 9,
+              "kind": "choice",
+              "correct": [
+                "A"
+              ]
+            },
+            {
+              "q": 10,
+              "kind": "choice",
+              "correct": [
+                "B"
+              ]
+            },
+            {
+              "q": 11,
+              "kind": "choice",
+              "correct": [
+                "C"
+              ]
+            },
+            {
+              "q": 12,
+              "kind": "choice",
+              "correct": [
+                "D"
+              ]
+            }
+          ]
+        }
+      ],
+      "source": "// Tạo từ thông tin và đáp án đang có trong app. Sửa xong bấm \"Lưu vào bài kiểm tra\".\nexam \"Kiểm tra \\\"giữa kỳ\\\"\" {\n  questions 12\n  options   A B C D\n  max       10\n  layout    \"2 cột\"\n\n  key {\n    1-10   A B C D A B C D A B\n    11-12  C D\n  }\n}\n\nreview {\n  flag \"AI không chắc\"  when answer.status in [unclear, multiple]\n  flag \"Tên không khớp\" when submission.nameMismatch\n  flag \"Không rõ mã đề\" when not submission.versionKnown\n}\n"
+    },
+    {
+      "name": "versions, mixed kinds and points",
+      "exam": {
+        "id": "e1",
+        "examDate": "2026-10-16T00:00:00.000Z",
+        "gradingMode": "AI",
+        "status": "OPEN",
+        "answerKeys": [],
+        "counts": {},
+        "title": "Unit 6",
+        "questionCount": 8,
+        "maxScore": 10,
+        "options": "ABCDE"
+      },
+      "keys": [
+        {
+          "versionCode": "101",
+          "items": [
+            {
+              "q": 1,
+              "kind": "choice",
+              "correct": [
+                "A"
+              ],
+              "points": 1
+            },
+            {
+              "q": 2,
+              "kind": "choice",
+              "correct": [
+                "B",
+                "C"
+              ],
+              "points": 1
+            },
+            {
+              "q": 3,
+              "kind": "choice",
+              "correct": [
+                "C"
+              ],
+              "points": 1
+            },
+            {
+              "q": 4,
+              "kind": "choice",
+              "correct": [
+                "D"
+              ],
+              "points": 1
+            },
+            {
+              "q": 6,
+              "kind": "choice",
+              "correct": [
+                "E"
+              ],
+              "points": 1
+            },
+            {
+              "q": 7,
+              "kind": "text",
+              "correct": [
+                "went",
+                "had gone"
+              ],
+              "points": 2.5
+            },
+            {
+              "q": 8,
+              "kind": "text",
+              "correct": [
+                "it's"
+              ],
+              "points": 2.5
+            },
+            {
+              "q": 5,
+              "kind": "choice",
+              "correct": [
+                "A"
+              ],
+              "points": 1
+            }
+          ]
+        },
+        {
+          "versionCode": "102",
+          "items": [
+            {
+              "q": 1,
+              "kind": "choice",
+              "correct": [
+                "B"
+              ],
+              "points": 1
+            },
+            {
+              "q": 2,
+              "kind": "choice",
+              "correct": [
+                "C"
+              ],
+              "points": 1
+            },
+            {
+              "q": 3,
+              "kind": "choice",
+              "correct": [
+                "D"
+              ],
+              "points": 1
+            },
+            {
+              "q": 4,
+              "kind": "choice",
+              "correct": [
+                "A"
+              ],
+              "points": 1
+            },
+            {
+              "q": 5,
+              "kind": "choice",
+              "correct": [
+                "B"
+              ],
+              "points": 1
+            },
+            {
+              "q": 6,
+              "kind": "choice",
+              "correct": [
+                "C"
+              ],
+              "points": 1
+            },
+            {
+              "q": 7,
+              "kind": "text",
+              "correct": [
+                "go"
+              ],
+              "points": 2.5
+            },
+            {
+              "q": 8,
+              "kind": "text",
+              "correct": [
+                "done"
+              ],
+              "points": 2.5
+            }
+          ]
+        }
+      ],
+      "source": "// Tạo từ thông tin và đáp án đang có trong app. Sửa xong bấm \"Lưu vào bài kiểm tra\".\nexam \"Unit 6\" {\n  questions 8\n  options   A B C D E\n  max       10\n  versions  101 102\n\n  section \"Trắc nghiệm\"    1-6            choice  weight 1\n  section \"Điền từ\"        7-8            text    weight 2.5\n\n  key 101 {\n    1-6    A B/C C D A E\n    7      \"went\" / \"had gone\"\n    8      \"it's\"\n  }\n\n  key 102 {\n    1-6    B C D A B C\n    7      \"go\"\n    8      \"done\"\n  }\n}\n\nreview {\n  flag \"AI không chắc\"  when answer.status in [unclear, multiple]\n  flag \"Tên không khớp\" when submission.nameMismatch\n  flag \"Không rõ mã đề\" when not submission.versionKnown\n}\n"
+    },
+    {
+      "name": "thirds",
+      "exam": {
+        "id": "e1",
+        "examDate": "2026-10-16T00:00:00.000Z",
+        "gradingMode": "AI",
+        "status": "OPEN",
+        "answerKeys": [],
+        "counts": {},
+        "title": "Thang 7",
+        "questionCount": 3,
+        "maxScore": 7,
+        "options": "ABCD"
+      },
+      "keys": [
+        {
+          "versionCode": "",
+          "items": [
+            {
+              "q": 1,
+              "kind": "choice",
+              "correct": [
+                "A"
+              ],
+              "points": 2.3333333333333335
+            },
+            {
+              "q": 2,
+              "kind": "choice",
+              "correct": [
+                "B"
+              ],
+              "points": 2.3333333333333335
+            },
+            {
+              "q": 3,
+              "kind": "choice",
+              "correct": [
+                "C"
+              ],
+              "points": 2.3333333333333335
+            }
+          ]
+        }
+      ],
+      "source": "// Tạo từ thông tin và đáp án đang có trong app. Sửa xong bấm \"Lưu vào bài kiểm tra\".\nexam \"Thang 7\" {\n  questions 3\n  options   A B C D\n  max       7\n\n  key {\n    1-3    A B C\n  }\n}\n\nreview {\n  flag \"AI không chắc\"  when answer.status in [unclear, multiple]\n  flag \"Tên không khớp\" when submission.nameMismatch\n  flag \"Không rõ mã đề\" when not submission.versionKnown\n}\n"
+    },
+    {
+      "name": "long run split",
+      "exam": {
+        "id": "e1",
+        "examDate": "2026-10-16T00:00:00.000Z",
+        "gradingMode": "AI",
+        "status": "OPEN",
+        "answerKeys": [],
+        "counts": {},
+        "title": "Dài",
+        "questionCount": 25,
+        "maxScore": 100,
+        "options": "ABCD"
+      },
+      "keys": [
+        {
+          "versionCode": "A",
+          "items": [
+            {
+              "q": 1,
+              "kind": "choice",
+              "correct": [
+                "A"
+              ],
+              "points": 3
+            },
+            {
+              "q": 2,
+              "kind": "choice",
+              "correct": [
+                "D"
+              ],
+              "points": 3
+            },
+            {
+              "q": 3,
+              "kind": "choice",
+              "correct": [
+                "C"
+              ],
+              "points": 3
+            },
+            {
+              "q": 4,
+              "kind": "choice",
+              "correct": [
+                "B"
+              ],
+              "points": 3
+            },
+            {
+              "q": 5,
+              "kind": "choice",
+              "correct": [
+                "A"
+              ],
+              "points": 3
+            },
+            {
+              "q": 6,
+              "kind": "choice",
+              "correct": [
+                "D"
+              ],
+              "points": 3
+            },
+            {
+              "q": 7,
+              "kind": "choice",
+              "correct": [
+                "C"
+              ],
+              "points": 3
+            },
+            {
+              "q": 8,
+              "kind": "choice",
+              "correct": [
+                "B"
+              ],
+              "points": 3
+            },
+            {
+              "q": 9,
+              "kind": "choice",
+              "correct": [
+                "A"
+              ],
+              "points": 3
+            },
+            {
+              "q": 10,
+              "kind": "choice",
+              "correct": [
+                "D"
+              ],
+              "points": 3
+            },
+            {
+              "q": 11,
+              "kind": "choice",
+              "correct": [
+                "C"
+              ],
+              "points": 3
+            },
+            {
+              "q": 12,
+              "kind": "choice",
+              "correct": [
+                "B"
+              ],
+              "points": 3
+            },
+            {
+              "q": 13,
+              "kind": "choice",
+              "correct": [
+                "A"
+              ],
+              "points": 3
+            },
+            {
+              "q": 14,
+              "kind": "choice",
+              "correct": [
+                "D"
+              ],
+              "points": 3
+            },
+            {
+              "q": 15,
+              "kind": "choice",
+              "correct": [
+                "C"
+              ],
+              "points": 3
+            },
+            {
+              "q": 16,
+              "kind": "choice",
+              "correct": [
+                "B"
+              ],
+              "points": 3
+            },
+            {
+              "q": 17,
+              "kind": "choice",
+              "correct": [
+                "A"
+              ],
+              "points": 3
+            },
+            {
+              "q": 18,
+              "kind": "choice",
+              "correct": [
+                "D"
+              ],
+              "points": 3
+            },
+            {
+              "q": 19,
+              "kind": "choice",
+              "correct": [
+                "C"
+              ],
+              "points": 3
+            },
+            {
+              "q": 20,
+              "kind": "choice",
+              "correct": [
+                "B"
+              ],
+              "points": 3
+            },
+            {
+              "q": 21,
+              "kind": "choice",
+              "correct": [
+                "A"
+              ],
+              "points": 8
+            },
+            {
+              "q": 22,
+              "kind": "choice",
+              "correct": [
+                "D"
+              ],
+              "points": 8
+            },
+            {
+              "q": 23,
+              "kind": "choice",
+              "correct": [
+                "C"
+              ],
+              "points": 8
+            },
+            {
+              "q": 24,
+              "kind": "choice",
+              "correct": [
+                "B"
+              ],
+              "points": 8
+            },
+            {
+              "q": 25,
+              "kind": "choice",
+              "correct": [
+                "A"
+              ],
+              "points": 8
+            }
+          ]
+        }
+      ],
+      "source": "// Tạo từ thông tin và đáp án đang có trong app. Sửa xong bấm \"Lưu vào bài kiểm tra\".\nexam \"Dài\" {\n  questions 25\n  options   A B C D\n  max       100\n  versions  A\n\n  section \"Trắc nghiệm 1\"  1-20           choice  score 60\n  section \"Trắc nghiệm 2\"  21-25          choice  score 40\n\n  key A {\n    1-10   A D C B A D C B A D\n    11-20  C B A D C B A D C B\n    21-25  A D C B A\n  }\n}\n\nreview {\n  flag \"AI không chắc\"  when answer.status in [unclear, multiple]\n  flag \"Tên không khớp\" when submission.nameMismatch\n  flag \"Không rõ mã đề\" when not submission.versionKnown\n}\n"
+    }
+  ],
+  "empty": [
+    {
+      "title": "Unit 5 Test",
+      "max": 10,
+      "source": "// Chưa có đáp án. Bấm \"Sao chép prompt\" gửi AI kèm file Word đề, rồi dán mã AI trả về vào đây; hoặc tự gõ.\nexam \"Unit 5 Test\" {\n  questions 20\n  options   A B C D\n  max       10\n\n  key {\n    // Ví dụ:  1-10  B A C D A B D C A B\n  }\n}\n"
+    },
+    {
+      "title": "Bài \"đặc biệt\"",
+      "max": 7.5,
+      "source": "// Chưa có đáp án. Bấm \"Sao chép prompt\" gửi AI kèm file Word đề, rồi dán mã AI trả về vào đây; hoặc tự gõ.\nexam \"Bài \\\"đặc biệt\\\"\" {\n  questions 20\n  options   A B C D\n  max       7.5\n\n  key {\n    // Ví dụ:  1-10  B A C D A B D C A B\n  }\n}\n"
+    }
+  ],
+  "prompt": [
+    {
+      "title": "Unit 5 Test",
+      "max": 10,
+      "source": "Bạn là trợ lý soạn đáp án cho phần mềm chấm bài kiểm tra bằng ảnh của trung tâm tiếng Anh.\nTôi gửi kèm đề kiểm tra \"Unit 5 Test\" (file Word, phần ĐÁP ÁN ở cuối đề).\n\nHãy viết MỘT file ExamDSL (.exam) mô tả đề này. Chỉ trả về mã nguồn trong một khối ```, không giải thích.\n\nCÚ PHÁP (đúng thứ tự, đúng từ khoá, chữ thường):\nexam \"Unit 5 Test\" {\n  questions <tổng số câu, đánh số liền 1..N>\n  options   A B C D              // chữ cái của câu trắc nghiệm (A B C D hoặc A B C D E)\n  max       10\n  layout    \"<mô tả ngắn bằng tiếng Anh: số trang ảnh, phần nào ứng với câu nào, chỗ học sinh ghi đáp án>\"\n  section \"<tên phần>\" <câu từ>-<câu đến> <choice|text> score <điểm phần>\n  ...\n  key {\n    <câu từ>-<câu đến>  <đáp án trắc nghiệm cách nhau bằng dấu cách>     // VD 1-8  B A C D A B D C\n    <câu>  \"<đáp án>\" / \"<cách viết đúng khác>\" / ...                    // câu viết, mỗi câu một dòng\n  }\n}\nreview {\n  flag \"AI không chắc\"  when answer.status in [unclear, multiple]\n  flag \"Tên không khớp\" when submission.nameMismatch\n  flag \"Không rõ mã đề\" when not submission.versionKnown\n}\n\nQUY TẮC:\n- Đánh số câu LIỀN từ 1 đến N cho cả đề, kể cả khi trên giấy mỗi phần đánh lại từ 1. Ghi chú thích // ở đầu file:\n  \"Part 2 câu 1-10 trên giấy = câu 21-30 trong app\".\n- section: \"choice\" là trắc nghiệm chọn A/B/C/D; \"text\" là câu viết (điền từ, chính tả, dịch, chia dạng từ...).\n  Một phần trên đề có cả câu trắc nghiệm và câu viết thì tách 2 section. Tên phần luôn đặt trong dấu ngoặc kép.\n- score: điểm của cả phần theo đề. Phần bị tách thì chia điểm theo số câu. Tổng score các section phải bằng 10.\n  Đề không ghi điểm từng phần thì bỏ \"score\", máy chia đều.\n- key trắc nghiệm: mỗi câu MỘT chữ cái; câu có nhiều đáp án đúng ghi B/D. Mỗi dòng tối đa 10 câu.\n- key câu viết: mỗi câu một dòng, mọi cách viết đúng đặt trong \"...\" và ngăn cách bằng \" / \". Hãy TỰ TẠO đủ cách viết đúng:\n  + hoa / thường, gạch nối, khoảng trắng (VD \"T-shirt\" / \"t-shirt\" / \"tshirt\" / \"T shirt\");\n  + viết tắt và viết đầy đủ (VD \"mustn't litter\" / \"must not litter\");\n  + tiếng Việt có dấu và không dấu, cách nói tương đương (VD \"phong cảnh\" / \"cảnh quan\" / \"phong canh\");\n  + từ đồng nghĩa đúng nghĩa trong ngữ cảnh (VD \"fridge\" / \"refrigerator\"). Không thêm từ khác nghĩa hay sai từ loại.\n- Phần nghe / chính tả: đáp án theo đúng thứ tự danh sách đọc cho học sinh nghe. Phần dịch: đáp án theo chiều đề yêu cầu.\n- Đề có nhiều mã đề: thêm dòng \"versions 101 102\" sau options và viết mỗi mã một khối \"key 101 { ... }\".\n- Trong chuỗi không dùng dấu \" (thay bằng ') và không xuống dòng.\nKiểm tra lại trước khi trả: số câu trong key = questions; không câu nào thiếu hoặc lặp; tổng score = 10."
+    }
+  ]
+}

@@ -28,12 +28,12 @@ import java.io.File
  * whole into memory. Returns the function a screen calls with each exported file.
  */
 @Composable
-fun rememberFileSaver(): (ExportedFile) -> Unit {
+fun rememberFileSaver(mime: String = XLSX_MIME): (ExportedFile) -> Unit {
     val context = LocalContext.current
     val messenger = LocalMessenger.current
     val scope = rememberCoroutineScope()
     var pending by rememberSaveable { mutableStateOf<ExportedFile?>(null) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(XLSX_MIME)) { uri ->
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(mime)) { uri ->
         val file = pending
         pending = null
         if (uri == null || file == null) return@rememberLauncherForActivityResult
@@ -68,7 +68,7 @@ fun rememberFileSaver(): (ExportedFile) -> Unit {
 fun shareFile(context: Context, file: ExportedFile) {
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", File(file.path))
     val send = Intent(Intent.ACTION_SEND)
-        .setType(XLSX_MIME)
+        .setType(file.mime)
         .putExtra(Intent.EXTRA_STREAM, uri)
         .putExtra(Intent.EXTRA_SUBJECT, file.name)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

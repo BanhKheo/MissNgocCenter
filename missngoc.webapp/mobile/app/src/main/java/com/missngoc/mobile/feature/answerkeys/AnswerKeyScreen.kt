@@ -83,9 +83,11 @@ data class AnswerKeyActions(
     val openAi: () -> Unit = {},
     /** "Nhập từ Excel" (EXAM.AD). */
     val openImport: () -> Unit = {},
+    /** "Soạn bằng ExamDSL" (EXAM.AD). */
+    val openDsl: () -> Unit = {},
 )
 
-fun AnswerKeyViewModel.actions(openAi: () -> Unit, openImport: () -> Unit) = AnswerKeyActions(
+fun AnswerKeyViewModel.actions(openAi: () -> Unit, openImport: () -> Unit, openDsl: () -> Unit = {}) = AnswerKeyActions(
     refresh = ::reload,
     changeVersion = ::changeVersion,
     setNewCode = ::setNewCode,
@@ -102,6 +104,7 @@ fun AnswerKeyViewModel.actions(openAi: () -> Unit, openImport: () -> Unit) = Ans
     save = ::save,
     openAi = openAi,
     openImport = openImport,
+    openDsl = openDsl,
 )
 
 /**
@@ -159,9 +162,9 @@ fun AnswerKeyDialogs(
 
 /** The Đáp án tab (UI-SCREENS.md section 15). */
 @Composable
-fun AnswerKeyTab(viewModel: AnswerKeyViewModel, openAi: () -> Unit, openImport: () -> Unit) {
+fun AnswerKeyTab(viewModel: AnswerKeyViewModel, openAi: () -> Unit, openImport: () -> Unit, openDsl: () -> Unit = {}) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    AnswerKeyContent(state, viewModel.actions(openAi, openImport))
+    AnswerKeyContent(state, viewModel.actions(openAi, openImport, openDsl))
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -248,6 +251,7 @@ private fun Header(state: AnswerKeyUiState, actions: AnswerKeyActions) {
                 }
                 SecondaryButton(stringResource(R.string.ai_answer), actions.openAi, icon = R.drawable.ic_spark)
                 SecondaryButton(stringResource(R.string.import_excel), actions.openImport, icon = R.drawable.ic_file_excel)
+                SecondaryButton(stringResource(R.string.dsl_open), actions.openDsl, icon = R.drawable.ic_code)
             }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Dimens.space8),

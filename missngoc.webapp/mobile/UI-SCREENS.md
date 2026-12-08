@@ -476,7 +476,7 @@ Built (phase 6):
 - Choice: `AnswerBubbles`; a tap replaces the answer, or adds to it with "Cho phép nhiều đáp án đúng" on; "Điền từ" makes it a text question. Text: one field per accepted spelling, ✕ on the extra ones, "+ đáp án đúng khác", "đổi sang A–D". An empty question's number is red and read "Câu N, chưa có đáp án".
 - "Dán nhanh đáp án" opens a field with "Điền" and the web's hint: "Đã điền N câu", or the web's warning when nothing is read.
 - Save bar (editors): "Có thay đổi chưa lưu" or "Đã điền x/y câu", "Lưu đáp án" (also enabled for a new version without edits). Before sending: "Còn thiếu câu: 1, 2…" (15, then "…"), a code of `^[A-Z0-9-]{1,10}$` ("Mã đề gồm chữ, số, tối đa 10 ký tự"), "Mã đề X đã có. Chọn mã đề này trong danh sách để sửa". Results: "Đã lưu đáp án và chấm lại N bài", or the long warning when papers need regrading. Saved points per question go back unchanged. Then the exam, its papers, Thống kê câu sai, Sổ điểm and the class reload.
-- "Soạn đáp án bằng AI" and "Nhập từ Excel" (answer keys) sit above the grid for `EXAM.AD`; "Soạn bằng ExamDSL" comes with phase 8. Without `EXAM.AD` the tab only shows.
+- "Soạn đáp án bằng AI", "Nhập từ Excel" (answer keys) and "Soạn bằng ExamDSL" sit above the grid for `EXAM.AD`. Without `EXAM.AD` the tab only shows.
 - The draft, version, typed code and paste box live in `SavedStateHandle`. Back with unsaved edits asks "Rời trang" / "Ở lại"; a bottom tab keeps the draft. A draft stays through a reload as long as the saved key it was edited from is unchanged; keys saved by AI or import replace it.
 
 Soạn đáp án bằng AI, `AiAnswerRoute(examId)`: full screen on a phone, a 560dp dialog when wider, "Lưu đáp án" in the bar. Steps 1–3 as the web, with "Chia sẻ" beside "Sao chép prompt" and a read-only prompt box. The preview: errors ("Chưa lưu được…") and warnings ("Lưu ý"); tags Điểm tối đa, trang ảnh / học sinh, sheet type, Lựa chọn, N câu, mã đề, "Số câu đổi từ X thành Y"; one card per part (Phần, Loại, Câu trên giấy, Câu hệ thống, Điểm phần, Ghi chú); per version an expandable "Đáp án mã đề X (N câu) — dò lại với đáp án giấy" with "q-A" or "q-[a/b/c…]". "Bỏ kết quả này"; "Lưu đáp án" asks "Thay đáp án hiện tại và chấm lại N bài đã chấm?" when papers are graded, then shows the result and returns to Đáp án.
@@ -486,6 +486,36 @@ Soạn đáp án bằng AI, `AiAnswerRoute(examId)`: full screen on a phone, a 5
 Web: [ExamDslPage](../apps/web/src/views/exams/ExamDslPage.tsx). Compact: tabs Mã nguồn · Tổng quan · Đáp án · Mô phỏng duyệt · JSON. Expanded and phone landscape: source left, other tabs right.
 
 Editor: Consolas-like monospace 14sp, line numbers, syntax colors, wavy underline for errors, horizontal scroll, no autocorrect. Checks 300 ms after typing; problem list jumps to the line. Tags "N lỗi" / "Hợp lệ" / "Chưa lưu". AI prompt section, "Tải file .exam", "Cập nhật cả mẫu bảng điểm" (`SYS.AD`), "Lưu vào bài kiểm tra" with the web's confirmation list. Compiler unreachable: warning banner "Chưa gọi được trình biên dịch ExamDSL", saving disabled. Manual exam: the web's info text.
+
+Built (phase 8), `ExamDslRoute(examId)`, a focused task (no bottom bar, no Trợ lý AI button):
+
+```text
+Phone, portrait                          Landscape or wide
+┌──────────────────────────────┐        ┌──────────────────────────────────────────────┐
+│ ← Soạn đề bằng ExamDSL    ⤓  │        │ ← Soạn đề bằng ExamDSL                     ⤓  │
+│   Unit 5 Test · Lớp 6A       │        │ [Hợp lệ] [Chưa lưu]   ✦ Soạn bằng AI (…)   +  │
+│ [1 lỗi] [Chưa lưu]           │        │ ┌ Mã nguồn ─────────────┐ Tổng quan│Đáp án│… │
+│ ✦ Soạn bằng AI (Gemini…)  +  │        │ │ 1 exam "Unit 5" {     │ Unit 5 Test        │
+│ Mã nguồn│Tổng quan│Đáp án│…  │        │ │ 2   questions 40      │ Bộ lựa chọn A B C D│
+│  1 exam "Unit 5 Test" {      │        │ │ 3   optons A B        │ Số câu 40 · Mã đề 1│
+│  2   questions 40            │        │ └───────────────────────┘ …                  │
+│  3   optons A B C D          │        │ ☐ Cập nhật cả mẫu bảng điểm                   │
+│      ~~~~~~                  │        ├──────────────────────────────────────────────┤
+│ ● Không mong đợi 'optons' ·  │        │ Có thay đổi chưa lưu   (Lưu vào bài kiểm tra) │
+│   pha cú pháp · 3:3          │        └──────────────────────────────────────────────┘
+├──────────────────────────────┤
+│ Có thay đổi chưa lưu  (Lưu…) │
+└──────────────────────────────┘
+```
+
+- Opens with the source saved on the exam, else one built from the app's keys, else the starting file, as the web's `dslSource.ts`. The text, the source as opened and the template box live in `SavedStateHandle`.
+- `CodeEditor`: each edit is sent to the compiler 300 ms after typing stops; a newer check cancels the older. Tags: "Đang kiểm tra…", "N lỗi", "Hợp lệ · N cảnh báo", "Hợp lệ", and "Chưa lưu" while the text differs from the saved source. The problem list ("Không có lỗi" when empty) shows "message · pha … · line:column"; a tap selects the problem and scrolls to its line.
+- The AI section opens at first for an exam without keys (closed on a short landscape window): "Sao chép prompt", "Chia sẻ", the web's hint and the read-only prompt.
+- Tabs: Tổng quan (title, options and versions, Số câu, Mã đề, Thang điểm, Luật duyệt, the parts as cards with "Cộng", score bands with the file's colors, rules), Đáp án (a version menu and one cell per question: "Câu N", points, answers joined by " hoặc " or " / "), Mô phỏng duyệt (the graded papers are read when the tab opens; "Chạy trên N bài đã chấm" runs the file's rules on all of them, nothing is written; tiles and one card per paper), JSON gửi app (a menu of the four parts, monospace). Without a valid file: "Sửa hết lỗi để xem phần này".
+- "Lưu vào bài kiểm tra" compiles once more, then asks "Lưu đề vào bài kiểm tra?" with the web's notes (papers to regrade, versions removed, the shared report template) when there are any. Writes in the web's order: PATCH the exam, PUT each key, DELETE removed versions, PUT the report template (only with "Cập nhật cả mẫu bảng điểm", `SYS.AD`), PUT the source. A refusal stops the rest and shows the server's message. Then "Đã lưu đề: N câu, M mã đề", and the exam, Đáp án and Bài làm reload.
+- "Tải file .exam" (top bar) saves `{title}.exam` through the "save to" picker, then offers Chia sẻ.
+- Back with an edited text asks "Rời trang" / "Ở lại".
+- The compiler's address: `BuildConfig.DSL_URL`, from `missngoc.dslUrl` in `local.properties`, else the API address with `/api/v1/` replaced by `/dsl/api/`. It is called without the sign-in token, as the web does.
 
 ## 17. Bài cần duyệt
 
@@ -581,6 +611,13 @@ Built (phase 7) for Quản lý nhân sự and Vai trò và quyền:
 - `UserFormRoute(mode)`: Cấp tài khoản (Tên đăng nhập, Họ tên, Vai trò, Mật khẩu tạm), Sửa (Họ tên, Vai trò), Đặt lại mật khẩu. "Tạo ngẫu nhiên" makes 10 characters with `SecureRandom`. The password stays in the view model only, never in `SavedStateHandle`. After saving, `SecureDialog` shows the login details with "Sao chép". Editing yourself reloads your permissions.
 - **Vai trò và quyền** (`RolesRoute`): "Tạo vai trò". Card: name, "Mặc định", description, permission chips (code; name on long press), "N tài khoản"; Sửa quyền, or Xem for ADMIN; "Xoá vai trò" asks first, not for "Mặc định" roles; the server refuses a role still in use.
 - `RoleRoute(id)` / `RoleFormRoute`: `FormScaffold` with Tên vai trò (`A–Z0–9_`, create only), Mô tả, then one card per permission group with "CODE — tên quyền" checkboxes. ADMIN is read only. Back with changes asks "Rời trang" / "Ở lại". Saving a role you hold reloads your permissions.
+
+Built (phase 8), all `SYS.AD`, opened from Tài khoản:
+
+- **Trợ lý AI** (`AiAdminRoute`): subtitle "Theo dõi lượt dùng AI và chi phí của trung tâm, đặt ngân sách mỗi tháng." Tab Sử dụng & chi phí: "Tháng này" / "Tháng trước" chips (as the web's segmented control), state tag (AI đang bật / tắt / Đã tạm dừng), "Đã dùng tháng …" with the amount over the budget or "không giới hạn", percent and bar (red from 100 %), the web's note, tiles Câu hỏi trợ lý AI · Người đã dùng · Lỗi, cards Theo nhân sự and Theo tính năng, bars Theo ngày. Amounts as `Intl` vi-VN writes them: "2,39 $", "< 0,01 $". Tab Cài đặt: "Bật trợ lý AI", "Ngân sách mỗi tháng (USD)" (0–10 000, two decimals), "Lưu cài đặt" (then the Trợ lý AI button follows at once); Kết nối AI with the two engines, the note on keys and "Kiểm tra kết nối" with a success, test-mode or error banner.
+- **Mẫu bảng điểm** (`ReportTemplateRoute`, focused): Tiêu đề và cột (title with the web's hint, column chips kept in the web's order, "Hiện đáp án từng câu", colors of the header, wrong and blank cells and the review row), one card per score band (Từ điểm, Xếp loại, Nền, Chữ, sample, "Xoá dải điểm" when more than one; "Thêm dải"), a sample report with three students. Saved highest band first with "Lưu"; "Đã lưu mẫu bảng điểm".
+- **Sổ điểm và hệ số** (`GradebookSettingsRoute`, focused; the menu says "Sổ điểm và trọng số"): Loại bài và hệ số as cards (name, Hệ số, Thứ tự saved when the field is left or Done is pressed, colors when picked; "Số bài: N"; "Xoá loại bài" asks "Xoá loại bài "…"?" with the web's text when exams use it). "Thêm loại bài" asks Tên loại bài and Hệ số and adds it last. Then the template: title, the four header rows with samples, Nền ô điểm, "Tô màu điểm dưới" N / 10 with sample "4,3", the two switches, decimals; Mã điểm danh and Mã bài tập về nhà as cards that open a form (Mã, Ý nghĩa, Tính có mặt, Nền ô, Chữ, "Xoá mã" unless it is the last). "Lưu mẫu sổ điểm" in the save bar; Back with changes asks.
+- **Nhật ký thao tác** (`AuditRoute`): "Lọc theo thao tác, ví dụ answer-key" searches on the keyboard's search key. Cards: the action's label (the web's `ACTION_LABEL`, unknown codes as they are), time with seconds, person, "Đối tượng: entity · 8 characters of the id". A tap opens `{ trước, sau }` in monospace. 50 at a time, "Xem thêm (còn N)".
 
 Tables with editable rows become cards that open a form. Colors use `ColorField` (swatch, `#RRGGBB`, sheet with hue and tone sliders). Passwords are never logged, and the app blocks screenshots of the login-details dialog.
 

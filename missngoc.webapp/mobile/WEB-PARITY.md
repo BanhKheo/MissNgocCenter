@@ -95,7 +95,7 @@ Phase numbers refer to [section 6](#6-build-order).
 | Answer keys: versions, choices, text answers, quick paste | Bài kiểm tra → Đáp án | view `EXAM.AD`/`GRD.USER`; edit `EXAM.AD` | `exams/{id}/answer-keys…` | Done | 6 |
 | Import answer keys from Excel | Đáp án → Nhập từ Excel | `EXAM.AD` | `import-specs/answer-keys`, `answer-keys/import` | Done | 6 |
 | Answer key with AI (template, prompt, read, apply) | Đáp án → Soạn đáp án bằng AI | `EXAM.AD` | `exams/{id}/ai-answer…` | Done | 6 |
-| ExamDSL: edit, check, preview, simulate, save, download | Soạn đề bằng ExamDSL | `EXAM.AD` | `exams/{id}/dsl…`, ExamDSL service | No | 8 |
+| ExamDSL: edit, check, preview, simulate, save, download | Soạn đề bằng ExamDSL | `EXAM.AD` | `exams/{id}/dsl…`, ExamDSL service | Done | 8 |
 
 ### Support and administration
 
@@ -105,10 +105,10 @@ Phase numbers refer to [section 6](#6-build-order).
 | AI assistant chat | Trợ lý AI | signed in, when enabled | `assistant/status`, `assistant/chat` | Done | 7 |
 | Accounts: create, edit, reset password, lock | Quản lý nhân sự | `USER.AD` | `iam/users…` | Done | 7 |
 | Roles and permissions | Vai trò và quyền | `USER.AD` | `iam/roles…`, `iam/permissions` | Done | 7 |
-| AI usage, budget, connection test | Trợ lý AI (quản trị) | `SYS.AD` | `ai/usage`, `ai/settings`, `ai/test` | No | 8 |
-| Report template | Mẫu bảng điểm | `SYS.AD` | `report-templates/default` | No | 8 |
-| Gradebook settings | Sổ điểm và trọng số | `SYS.AD` | `gradebook-template`, `assessment-categories` | No | 8 |
-| Audit log | Nhật ký thao tác | `SYS.AD` | `GET audit-logs` | No | 8 |
+| AI usage, budget, connection test | Trợ lý AI (quản trị) | `SYS.AD` | `ai/usage`, `ai/settings`, `ai/test` | Done | 8 |
+| Report template | Mẫu bảng điểm | `SYS.AD` | `report-templates/default` | Done | 8 |
+| Gradebook settings | Sổ điểm và trọng số | `SYS.AD` | `gradebook-template`, `assessment-categories` | Done | 8 |
+| Audit log | Nhật ký thao tác | `SYS.AD` | `GET audit-logs` | Done | 8 |
 
 The web's menu title "Sổ điểm và trọng số" opens a page titled "Sổ điểm và hệ số". The app keeps both texts; it does not correct the web.
 
@@ -144,7 +144,7 @@ Only these. Anything else that differs is a bug.
 | Đáp án tab for everyone who can open the exam | The tab is hidden without `EXAM.AD` or `GRD.USER` | The server refuses the keys to them, so the web's tab only shows a spinner forever |
 | Đáp án: "Lưu đáp án" in the panel header | A save bar at the bottom of the tab: "Có thay đổi chưa lưu" or "Đã điền x/y câu", "Lưu đáp án" | Reachable with the thumb under a long grid |
 | Đáp án: one grid of 3 columns | 1 column on a phone, 2 on a medium window, 3 on a wide one | Width of a phone |
-| Đáp án: Soạn đáp án bằng AI, Nhập từ Excel, Soạn bằng ExamDSL beside "Lưu đáp án" | The first two as buttons above the grid; "Soạn bằng ExamDSL" comes with phase 8 | No empty screen to tap into |
+| Đáp án: Soạn đáp án bằng AI, Nhập từ Excel, Soạn bằng ExamDSL beside "Lưu đáp án" | The three as buttons above the grid | "Lưu đáp án" is in the save bar at the bottom |
 | Leaving Bài kiểm tra through the menu with unsaved keys asks | Back asks the same ("Rời trang" / "Ở lại"); a bottom tab keeps the draft, which is there on return | A tab switch on the phone is not leaving the page; the draft also survives rotation and process death |
 | Nhập từ Excel and Soạn đáp án bằng AI: modal dialogs | Full screen on a phone, a dialog of at most 560dp when wider; the bottom bar is hidden | Material Design on phones |
 | Import preview: one table with a page of 50 rows | One card per row, errors first, 50 at a time with "Xem thêm dòng" | Width of a phone |
@@ -160,6 +160,17 @@ Only these. Anything else that differs is a bug.
 | Permission tags on Vai trò và quyền: the name on hover | The code on the chip, the name on long press | No hover on a touch screen |
 | Temporary password after "Cấp tài khoản" and "Đặt lại mật khẩu" shown in a modal | The same details in a dialog with "Sao chép"; screenshots and the recent-apps preview are blocked while it is open | The password is on a phone that is passed around and photographed |
 | ExamDSL editor beside the preview | Editor and preview as tabs in portrait, side by side in wide landscape | Space. Everything works, but long editing is easier on a computer |
+| ExamDSL: header buttons "Cập nhật cả mẫu bảng điểm", "Tải file .exam", "Lưu vào bài kiểm tra" | The checkbox under the editor, "Tải file .exam" as a top bar icon, "Lưu vào bài kiểm tra" in the save bar | Reachable with the thumb |
+| ExamDSL: errors listed under the editor, a click moves the cursor | The same; the list is under the editor in its own tab on a phone, and the editor scrolls to the line | Platform |
+| ExamDSL prompt: "Sao chép prompt" | "Sao chép prompt" and "Chia sẻ" (to the chatbot app); the panel starts closed on a short landscape window | Platform; the open panel would push the editor out of a 400dp-high window |
+| ExamDSL: "Đã sao chép prompt…" | Shown only below Android 13, as for the import prompt | Platform: two messages for one copy |
+| ExamDSL compiler at the web's `/dsl/api` | The same service; its address comes from the API address (`…/api/v1/` → `…/dsl/api/`) or `missngoc.dslUrl` in `local.properties` | The phone has no web server in front of it during development |
+| Trợ lý AI (quản trị), Nhật ký thao tác: tables | Cards on a phone, with the table's columns as lines | Width of a phone |
+| Mẫu bảng điểm, Sổ điểm và hệ số: color swatches with a popover picker | A swatch that opens a bottom sheet with sliders for hue, saturation and brightness and a hex field | Touch; no popover on a phone |
+| Mẫu bảng điểm: a table of score bands | One card per band; a sample of the report under the form (beside it on a wide window) | Width of a phone; the colors are seen before saving |
+| Mẫu bảng điểm, Sổ điểm và hệ số: "Lưu" in the page header | In the save bar at the bottom, with "Có thay đổi chưa lưu"; Back asks before leaving with changes | Reachable with the thumb; the web loses the changes on leaving |
+| Sổ điểm và hệ số: codes in an editable table | One card per code; tapping opens a form with Mã, Ý nghĩa, Tính có mặt, Nền ô and Chữ | Width of a phone |
+| Nhật ký thao tác: pages of 50 with page numbers, a row opens to show the change | 50 at a time with "Xem thêm"; a card opens to show trước / sau in monospace, scrolling sideways | A list on a phone |
 
 ## 5. Web rules to port
 

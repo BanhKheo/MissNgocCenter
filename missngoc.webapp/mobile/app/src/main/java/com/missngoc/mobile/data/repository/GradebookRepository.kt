@@ -1,5 +1,6 @@
 package com.missngoc.mobile.data.repository
 
+import com.missngoc.mobile.data.remote.XLSX_MIME
 import com.missngoc.mobile.data.remote.GradebookDto
 import com.missngoc.mobile.data.remote.MissNgocApi
 import com.missngoc.mobile.data.remote.QuestionStatsVersionDto
@@ -17,7 +18,7 @@ import retrofit2.Response
 import java.io.File
 
 /** An Excel file from the server, in the app's cache, waiting for the "save to" picker; [name] is the server's. */
-data class ExportedFile(val path: String, val name: String) : java.io.Serializable
+data class ExportedFile(val path: String, val name: String, val mime: String = XLSX_MIME) : java.io.Serializable
 
 /** One student's code in a session: null clears it. */
 data class CodeItem(val studentId: String, val value: String?)
@@ -103,6 +104,15 @@ suspend fun saveExport(cacheDir: File, response: Response<ResponseBody>, fallbac
     val file = File(dir, safeCacheName(name))
     body.use { b -> b.byteStream().use { input -> file.outputStream().use { input.copyTo(it) } } }
     ExportedFile(file.path, name)
+}
+
+/** A text file made on the phone ("Tải file .exam"), kept in the same cache folder as the exports. */
+suspend fun exportText(cacheDir: File, name: String, text: String, mime: String): ExportedFile = withContext(Dispatchers.IO) {
+    val dir = File(cacheDir, GradebookRepository.EXPORTS).apply { mkdirs() }
+    dir.listFiles()?.forEach { it.delete() }
+    val file = File(dir, safeCacheName(name))
+    file.writeText(text, Charsets.UTF_8)
+    ExportedFile(file.path, name, mime)
 }
 
 internal fun Response<Unit>.orFail() {
