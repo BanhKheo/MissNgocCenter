@@ -29,8 +29,7 @@ class GradingWatchWorker(context: Context, params: WorkerParameters) : Coroutine
         val run = try {
             container.gradingRepository.progress(examId, runId)
         } catch (e: Exception) {
-            // 401, 403, 404: the run or the account is gone. Otherwise the network: try again later
-            return if (e.httpCode() in 400..499) Result.success() else Result.retry()
+            return if (stopsWatching(e.httpCode())) Result.success() else Result.retry()
         }
         if (!run.finished) {
             again(examId, title, runId)
@@ -64,5 +63,8 @@ class GradingWatchWorker(context: Context, params: WorkerParameters) : Coroutine
         const val POLL_SECONDS = 30L
 
         fun nameFor(examId: String) = "grading-watch-$examId"
+
+        /** 401, 403, 404…: the run or the account is gone, stop. No code (network) or 5xx: try again later. */
+        fun stopsWatching(httpCode: Int?): Boolean = httpCode in 400..499
     }
 }

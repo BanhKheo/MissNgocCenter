@@ -122,7 +122,7 @@ fun AssistantChat(state: AssistantUiState, actions: AssistantActions, userName: 
             if (state.messages.isEmpty()) {
                 item(key = "welcome") { Welcome(state, userName) { actions.send(it) } }
             }
-            itemsIndexed(state.messages) { _, m -> Bubble(m.content, mine = m.role == "user") }
+            itemsIndexed(state.messages, key = { i, _ -> "m:$i" }) { _, m -> Bubble(m.content, mine = m.role == "user") }
             if (state.busy) {
                 item(key = "waiting") {
                     Row(
@@ -209,7 +209,13 @@ private fun Input(state: AssistantUiState, actions: AssistantActions) {
                     enabled = state.canSend,
                     shape = CircleShape,
                     modifier = Modifier.size(Dimens.minTouch),
-                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
+                    // Soft circle: pale primary with a primary arrow, not a solid bold fill
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = colors.primarySoft,
+                        contentColor = colors.primary,
+                        disabledContainerColor = colors.primarySoft.copy(alpha = 0.5f),
+                        disabledContentColor = colors.iconMuted,
+                    ),
                 ) {
                     Icon(painterResource(R.drawable.ic_arrow_left), stringResource(R.string.send), Modifier.size(Dimens.fieldIcon).rotate(90f))
                 }

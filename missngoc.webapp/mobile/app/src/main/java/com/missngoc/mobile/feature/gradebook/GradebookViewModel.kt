@@ -169,7 +169,11 @@ class GradebookViewModel(
         val cell = row.cells[colKey]
         when {
             isEditable(col, row, s.canEdit) -> openSheet(GbSheet(rowKey, colKey), cell)
-            opensReview(col, cell) -> viewModelScope.launch { _events.send(GradebookEvent.OpenReview(col.examId!!, cell!!.submissionId!!)) }
+            opensReview(col, cell) -> {
+                val examId = col.examId ?: return
+                val submissionId = cell?.submissionId ?: return
+                viewModelScope.launch { _events.send(GradebookEvent.OpenReview(examId, submissionId)) }
+            }
         }
     }
 

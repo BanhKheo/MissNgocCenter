@@ -33,6 +33,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -89,7 +92,8 @@ fun AssistantOrb(modifier: Modifier = Modifier, size: Dp = 112.dp, animate: Bool
         val turn = rememberInfiniteTransition(label = "orb")
         turn.animateFloat(0f, 360f, infiniteRepeatable(tween(12_000, easing = LinearEasing), RepeatMode.Restart), label = "orb-angle").value
     } else 0f
-    Canvas(modifier.size(size).rotate(angle).clearAndSetSemantics { }) {
+    // Soft, blurred orb (blur needs Android 12+; older phones get the faded colors only)
+    Canvas(modifier.size(size).rotate(angle).blur(size * 0.09f, BlurredEdgeTreatment.Unbounded).alpha(0.7f).clearAndSetSemantics { }) {
         val r = this.size.minDimension / 2
         drawCircle(Brush.linearGradient(listOf(OrbBlue, OrbCyan), Offset(0f, 0f), Offset(r * 2, r * 2)), r)
         drawCircle(Brush.radialGradient(listOf(OrbPink, Color.Transparent), Offset(r * 1.5f, r * 1.4f), r * 0.9f), r)

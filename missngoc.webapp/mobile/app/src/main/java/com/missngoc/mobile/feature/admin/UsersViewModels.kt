@@ -189,15 +189,15 @@ class UserFormViewModel(
             try {
                 when (mode) {
                     UserFormMode.Create -> {
-                        source.createUser(s.username, s.fullName, s.roleId!!, s.password)
+                        source.createUser(s.username, s.fullName, requireNotNull(s.roleId) { "roleId" }, s.password)
                         _state.update { it.copy(done = LoginDetails(s.username, s.password)) }
                     }
                     UserFormMode.Edit -> {
-                        source.updateUser(userId!!, s.fullName, s.roleId)
+                        source.updateUser(requireNotNull(userId) { "userId" }, s.fullName, s.roleId)
                         _events.send(UserSaved(UiText.Res(R.string.saved_done)))
                     }
                     UserFormMode.Reset -> {
-                        source.resetPassword(userId!!, s.password)
+                        source.resetPassword(requireNotNull(userId) { "userId" }, s.password)
                         _state.update { it.copy(done = LoginDetails(s.target, s.password)) }
                     }
                 }

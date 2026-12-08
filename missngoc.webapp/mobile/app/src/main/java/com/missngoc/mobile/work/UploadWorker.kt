@@ -64,16 +64,12 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             api.uploadImage(item.examId, item.studentId, part)
             finish(item, file, dao)
         } catch (e: HttpException) {
-            when {
-                e.code() == 401 -> release(item, dao, Outcome.SignedOut)
-                // Same rule as the web's photoQueue.ts: 408, 429, 502, 503, 504 mean "later"; anything else is final
-                isRetryableStatus(e.code()) -> release(item, dao, Outcome.TryLater)
-                else -> {
-                    val message = e.toUserMessage()
-                    // The photo arrived last time but the answer was lost: same rule as the web's photoQueue.ts
-                    if (isAlreadyUploaded(message)) finish(item, file, dao)
-                    else Outcome.Refused.also { refuse(item, message, dao, container) }
-                }
+            val message = e.toUserMessage()
+            when (failureFor(e.code(), message)) {
+                Failure.SignedOut -> release(item, dao, Outcome.SignedOut)
+                Failure.TryLater -> release(item, dao, Outcome.TryLater)
+                Failure.AlreadyThere -> finish(item, file, dao)
+                Failure.Refused -> Outcome.Refused.also { refuse(item, message, dao, container) }
             }
         } catch (e: IOException) {
             release(item, dao, Outcome.TryLater)
@@ -107,5 +103,19 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
 
         /** The server's answer when this photo is already stored for the student. */
         fun isAlreadyUploaded(serverMessage: String): Boolean = serverMessage.contains("đã tải lên cho học sinh này")
+
+        /** What an HTTP error on one photo means for the queue. */
+        enum class Failure { SignedOut, TryLater, AlreadyThere, Refused }
+
+        /**
+         * Same rules as the web's photoQueue.ts: 401 waits for the next login; 408, 429, 502, 503, 504 mean "later";
+         * "already uploaded" means the photo arrived last time but the answer was lost; anything else is final.
+         */
+        fun failureFor(code: Int, serverMessage: String): Failure = when {
+            code == 401 -> Failure.SignedOut
+            isRetryableStatus(code) -> Failure.TryLater
+            isAlreadyUploaded(serverMessage) -> Failure.AlreadyThere
+            else -> Failure.Refused
+        }
     }
 }

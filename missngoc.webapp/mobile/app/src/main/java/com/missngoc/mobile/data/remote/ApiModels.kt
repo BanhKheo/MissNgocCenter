@@ -1,20 +1,27 @@
 package com.missngoc.mobile.data.remote
 
+import com.squareup.moshi.JsonClass
 import com.squareup.moshi.Json
 
 /** Every JSON response is wrapped as { status, data, timestamp, path } by the API's ResponseInterceptor. */
+@JsonClass(generateAdapter = true)
 data class ApiResponse<T>(val status: Int, val data: T?)
 
 fun <T> ApiResponse<T>.requireData(): T = data ?: throw IllegalStateException("Máy chủ không trả dữ liệu")
 
+@JsonClass(generateAdapter = true)
 data class Paged<T>(val items: List<T>, val total: Int, val page: Int, val pageSize: Int)
 
+@JsonClass(generateAdapter = true)
 data class LoginRequest(val username: String, val password: String)
 
+@JsonClass(generateAdapter = true)
 data class ChangePasswordRequest(val currentPassword: String, val newPassword: String)
 
+@JsonClass(generateAdapter = true)
 data class LoginResult(val accessToken: String, val user: AuthUser)
 
+@JsonClass(generateAdapter = true)
 data class AuthUser(
     val id: String,
     val username: String,
@@ -25,6 +32,7 @@ data class AuthUser(
 )
 
 /** A class (GET classes). Fields after [examCount] were added in phase 2 and are optional for old test fixtures. */
+@JsonClass(generateAdapter = true)
 data class ClassDto(
     val id: String,
     val name: String,
@@ -42,12 +50,15 @@ data class ClassDto(
     val endDate: String? = null,
 )
 
+@JsonClass(generateAdapter = true)
 data class PersonRef(val id: String, val fullName: String)
 
 /** `classes/options`, `iam/users/options`: id and display name. */
+@JsonClass(generateAdapter = true)
 data class OptionDto(val id: String, val label: String)
 
 /** An exam (GET exams, GET exams/:id), as the web's ExamRow. */
+@JsonClass(generateAdapter = true)
 data class ExamDto(
     val id: String,
     val title: String,
@@ -75,6 +86,7 @@ data class ExamDto(
  * One part of the paper (web: ExamPart): [from]–[to] are the numbers printed on the paper, [firstQ]–[lastQ] the
  * system's question numbers.
  */
+@JsonClass(generateAdapter = true)
 data class ExamPart(
     val name: String,
     val kind: String = "choice",
@@ -88,15 +100,20 @@ data class ExamPart(
     val lastQ: Int,
 )
 
+@JsonClass(generateAdapter = true)
 data class ClassRef(val id: String, val name: String)
 
+@JsonClass(generateAdapter = true)
 data class CategoryRef(val id: String, val name: String, val weight: Double)
 
+@JsonClass(generateAdapter = true)
 data class SessionRef(val id: String, val date: String)
 
+@JsonClass(generateAdapter = true)
 data class AnswerKeySummary(val versionCode: String, val itemCount: Int, val complete: Boolean)
 
 /** One student of the exam's class with the state of their submission (GET exams/:id/submissions). */
+@JsonClass(generateAdapter = true)
 data class SubmissionRowDto(
     val studentId: String,
     val studentCode: String,
@@ -118,6 +135,7 @@ data class SubmissionRowDto(
 )
 
 /** GET submissions/:id, as the web's SubmissionDetail. Fields after [images] are optional for old test fixtures. */
+@JsonClass(generateAdapter = true)
 data class SubmissionDetailDto(
     val id: String,
     val status: String,
@@ -133,8 +151,10 @@ data class SubmissionDetailDto(
     val result: SubmissionResult? = null,
 )
 
+@JsonClass(generateAdapter = true)
 data class StudentRef(val id: String, val studentCode: String, val fullName: String)
 
+@JsonClass(generateAdapter = true)
 data class SubmissionExam(
     val id: String,
     val title: String,
@@ -147,6 +167,7 @@ data class SubmissionExam(
 )
 
 /** One question of a paper. [kind]: "choice" or "text"; [status]: clear, blank, multiple, unclear. */
+@JsonClass(generateAdapter = true)
 data class AnswerDto(
     val q: Int,
     val kind: String = "choice",
@@ -160,18 +181,25 @@ data class AnswerDto(
     val needsReview: Boolean,
 )
 
+@JsonClass(generateAdapter = true)
 data class SubmissionResult(val score: Double, val correctCount: Int)
 
+@JsonClass(generateAdapter = true)
 data class VersionCodeRequest(val versionCode: String)
 
+@JsonClass(generateAdapter = true)
 data class SubmissionImage(val id: String, val pageNo: Int, val uploadedAt: String)
 
+@JsonClass(generateAdapter = true)
 data class AbsentRequest(val absent: Boolean)
 
+@JsonClass(generateAdapter = true)
 data class MoveImageRequest(val studentId: String)
 
+@JsonClass(generateAdapter = true)
 data class GradingRunRequest(val regrade: Boolean)
 
+@JsonClass(generateAdapter = true)
 data class GradingRunDto(
     val id: String,
     val examId: String,
@@ -186,6 +214,7 @@ data class GradingRunDto(
 // ───── Phase 4: classes, students, sessions, attendance, exam forms ─────
 
 /** A student of a class (GET classes/:id/students?includeLeft=true), as the web's StudentRow. */
+@JsonClass(generateAdapter = true)
 data class StudentDto(
     val id: String,
     val studentCode: String,
@@ -198,6 +227,7 @@ data class StudentDto(
 )
 
 /** A session of a class (GET classes/:id/sessions), as the web's SessionRow. */
+@JsonClass(generateAdapter = true)
 data class SessionDto(
     val id: String,
     val date: String,
@@ -208,9 +238,11 @@ data class SessionDto(
     val exams: List<SessionExamRef> = emptyList(),
 )
 
+@JsonClass(generateAdapter = true)
 data class SessionExamRef(val id: String, val title: String)
 
 /** GET class-sessions/:id, as the web's SessionDetail. */
+@JsonClass(generateAdapter = true)
 data class SessionDetailDto(
     val id: String,
     val classId: String,
@@ -223,8 +255,10 @@ data class SessionDetailDto(
     val students: List<SessionStudent> = emptyList(),
 )
 
+@JsonClass(generateAdapter = true)
 data class SessionExam(val id: String, val title: String, val maxScore: Double, val gradingMode: String = "AI")
 
+@JsonClass(generateAdapter = true)
 data class SessionStudent(
     val studentId: String,
     val studentCode: String,
@@ -235,12 +269,15 @@ data class SessionStudent(
     val scores: Map<String, ScoreCell> = emptyMap(),
 )
 
+@JsonClass(generateAdapter = true)
 data class ScoreCell(val status: String, val score: Double? = null)
 
 /** POST classes/:id/sessions/generate. */
+@JsonClass(generateAdapter = true)
 data class GenerateResult(val created: Int, val removed: Int)
 
 /** Loại bài (GET assessment-categories). The header colors and [examCount] are for Sổ điểm và hệ số. */
+@JsonClass(generateAdapter = true)
 data class CategoryDto(
     val id: String,
     val name: String,
@@ -252,12 +289,14 @@ data class CategoryDto(
 )
 
 /** Colors of a gradebook header ("#RRGGBB"). */
+@JsonClass(generateAdapter = true)
 data class HeaderColors(val fill: String = "#FFFFFF", val font: String = "#000000")
 
 /**
  * GET / PUT gradebook-template (web: GradebookTemplate). Buổi học uses only the codes; Sổ điểm và hệ số edits it all
  * and sends it back whole.
  */
+@JsonClass(generateAdapter = true)
 data class GradebookTemplateDto(
     val title: String = "",
     val header: HeaderColors = HeaderColors(),
@@ -273,19 +312,23 @@ data class GradebookTemplateDto(
     val homeworkCodes: List<HomeworkCode> = emptyList(),
 )
 
+@JsonClass(generateAdapter = true)
 data class AttendanceCode(val code: String, val label: String, val present: Boolean = false, val fill: String? = null, val font: String? = null)
 
+@JsonClass(generateAdapter = true)
 data class HomeworkCode(val code: String, val label: String, val fill: String? = null, val font: String? = null)
 
 // ───── Phase 5: Sổ điểm, Bảng điểm, Thống kê câu sai ─────
 
 /** Colors of a cell or header, from the server's templates ("#RRGGBB"). */
+@JsonClass(generateAdapter = true)
 data class CellStyleDto(val fill: String? = null, val font: String? = null, val bold: Boolean = false)
 
 /**
  * A column of GET classes/:id/gradebook. [kind]: stt, studentCode, fullName, average, rank, attendance, homework,
  * score, total. Sessions carry [sessionId]; exams carry [examId], [gradingMode], [maxScore] and [weight].
  */
+@JsonClass(generateAdapter = true)
 data class GbColumnDto(
     val key: String,
     val kind: String,
@@ -301,6 +344,7 @@ data class GbColumnDto(
 )
 
 /** [value] is a code or name (String), a number (Double), or null. [pending]: an AI score still to review. */
+@JsonClass(generateAdapter = true)
 data class GbCellDto(
     val value: Any? = null,
     val style: CellStyleDto? = null,
@@ -309,11 +353,14 @@ data class GbCellDto(
 )
 
 /** [inClass] is false for students who left or moved: shown, never editable. */
+@JsonClass(generateAdapter = true)
 data class GbRowDto(val key: String, val studentId: String, val inClass: Boolean = true, val cells: Map<String, GbCellDto> = emptyMap())
 
+@JsonClass(generateAdapter = true)
 data class LowScoreDto(val below: Double = 5.0, val fill: String? = null, val font: String? = null)
 
 /** GET classes/:id/gradebook?from&to: columns, cells, colors, averages and ranks, all decided by the server. */
+@JsonClass(generateAdapter = true)
 data class GradebookDto(
     val title: String,
     val subtitle: String = "",
@@ -324,10 +371,13 @@ data class GradebookDto(
     val lowScore: LowScoreDto = LowScoreDto(),
 )
 
+@JsonClass(generateAdapter = true)
 data class ReportColumnDto(val key: String, val title: String, val width: Int = 10, val question: Int? = null)
 
+@JsonClass(generateAdapter = true)
 data class ReportCellDto(val value: Any? = null, val style: CellStyleDto? = null)
 
+@JsonClass(generateAdapter = true)
 data class ReportRowDto(
     val key: String,
     val studentId: String,
@@ -338,6 +388,7 @@ data class ReportRowDto(
     val cells: Map<String, ReportCellDto> = emptyMap(),
 )
 
+@JsonClass(generateAdapter = true)
 data class ReportSummaryDto(
     val total: Int = 0,
     val graded: Int = 0,
@@ -349,6 +400,7 @@ data class ReportSummaryDto(
 )
 
 /** GET exams/:id/report: the same grid the Excel file is drawn from. */
+@JsonClass(generateAdapter = true)
 data class ReportDto(
     val title: String,
     val subtitle: String = "",
@@ -359,8 +411,10 @@ data class ReportDto(
     val summary: ReportSummaryDto = ReportSummaryDto(),
 )
 
+@JsonClass(generateAdapter = true)
 data class TopWrongDto(val choice: String, val count: Int)
 
+@JsonClass(generateAdapter = true)
 data class QuestionStatDto(
     val q: Int,
     val kind: String = "choice",
@@ -372,20 +426,25 @@ data class QuestionStatDto(
 )
 
 /** GET exams/:id/stats: one entry per version code; graded papers only. */
+@JsonClass(generateAdapter = true)
 data class QuestionStatsVersionDto(val versionCode: String = "", val submissions: Int = 0, val questions: List<QuestionStatDto> = emptyList())
 
 // ───── Phase 6: Đáp án, Nhập từ Excel, Soạn đáp án bằng AI ─────
 
 /** One question of an answer key: kind "choice" (letters) or "text" (accepted spellings). */
+@JsonClass(generateAdapter = true)
 data class AnswerKeyItemDto(val q: Int, val kind: String = "choice", val correct: List<String> = emptyList(), val points: Double? = null)
 
 /** GET exams/:id/answer-keys: one entry per version code; "" is "Mã đề chung". */
+@JsonClass(generateAdapter = true)
 data class AnswerKeyGridDto(val versionCode: String = "", val items: List<AnswerKeyItemDto> = emptyList())
 
 /** PUT exams/:id/answer-keys/:code and POST …/ai-answer/apply. */
+@JsonClass(generateAdapter = true)
 data class KeySaveResult(val rescored: Int = 0, val needRegrade: Int = 0, val warnings: List<String> = emptyList())
 
 /** GET import-specs/:type: the columns, rules and chatbot prompt of an Excel import. */
+@JsonClass(generateAdapter = true)
 data class ImportSpecDto(
     val type: String = "",
     val title: String = "",
@@ -396,10 +455,13 @@ data class ImportSpecDto(
     val maxRows: Int = 0,
 )
 
+@JsonClass(generateAdapter = true)
 data class ImportColumnDto(val header: String, val required: Boolean = false, val format: String = "", val examples: List<String?> = emptyList())
 
+@JsonClass(generateAdapter = true)
 data class ImportErrorDto(val column: String = "", val message: String = "")
 
+@JsonClass(generateAdapter = true)
 data class ImportRowDto(
     val rowNumber: Int,
     val values: Map<String, String?> = emptyMap(),
@@ -408,9 +470,11 @@ data class ImportRowDto(
     val action: String? = null,
 )
 
+@JsonClass(generateAdapter = true)
 data class ImportSummaryDto(val total: Int = 0, val valid: Int = 0, val invalid: Int = 0, val create: Int = 0, val update: Int = 0)
 
 /** The preview of an import (dryRun) or its result. [extra]: the answer keys read from the file, for answer keys. */
+@JsonClass(generateAdapter = true)
 data class ImportPreviewDto(
     val type: String = "",
     val headers: List<String> = emptyList(),
@@ -422,10 +486,13 @@ data class ImportPreviewDto(
     val extra: List<AnswerKeyGridDto>? = null,
 )
 
+@JsonClass(generateAdapter = true)
 data class PromptDto(val prompt: String = "")
 
+@JsonClass(generateAdapter = true)
 data class AiInfoDto(val title: String? = null, val maxScore: Double = 0.0, val pages: Int = 1, val sheetType: String = "", val options: String = "")
 
+@JsonClass(generateAdapter = true)
 data class AiResultDto(
     val info: AiInfoDto = AiInfoDto(),
     val parts: List<ExamPart> = emptyList(),
@@ -437,11 +504,13 @@ data class AiResultDto(
 )
 
 /** POST exams/:id/ai-answer/parse. [tables] go back unchanged to …/apply. */
+@JsonClass(generateAdapter = true)
 data class AiPreviewDto(val tables: Map<String, Any?> = emptyMap(), val result: AiResultDto = AiResultDto())
 
 // ───── Phase 7: Góp ý, Trợ lý AI, Quản lý nhân sự, Vai trò và quyền ─────
 
 /** One row of GET feedback, as the web's FeedbackRow. [unread]: an admin replied and the author has not looked yet. */
+@JsonClass(generateAdapter = true)
 data class FeedbackRowDto(
     val id: String,
     val type: String,
@@ -457,6 +526,7 @@ data class FeedbackRowDto(
 )
 
 /** GET feedback: a page plus the author's unread count. */
+@JsonClass(generateAdapter = true)
 data class FeedbackListDto(
     val items: List<FeedbackRowDto> = emptyList(),
     val total: Int = 0,
@@ -465,12 +535,15 @@ data class FeedbackListDto(
     val unreadCount: Int = 0,
 )
 
+@JsonClass(generateAdapter = true)
 data class FeedbackImageRef(val id: String)
 
 /** [fromAuthor]: written by the person who sent the feedback; otherwise by an admin ("Quản trị"). */
+@JsonClass(generateAdapter = true)
 data class FeedbackReplyDto(val id: String, val content: String, val createdAt: String, val author: PersonRef, val fromAuthor: Boolean = false)
 
 /** GET feedback/:id, also what replies and status changes return. Opening it marks it read for the author. */
+@JsonClass(generateAdapter = true)
 data class FeedbackDetailDto(
     val id: String,
     val type: String,
@@ -485,29 +558,40 @@ data class FeedbackDetailDto(
     val replies: List<FeedbackReplyDto> = emptyList(),
 )
 
+@JsonClass(generateAdapter = true)
 data class FeedbackCreateRequest(val type: String, val title: String, val content: String)
 
+@JsonClass(generateAdapter = true)
 data class ContentRequest(val content: String)
 
+@JsonClass(generateAdapter = true)
 data class StatusRequest(val status: String)
 
+@JsonClass(generateAdapter = true)
 data class IdDto(val id: String)
 
+@JsonClass(generateAdapter = true)
 data class CountDto(val count: Int = 0)
 
 /** GET assistant/status: the button shows when [enabled]; [paused] once the month's budget is spent. */
+@JsonClass(generateAdapter = true)
 data class AssistantStatusDto(val enabled: Boolean = false, val paused: Boolean = false, val engine: String? = null)
 
 /** [role]: "user" or "assistant". */
+@JsonClass(generateAdapter = true)
 data class ChatMessage(val role: String, val content: String)
 
+@JsonClass(generateAdapter = true)
 data class ChatRequest(val messages: List<ChatMessage>)
 
+@JsonClass(generateAdapter = true)
 data class ChatReplyDto(val reply: String = "", val model: String? = null)
 
+@JsonClass(generateAdapter = true)
 data class RoleRef(val id: String, val name: String, val description: String? = null)
 
 /** One row of GET iam/users, as the web's UserRow. [status]: ACTIVE or BANNED. */
+@JsonClass(generateAdapter = true)
 data class UserRowDto(
     val id: String,
     val username: String,
@@ -520,9 +604,11 @@ data class UserRowDto(
 )
 
 /** GET iam/roles/options: [label] to show, [name] the role code. */
+@JsonClass(generateAdapter = true)
 data class RoleOptionDto(val id: String, val label: String, val name: String? = null)
 
 /** One row of GET iam/roles. */
+@JsonClass(generateAdapter = true)
 data class RoleRowDto(
     val id: String,
     val name: String,
@@ -533,11 +619,14 @@ data class RoleRowDto(
 )
 
 /** [name] is the code ("SYS.AD"); [isInRole] only in a role's own groups. */
+@JsonClass(generateAdapter = true)
 data class PermissionItemDto(val id: String, val name: String, val displayName: String = "", val isInRole: Boolean = false)
 
+@JsonClass(generateAdapter = true)
 data class PermissionGroupDto(val id: String, val name: String, val permissions: List<PermissionItemDto> = emptyList())
 
 /** GET iam/roles/:id. [editable] is false for ADMIN, which always has every permission. */
+@JsonClass(generateAdapter = true)
 data class RoleDetailDto(
     val id: String,
     val name: String,
@@ -549,13 +638,17 @@ data class RoleDetailDto(
 
 // ───── Phase 8: Trợ lý AI (quản trị), Mẫu bảng điểm, Sổ điểm và hệ số ─────
 
+@JsonClass(generateAdapter = true)
 data class AiUserUsage(val userId: String? = null, val fullName: String = "", val questions: Int = 0, val calls: Int = 0, val costUsd: Double = 0.0)
 
+@JsonClass(generateAdapter = true)
 data class AiFeatureUsage(val feature: String = "", val label: String = "", val calls: Int = 0, val errors: Int = 0, val costUsd: Double = 0.0)
 
+@JsonClass(generateAdapter = true)
 data class AiDayUsage(val date: String = "", val calls: Int = 0, val costUsd: Double = 0.0)
 
 /** GET ai/usage?month=YYYY-MM (SYS.AD). [percent] is null without a budget. */
+@JsonClass(generateAdapter = true)
 data class AiUsageDto(
     val month: String = "",
     val enabled: Boolean = false,
@@ -573,6 +666,7 @@ data class AiUsageDto(
 )
 
 /** GET / PUT ai/settings. The engines are only named, never their keys. */
+@JsonClass(generateAdapter = true)
 data class AiSettingsDto(
     val enabled: Boolean = false,
     val monthlyBudgetUsd: Double = 0.0,
@@ -580,21 +674,28 @@ data class AiSettingsDto(
     val gradingEngine: String = "",
 )
 
+@JsonClass(generateAdapter = true)
 data class AiSettingsRequest(val enabled: Boolean, val monthlyBudgetUsd: Double)
 
 /** POST ai/test. */
+@JsonClass(generateAdapter = true)
 data class AiTestResultDto(val ok: Boolean = false, val engine: String = "", val model: String? = null, val mock: Boolean = false, val error: String? = null)
 
+@JsonClass(generateAdapter = true)
 data class ReportHeader(val fill: String = "#1F4E78", val font: String = "#FFFFFF", val bold: Boolean = true)
 
 /** A cell style of the report template; [font] may be missing (Ô bỏ trống). */
+@JsonClass(generateAdapter = true)
 data class ReportCellStyle(val fill: String = "#FFFFFF", val font: String? = null)
 
+@JsonClass(generateAdapter = true)
 data class ReportRowFill(val fill: String = "#FFF2CC")
 
+@JsonClass(generateAdapter = true)
 data class ScoreBand(val min: Double = 0.0, val label: String = "", val fill: String = "#FFFFFF", val font: String = "#000000")
 
 /** GET / PUT report-templates/default (web: ReportTemplateConfig), sent back whole as { config }. */
+@JsonClass(generateAdapter = true)
 data class ReportTemplateDto(
     val title: String = "",
     val header: ReportHeader = ReportHeader(),
@@ -607,6 +708,8 @@ data class ReportTemplateDto(
     val freezeHeader: Boolean = true,
 )
 
+@JsonClass(generateAdapter = true)
 data class ReportTemplateRequest(val config: ReportTemplateDto)
 
+@JsonClass(generateAdapter = true)
 data class GradebookTemplateRequest(val config: GradebookTemplateDto)

@@ -15,11 +15,14 @@ private val Context.sessionStore by preferencesDataStore(name = "session")
 
 /**
  * Login token and the last profile (name, role, permissions) in DataStore Preferences, with an in-memory copy so
- * each request doesn't read disk. The profile lets the app open offline with the right bottom bar; the server still
- * checks every call.
+ * each request doesn't read disk. The token is encrypted with a Keystore key ([TokenCipher]) before it is written.
+ * The profile lets the app open offline with the right bottom bar; the server still checks every call.
  */
 class SessionStore(private val context: Context) {
-    private val tokenKey = stringPreferencesKey("access_token")
+    /** Builds before encryption saved the token in plain text here; read once, then moved to [sealedTokenKey]. */
+    private val plainTokenKey = stringPreferencesKey("access_token")
+    private val sealedTokenKey = stringPreferencesKey("access_token_sealed")
+    private val cipher = TokenCipher()
     private val profileKey = stringPreferencesKey("profile")
     private val profileAdapter = ApiClient.moshi.adapter(AuthUser::class.java)
     private val mutex = Mutex()
@@ -34,7 +37,16 @@ class SessionStore(private val context: Context) {
         mutex.withLock {
             if (loaded) return
             val prefs = context.sessionStore.data.first()
-            token = prefs[tokenKey]
+            val plain = prefs[plainTokenKey]
+            token = prefs[sealedTokenKey]?.let(cipher::decrypt) ?: plain
+            if (plain != null) {
+                // Seal a token left by an older build, and drop the plain copy
+                val sealed = token?.let { runCatching { cipher.encrypt(it) }.getOrNull() }
+                context.sessionStore.edit {
+                    it.remove(plainTokenKey)
+                    if (sealed != null) it[sealedTokenKey] = sealed
+                }
+            }
             profile = prefs[profileKey]?.let { runCatching { profileAdapter.fromJson(it) }.getOrNull() }
             onDisk = token != null
             loaded = true
@@ -76,14 +88,30 @@ class SessionStore(private val context: Context) {
     suspend fun persist() {
         val token = token ?: return
         val profile = profile
+        val sealed = cipher.encrypt(token)
         context.sessionStore.edit {
-            it[tokenKey] = token
+            it[sealedTokenKey] = sealed
             if (profile != null) it[profileKey] = profileAdapter.toJson(profile)
         }
         onDisk = true
     }
 
     suspend fun clear() {
+        mutex.withLock { clearLocked() }
+    }
+
+    /**
+     * Clears the session only if [sentToken] is still the current one. A 401 from a request sent with an old token
+     * (several requests failing together, or one finishing after a new login) must not sign out the new session.
+     * Returns true when this call cleared it.
+     */
+    suspend fun clearIfCurrent(sentToken: String): Boolean = mutex.withLock {
+        if (token != sentToken) return@withLock false
+        clearLocked()
+        true
+    }
+
+    private suspend fun clearLocked() {
         context.sessionStore.edit { it.clear() }
         token = null
         profile = null
