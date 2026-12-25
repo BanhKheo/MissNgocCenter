@@ -1,7 +1,9 @@
 <resources>
-    <style name="Theme.MissNgoc" parent="Theme.Material3.DayNight.NoActionBar">
+    <!-- Window theme only: the screens are Compose and take their colors from core/designsystem/theme. Light only. -->
+    <style name="Theme.MissNgoc" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">@color/brand</item>
-        <item name="colorPrimaryDark">@color/brand_dark</item>
+        <item name="colorPrimaryDark">@color/brand</item>
         <item name="colorSecondary">@color/brand</item>
+        <item name="android:windowBackground">@color/paper</item>
     </style>
 </resources>

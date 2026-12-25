@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ant Design Icons (MIT), @ant-design/icons-svg outlined/comment.svg. Converted, not redrawn. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="896"
+    android:viewportHeight="896">
+    <group android:translateX="-64" android:translateY="-64">
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M 573 421 c -23.1 0 -41 17.9 -41 40 s 17.9 40 41 40 c 21.1 0 39 -17.9 39 -40 s -17.9 -40 -39 -40 z m -280 0 c -23.1 0 -41 17.9 -41 40 s 17.9 40 41 40 c 21.1 0 39 -17.9 39 -40 s -17.9 -40 -39 -40 z" />
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M 894 345 a 343.92 343.92 0 0 0 -189 -130 v .1 c -17.1 -19 -36.4 -36.5 -58 -52.1 -163.7 -119 -393.5 -82.7 -513 81 -96.3 133 -92.2 311.9 6 439 l .8 132.6 c 0 3.2 .5 6.4 1.5 9.4 a 31.95 31.95 0 0 0 40.1 20.9 L 309 806 c 33.5 11.9 68.1 18.7 102.5 20.6 l -.5 .4 c 89.1 64.9 205.9 84.4 313 49 l 127.1 41.4 c 3.2 1 6.5 1.6 9.9 1.6 17.7 0 32 -14.3 32 -32 V 753 c 88.1 -119.6 90.4 -284.9 1 -408 z M 323 735 l -12 -5 -99 31 -1 -104 -8 -9 c -84.6 -103.2 -90.2 -251.9 -11 -361 96.4 -132.2 281.2 -161.4 413 -66 132.2 96.1 161.5 280.6 66 412 -80.1 109.9 -223.5 150.5 -348 102 z m 505 -17 l -8 10 1 104 -98 -33 -12 5 c -56 20.8 -115.7 22.5 -171 7 l -.2 -.1 A 367.31 367.31 0 0 0 729 676 c 76.4 -105.3 88.8 -237.6 44.4 -350.4 l .6 .4 c 23 16.5 44.1 37.1 62 62 72.6 99.6 68.5 235.2 -8 330 z" />
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M 433 421 c -23.1 0 -41 17.9 -41 40 s 17.9 40 41 40 c 21.1 0 39 -17.9 39 -40 s -17.9 -40 -39 -40 z" />
+    </group>
+</vector>

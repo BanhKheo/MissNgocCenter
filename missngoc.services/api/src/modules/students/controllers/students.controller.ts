@@ -30,8 +30,12 @@ export class StudentsController {
 
   @Get('classes/:classId/students')
   @RequirePermissions(PMS.CLS_AD, PMS.EXAM_AD, PMS.GRD_USER, PMS.RPT_AD, PMS.RPT_USER)
-  list(@CurrentUser() user: AuthUser, @Param('classId', ParseUUIDPipe) classId: string) {
-    return this.students.listInClass(user, classId);
+  list(
+    @CurrentUser() user: AuthUser,
+    @Param('classId', ParseUUIDPipe) classId: string,
+    @Query('includeLeft', new ParseBoolPipe({ optional: true })) includeLeft?: boolean,
+  ) {
+    return this.students.listInClass(user, classId, includeLeft ?? false);
   }
 
   @Post('classes/:classId/students')

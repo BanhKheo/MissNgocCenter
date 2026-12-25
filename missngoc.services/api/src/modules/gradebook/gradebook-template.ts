@@ -72,8 +72,8 @@ export const DEFAULT_GRADEBOOK_TEMPLATE: GradebookTemplate = {
 
 // Loại bài mặc định khi cài lần đầu; Admin sửa tên, hệ số, màu trên web
 export const DEFAULT_CATEGORIES = [
-  { name: 'Kiểm tra buổi', weight: 1, headerFill: '#E2EFDA', headerFont: '#000000', sortOrder: 1 },
-  { name: 'Cuối unit', weight: 2, headerFill: '#FFD966', headerFont: '#000000', sortOrder: 2 },
+  { name: 'Kiểm tra thường xuyên', weight: 1, headerFill: '#E2EFDA', headerFont: '#000000', sortOrder: 1 },
+  { name: 'Unit test', weight: 2, headerFill: '#FFD966', headerFont: '#000000', sortOrder: 2 },
   { name: 'Giữa kỳ', weight: 3, headerFill: '#F4B183', headerFont: '#000000', sortOrder: 3 },
   { name: 'Cuối kỳ', weight: 3, headerFill: '#C9A0DC', headerFont: '#000000', sortOrder: 4 },
 ];

@@ -6,6 +6,8 @@ import { StorageService } from '../../../common/storage/storage.service';
 import { namesLikelyMatch } from '../../../common/text';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { QueueService, type GradeJobData } from '../../../queue/queue.service';
+import { AI_FEATURE } from '../../ai/ai-pricing';
+import { AiService } from '../../ai/ai.service';
 import { createExtractor } from '../engines/engine.factory';
 import { answerValue, normalizeSheet } from '../engines/normalize';
 import { PROMPT_VERSION } from '../engines/prompt';
@@ -27,6 +29,7 @@ export class GradingProcessor implements OnApplicationBootstrap {
     private readonly storage: StorageService,
     private readonly scoring: ScoringService,
     private readonly config: ConfigService,
+    private readonly ai: AiService,
   ) {}
 
   async onApplicationBootstrap() {
@@ -56,6 +59,15 @@ export class GradingProcessor implements OnApplicationBootstrap {
     if (!sub || (sub.status !== 'QUEUED' && sub.status !== 'PROCESSING')) return;
     if (sub.images.length === 0) {
       await this.prisma.submission.update({ where: { id: sub.id }, data: { status: 'NO_IMAGE' } });
+      return;
+    }
+
+    // Người tải ảnh lên là người "dùng" AI trong báo cáo chi phí
+    const userId = sub.images.find((i) => i.uploadedById)?.uploadedById ?? null;
+    try {
+      await this.ai.assertAvailable();
+    } catch (err) {
+      await this.fail(sub.id, (err as Error).message);
       return;
     }
 
@@ -94,6 +106,7 @@ export class GradingProcessor implements OnApplicationBootstrap {
       const lastAttempt = job.retryCount >= job.retryLimit;
       if (err instanceof NonRetryableExtractionError || lastAttempt) {
         this.logger.warn(`Bài ${sub.id} lỗi: ${message}`);
+        await this.ai.record({ userId, feature: AI_FEATURE.GRADE_SHEET, model: extractor.name, ok: false, error: message });
         await this.fail(sub.id, message);
         return;
       }
@@ -103,6 +116,14 @@ export class GradingProcessor implements OnApplicationBootstrap {
       });
       throw err; // pg-boss thử lại, giãn cách tăng dần
     }
+
+    await this.ai.record({
+      userId,
+      feature: AI_FEATURE.GRADE_SHEET,
+      model: result.model,
+      inputTokens: result.usage.inputTokens ?? 0,
+      outputTokens: result.usage.outputTokens ?? 0,
+    });
 
     const sheet = normalizeSheet(result.sheet, exam.questionCount, options, textQuestions);
     const keys = exam.answerKeys;

@@ -9,10 +9,12 @@ import { ResponseInterceptor } from './common/response.interceptor';
 import { StorageModule } from './common/storage/storage.module';
 import { HealthController } from './health.controller';
 import { ServerInfoController } from './server-info.controller';
+import { AiModule } from './modules/ai/ai.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { ClassesModule } from './modules/classes/classes.module';
 import { ExamsModule } from './modules/exams/exams.module';
+import { FeedbackModule } from './modules/feedback/feedback.module';
 import { GradebookModule } from './modules/gradebook/gradebook.module';
 import { GradingModule } from './modules/grading/grading.module';
 import { IamModule } from './modules/iam/iam.module';
@@ -42,6 +44,8 @@ import { QueueModule } from './queue/queue.module';
     SubmissionsModule,
     ReportsModule,
     GradebookModule,
+    AiModule,
+    FeedbackModule,
   ],
   controllers: [HealthController, ServerInfoController],
   providers: [

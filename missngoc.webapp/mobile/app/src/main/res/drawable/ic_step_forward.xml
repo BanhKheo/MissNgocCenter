@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ant Design Icons (MIT), @ant-design/icons-svg outlined/step-forward.svg. Converted, not redrawn. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <group>
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M 676.4 528.95 L 293.2 829.97 c -14.25 11.2 -35.2 1.1 -35.2 -16.95 V 210.97 c 0 -18.05 20.95 -28.14 35.2 -16.94 l 383.2 301.02 a 21.53 21.53 0 0 1 0 33.9 M 694 864 h 64 a 8 8 0 0 0 8 -8 V 168 a 8 8 0 0 0 -8 -8 h -64 a 8 8 0 0 0 -8 8 v 688 a 8 8 0 0 0 8 8" />
+    </group>
+</vector>

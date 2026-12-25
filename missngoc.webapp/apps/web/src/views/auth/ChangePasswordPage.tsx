@@ -1,4 +1,4 @@
-import { Alert, App, Button, Card, Form, Input, Typography } from 'antd';
+import { Alert, App, Button, Card, Form, Input } from 'antd';
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { RoutePaths } from '@missngoc/core';
@@ -37,18 +37,18 @@ export function ChangePasswordPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 16 }}>
+    <main className="center-screen">
       <Card style={{ width: '100%', maxWidth: 420 }}>
-        <Typography.Title level={4}>Đổi mật khẩu</Typography.Title>
+        <h1 className="page-title mb-16">Đổi mật khẩu</h1>
         {profile.mustChangePassword && (
           <Alert
             type="info"
             showIcon
-            style={{ marginBottom: 16 }}
+            className="mb-16"
             title="Bạn đang dùng mật khẩu tạm do Admin cấp. Hãy đặt mật khẩu mới trước khi bắt đầu."
           />
         )}
-        {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
+        {error && <Alert type="error" showIcon title={error} className="mb-16" />}
         <Form layout="vertical" onFinish={onFinish} requiredMark={false} size="large">
           <Form.Item name="currentPassword" label="Mật khẩu hiện tại" rules={[{ required: true, message: 'Nhập mật khẩu hiện tại' }]}>
             <Input.Password autoComplete="current-password" />
@@ -85,17 +85,17 @@ export function ChangePasswordPage() {
         </Form>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 12 }}>
           {!profile.mustChangePassword ? (
-            <Button type="link" onClick={() => navigate(-1)} style={{ padding: 0 }}>
+            <Button type="link" onClick={() => navigate(-1)} className="p-0">
               Quay lại
             </Button>
           ) : (
             <span />
           )}
-          <Button type="link" style={{ padding: 0 }} onClick={() => dispatch(loggedOut())}>
+          <Button type="link" className="p-0" onClick={() => dispatch(loggedOut())}>
             Đăng xuất
           </Button>
         </div>
       </Card>
-    </div>
+    </main>
   );
 }

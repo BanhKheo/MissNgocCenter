@@ -13,6 +13,7 @@ import {
   GradebookTemplatePutRequestDto,
   ScorePutRequestDto,
   SessionCreateRequestDto,
+  SessionGenerateRequestDto,
   SessionUpdateRequestDto,
 } from './gradebook.dto';
 import { GradebookService } from './gradebook.service';
@@ -38,6 +39,25 @@ export class GradebookController {
     const g = await this.gradebook.build(user, id, q.from, q.to);
     if (q.format !== 'xlsx') return g;
     return fileResponse(await buildGradebookWorkbook(g), `Sổ điểm - ${safeFileName(g.title)}.xlsx`);
+  }
+
+  @Get('classes/:id/sessions')
+  @RequirePermissions(...VIEW)
+  listSessions(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.gradebook.listSessions(user, id);
+  }
+
+  @Get('class-sessions/:id')
+  @RequirePermissions(...VIEW)
+  getSession(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.gradebook.getSession(user, id);
+  }
+
+  /** Tạo các buổi học theo thứ học cố định của lớp */
+  @Post('classes/:id/sessions/generate')
+  @RequirePermissions(...EDIT)
+  generateSessions(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() body: SessionGenerateRequestDto) {
+    return this.gradebook.generateSessions(user, id, body.mode, body.from, body.to);
   }
 
   @Post('classes/:id/sessions')

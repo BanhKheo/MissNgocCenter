@@ -1,15 +1,19 @@
-import { App, Card, Flex, Progress, Space, Statistic, Table, Tabs, Tag } from 'antd';
+import { CameraOutlined } from '@ant-design/icons';
+import { App, Button, Card, Flex, Space, Statistic, Table, Tabs, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PMS, RoutePaths } from '@missngoc/core';
 import { downloadBlob, errorMessage, saveBlob } from '../../api/client';
-import { useReport, useStats } from '../../api/queries';
+import { useReport } from '../../api/queries';
 import type { CellStyle, ReportGrid } from '../../api/types';
 import { ExportExcelButton } from '../../components/buttons';
+import { QueryError } from '../../components/LoadError';
 import { PageHeader } from '../../components/PageHeader';
 import { useIsMobile } from '../../hooks/useIsMobile';
 import { useCan } from '../../store';
+import { clickableRow, pressable } from '../../utils/rowProps';
+import { QuestionStats } from '../exams/QuestionStats';
 
 type GridRow = ReportGrid['rows'][number];
 
@@ -27,7 +31,6 @@ export function ReportPage() {
   const canReview = useCan(PMS.GRD_USER);
   const report = useReport(id);
   const [tab, setTab] = useState('grid');
-  const stats = useStats(id, tab === 'stats');
   const [exporting, setExporting] = useState(false);
   const g = report.data;
 
@@ -43,6 +46,7 @@ export function ReportPage() {
     }
   };
 
+  if (report.isLoadingError) return <QueryError query={report} what="bảng điểm" />;
   if (!g) return <Card loading />;
 
   const columns: ColumnsType<GridRow> = g.columns.map((c, idx) => ({
@@ -63,14 +67,22 @@ export function ReportPage() {
 
   return (
     <div>
+      <QueryError query={report} what="bảng điểm" />
       <PageHeader
         back={{ label: 'Bài kiểm tra', to: RoutePaths.examDetail(id) }}
         title={g.title}
         subtitle={g.subtitle}
-        actions={<ExportExcelButton loading={exporting} onClick={exportXlsx} />}
+        actions={
+          <>
+            <Button icon={<CameraOutlined />} onClick={() => navigate(RoutePaths.examDetail(id))}>
+              Chấm bằng ảnh
+            </Button>
+            <ExportExcelButton loading={exporting} onClick={exportXlsx} />
+          </>
+        }
       />
 
-      <Card size="small" style={{ marginBottom: 12 }}>
+      <Card size="small" className="mb-12">
         <Flex wrap gap={24}>
           <Statistic title="Đã chấm" value={s.graded} suffix={`/ ${s.total}`} />
           <Statistic title="Điểm trung bình" value={s.average ?? '—'} />
@@ -79,7 +91,7 @@ export function ReportPage() {
           {s.needsReview > 0 && <Statistic title="Cần duyệt" value={s.needsReview} />}
           {s.absent > 0 && <Statistic title="Vắng" value={s.absent} />}
         </Flex>
-        {s.needsReview > 0 && <Tag color="gold" style={{ marginTop: 8 }}>Dòng tô vàng là bài chưa duyệt xong, điểm có thể còn đổi</Tag>}
+        {s.needsReview > 0 && <Tag color="gold" className="mt-8 tag-wrap">Dòng tô vàng là bài chưa duyệt xong, điểm có thể còn đổi</Tag>}
       </Card>
 
       <Card styles={{ body: { paddingTop: 0 } }}>
@@ -91,9 +103,9 @@ export function ReportPage() {
               key: 'grid',
               label: 'Bảng điểm',
               children: isMobile ? (
-                <Space orientation="vertical" style={{ width: '100%' }}>
+                <Space orientation="vertical" className="w-full">
                   {g.rows.map((r) => (
-                    <Card key={r.key} size="small" style={css(r.style)} onClick={() => openRow(r)}>
+                    <Card key={r.key} size="small" style={css(r.style)} className="card-link" {...pressable(() => openRow(r))}>
                       <Flex justify="space-between" align="center">
                         <div>
                           <b>{r.cells.fullName?.value}</b>
@@ -101,7 +113,7 @@ export function ReportPage() {
                             {r.cells.correctCount?.value != null ? `Đúng ${r.cells.correctCount.value} câu` : r.cells.note?.value}
                           </div>
                         </div>
-                        <div style={{ textAlign: 'right' }}>
+                        <div className="text-right">
                           <div className="report-score" style={css(r.cells.score?.style)}>
                             {r.cells.score?.value ?? '—'}
                           </div>
@@ -122,7 +134,7 @@ export function ReportPage() {
                   columns={columns}
                   scroll={{ x: 'max-content' }}
                   sticky
-                  onRow={(r) => ({ onClick: () => openRow(r), style: { cursor: r.submissionId ? 'pointer' : undefined } })}
+                  onRow={(r) => clickableRow(() => openRow(r), !!r.submissionId)}
                 />
               ),
             },
@@ -130,36 +142,7 @@ export function ReportPage() {
               key: 'stats',
               label: 'Thống kê câu sai',
               children: (
-                <>
-                  {(stats.data ?? []).map((v) => (
-                    <div key={v.versionCode} style={{ marginBottom: 16 }}>
-                      {(stats.data?.length ?? 0) > 1 && <h3>{v.versionCode ? `Mã đề ${v.versionCode}` : 'Mã đề chung'} · {v.submissions} bài</h3>}
-                      <Table
-                        rowKey="q"
-                        size="small"
-                        loading={stats.isLoading}
-                        pagination={false}
-                        dataSource={[...v.questions].sort((a, b) => (a.correctRate ?? 1) - (b.correctRate ?? 1))}
-                        columns={[
-                          { title: 'Câu', dataIndex: 'q', width: 60 },
-                          { title: 'Đáp án', dataIndex: 'correct', width: 80, render: (c: string[]) => c.join(', ') },
-                          {
-                            title: '% đúng',
-                            dataIndex: 'correctRate',
-                            render: (r: number | null) =>
-                              r === null ? '—' : <Progress percent={Math.round(r * 100)} size="small" status={r < 0.5 ? 'exception' : 'normal'} />,
-                          },
-                          {
-                            title: 'Sai nhiều nhất',
-                            dataIndex: 'topWrong',
-                            render: (t: { choice: string; count: number } | null) => (t ? `${t.choice} (${t.count} bài)` : ''),
-                          },
-                        ]}
-                      />
-                    </div>
-                  ))}
-                  <p className="muted">Sắp xếp từ câu nhiều học sinh sai nhất. Chỉ tính bài đã chấm.</p>
-                </>
+                <QuestionStats examId={id} enabled={tab === 'stats'} />
               ),
             },
           ]}

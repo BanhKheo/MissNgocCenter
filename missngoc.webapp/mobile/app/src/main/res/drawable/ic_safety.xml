@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ant Design Icons (MIT), @ant-design/icons-svg outlined/safety.svg. Converted, not redrawn. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <group android:translateX="-0" android:translateY="-0">
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M 512 64 L 128 192 v 384 c 0 212.1 171.9 384 384 384 s 384 -171.9 384 -384 V 192 L 512 64 z m 312 512 c 0 172.3 -139.7 312 -312 312 S 200 748.3 200 576 V 246 l 312 -110 312 110 v 330 z" />
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M 378.4 475.1 a 35.91 35.91 0 0 0 -50.9 0 35.91 35.91 0 0 0 0 50.9 l 129.4 129.4 2.1 2.1 a 33.98 33.98 0 0 0 48.1 0 L 730.6 434 a 33.98 33.98 0 0 0 0 -48.1 l -2.8 -2.8 a 33.98 33.98 0 0 0 -48.1 0 L 483 579.7 378.4 475.1 z" />
+    </group>
+</vector>

@@ -20,3 +20,9 @@ poc-results/
 # ExamDSL
 __pycache__/
 missngoc.dsl/build/
+
+# Personal files at the repo root (lesson PDFs, phone photos); docs keep their images in missngoc.docs/images
+/*.jpg
+/*.jpeg
+/*.png
+/*.pdf

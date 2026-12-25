@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ant Design Icons (MIT), @ant-design/icons-svg outlined/eye.svg. Converted, not redrawn. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="896"
+    android:viewportHeight="896">
+    <group android:translateX="-64" android:translateY="-64">
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M 942.2 486.2 C 847.4 286.5 704.1 186 512 186 c -192.2 0 -335.4 100.5 -430.2 300.3 a 60.3 60.3 0 0 0 0 51.5 C 176.6 737.5 319.9 838 512 838 c 192.2 0 335.4 -100.5 430.2 -300.3 7.7 -16.2 7.7 -35 0 -51.5 z M 512 766 c -161.3 0 -279.4 -81.8 -362.7 -254 C 232.6 339.8 350.7 258 512 258 c 161.3 0 279.4 81.8 362.7 254 C 791.5 684.2 673.4 766 512 766 z m -4 -430 c -97.2 0 -176 78.8 -176 176 s 78.8 176 176 176 176 -78.8 176 -176 -78.8 -176 -176 -176 z m 0 288 c -61.9 0 -112 -50.1 -112 -112 s 50.1 -112 112 -112 112 50.1 112 112 -50.1 112 -112 112 z" />
+    </group>
+</vector>

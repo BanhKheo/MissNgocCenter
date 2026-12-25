@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ant Design Icons (MIT), @ant-design/icons-svg outlined/check.svg. Converted, not redrawn. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="896"
+    android:viewportHeight="896">
+    <group android:translateX="-64" android:translateY="-64">
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M 912 190 h -69.9 c -9.8 0 -19.1 4.5 -25.1 12.2 L 404.7 724.5 207 474 a 32 32 0 0 0 -25.1 -12.2 H 112 c -6.7 0 -10.4 7.7 -6.3 12.9 l 273.9 347 c 12.8 16.2 37.4 16.2 50.3 0 l 488.4 -618.9 c 4.1 -5.1 .4 -12.8 -6.3 -12.8 z" />
+    </group>
+</vector>

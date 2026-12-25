@@ -62,8 +62,13 @@ export interface RoleDetail {
 
 export interface ClassRow {
   id: string;
+  code: string | null;
   name: string;
   level: string | null;
+  /** Thứ học: 1 = thứ 2 ... 7 = chủ nhật */
+  scheduleDays: number[];
+  scheduleStart: string | null;
+  scheduleEnd: string | null;
   status: 'ACTIVE' | 'ARCHIVED';
   startDate: string | null;
   endDate: string | null;
@@ -79,6 +84,40 @@ export interface StudentRow {
   dob: string | null;
   parentPhone: string | null;
   joinedAt: string;
+  /** Có giá trị khi học sinh đã nghỉ hoặc chuyển lớp (chỉ có khi hỏi kèm includeLeft) */
+  leftAt?: string | null;
+}
+
+export interface SessionRow {
+  id: string;
+  date: string;
+  note: string | null;
+  /** Số thứ tự buổi trong cả khoá, tính từ 1 */
+  number: number;
+  attendanceCount: number;
+  /** Bài kiểm tra gắn với buổi này */
+  exams: { id: string; title: string }[];
+}
+
+export interface SessionDetail {
+  id: string;
+  classId: string;
+  className: string;
+  date: string;
+  note: string | null;
+  number: number;
+  total: number;
+  /** Bài kiểm tra gắn với buổi: điểm hiện thành cột trong trang điểm danh */
+  exams: { id: string; title: string; maxScore: number; gradingMode: GradingMode }[];
+  students: {
+    studentId: string;
+    studentCode: string;
+    fullName: string;
+    status: string | null;
+    homework: string | null;
+    /** Theo id bài kiểm tra */
+    scores: Record<string, { status: SubmissionStatus; score: number | null }>;
+  }[];
 }
 
 export type StatusCounts = Record<SubmissionStatus, number> & { total: number };
@@ -93,10 +132,14 @@ export interface ExamRow {
   weight: number | null;
   /** Hệ số dùng khi tính điểm trung bình */
   effectiveWeight: number;
+  /** Buổi học gắn với bài */
+  session: { id: string; date: string } | null;
   questionCount: number;
   options: string;
   maxScore: number;
   layoutHint: string | null;
+  /** Các phần của đề khi đáp án nhập bằng AI */
+  structure: ExamPart[] | null;
   status: 'OPEN' | 'ARCHIVED';
   class: { id: string; name: string };
   answerKeys: { versionCode: string; itemCount: number; complete: boolean }[];
@@ -122,6 +165,10 @@ export interface SubmissionRow {
   uncertainCount: number;
   nameMismatch: boolean;
   lastError: string | null;
+  /** Tên đăng nhập người đã duyệt lại câu của bài */
+  reviewedBy: string | null;
+  /** Mã điểm danh ở buổi học gắn với bài; null nếu chưa điểm danh hoặc bài không gắn buổi */
+  attendance: string | null;
 }
 
 export interface SubmissionDetail {
@@ -348,4 +395,128 @@ export interface Gradebook {
   lowScore: GradebookTemplate['lowScore'];
   scoreColumnFill: string;
   averageDecimals: number;
+}
+
+
+// ───── Góp ý & báo lỗi ─────
+
+export type FeedbackType = 'BUG' | 'SUGGESTION';
+export type FeedbackStatus = 'NEW' | 'IN_PROGRESS' | 'DONE' | 'REJECTED';
+
+export const FEEDBACK_TYPE_LABEL: Record<FeedbackType, string> = { BUG: 'Báo lỗi', SUGGESTION: 'Đề xuất' };
+export const FEEDBACK_STATUS_LABEL: Record<FeedbackStatus, string> = {
+  NEW: 'Mới gửi',
+  IN_PROGRESS: 'Đang xử lý',
+  DONE: 'Đã xong',
+  REJECTED: 'Không xử lý',
+};
+
+export interface FeedbackRow {
+  id: string;
+  type: FeedbackType;
+  title: string;
+  content: string;
+  status: FeedbackStatus;
+  author: { id: string; fullName: string };
+  imageCount: number;
+  replyCount: number;
+  createdAt: string;
+  lastReplyAt: string | null;
+  /** Quản trị đã phản hồi mà người gửi chưa xem */
+  unread: boolean;
+}
+
+export interface FeedbackList extends Paged<FeedbackRow> {
+  unreadCount: number;
+}
+
+export interface FeedbackDetail {
+  id: string;
+  type: FeedbackType;
+  title: string;
+  content: string;
+  status: FeedbackStatus;
+  author: { id: string; fullName: string };
+  createdAt: string;
+  lastReplyAt: string | null;
+  canReply: boolean;
+  images: { id: string }[];
+  replies: { id: string; content: string; createdAt: string; author: { id: string; fullName: string }; fromAuthor: boolean }[];
+}
+
+// ───── Trợ lý AI ─────
+
+export interface AiStatus {
+  enabled: boolean;
+  paused: boolean;
+  engine: 'claude' | 'gemini' | 'mock';
+}
+
+export interface AiUsage {
+  month: string;
+  enabled: boolean;
+  budgetUsd: number;
+  spentUsd: number;
+  percent: number | null;
+  paused: boolean;
+  calls: number;
+  chatQuestions: number;
+  activeUsers: number;
+  errors: number;
+  byUser: { userId: string | null; fullName: string; questions: number; calls: number; costUsd: number }[];
+  byFeature: { feature: string; label: string; calls: number; errors: number; costUsd: number }[];
+  byDay: { date: string; calls: number; costUsd: number }[];
+}
+
+export interface AiSettings {
+  enabled: boolean;
+  monthlyBudgetUsd: number;
+  assistantEngine: 'claude' | 'gemini' | 'mock';
+  gradingEngine: string;
+}
+
+export interface AiTestResult {
+  ok: boolean;
+  engine: string;
+  model: string | null;
+  mock: boolean;
+  error?: string;
+}
+
+
+// ───── Soạn đáp án bằng AI ─────
+
+/** Một phần của đề (nhập từ bảng Cấu trúc). from/to là số câu in trên giấy; firstQ/lastQ là số câu hệ thống đánh liên tục. */
+export interface ExamPart {
+  name: string;
+  kind: QuestionKind;
+  from: number;
+  to: number;
+  points: number;
+  readAt: string;
+  ignoreAccents: boolean;
+  boxWins: boolean;
+  firstQ: number;
+  lastQ: number;
+}
+
+export interface AiTables {
+  info?: string[][];
+  structure?: string[][];
+  answers?: string[][];
+}
+
+export interface AiAnswerResult {
+  info: { title: string | null; maxScore: number; pages: number; sheetType: string; options: string };
+  parts: ExamPart[];
+  questionCount: number;
+  keys: { versionCode: string; items: { q: number; kind: QuestionKind; correct: string[]; points: number }[] }[];
+  layoutHint: string;
+  errors: string[];
+  warnings: string[];
+}
+
+export interface AiAnswerPreview {
+  tables: AiTables;
+  result: AiAnswerResult;
 }

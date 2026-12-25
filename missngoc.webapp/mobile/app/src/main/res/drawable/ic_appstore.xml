@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ant Design Icons (MIT), @ant-design/icons-svg outlined/appstore.svg. Converted, not redrawn. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="896"
+    android:viewportHeight="896">
+    <group android:translateX="-64" android:translateY="-64">
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M 464 144 H 160 c -8.8 0 -16 7.2 -16 16 v 304 c 0 8.8 7.2 16 16 16 h 304 c 8.8 0 16 -7.2 16 -16 V 160 c 0 -8.8 -7.2 -16 -16 -16 z m -52 268 H 212 V 212 h 200 v 200 z m 452 -268 H 560 c -8.8 0 -16 7.2 -16 16 v 304 c 0 8.8 7.2 16 16 16 h 304 c 8.8 0 16 -7.2 16 -16 V 160 c 0 -8.8 -7.2 -16 -16 -16 z m -52 268 H 612 V 212 h 200 v 200 z M 464 544 H 160 c -8.8 0 -16 7.2 -16 16 v 304 c 0 8.8 7.2 16 16 16 h 304 c 8.8 0 16 -7.2 16 -16 V 560 c 0 -8.8 -7.2 -16 -16 -16 z m -52 268 H 212 V 612 h 200 v 200 z m 452 -268 H 560 c -8.8 0 -16 7.2 -16 16 v 304 c 0 8.8 7.2 16 16 16 h 304 c 8.8 0 16 -7.2 16 -16 V 560 c 0 -8.8 -7.2 -16 -16 -16 z m -52 268 H 612 V 612 h 200 v 200 z" />
+    </group>
+</vector>

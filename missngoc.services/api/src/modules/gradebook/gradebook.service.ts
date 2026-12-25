@@ -17,6 +17,12 @@ export interface AttendanceInput {
 }
 
 const toDate = (s: string) => new Date(`${s}T00:00:00.000Z`);
+const DAY_MS = 24 * 3600 * 1000;
+/** Hôm nay theo giờ Việt Nam, đầu ngày, cùng dạng với cột date của buổi học */
+const todayVietnam = () => {
+  const t = new Date(Date.now() + 7 * 3600 * 1000);
+  return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()));
+};
 const pad = (n: number) => String(n).padStart(2, '0');
 const ddmm = (d: Date) => `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}`;
 
@@ -253,6 +259,112 @@ export class GradebookService {
       );
     });
     return { examId, studentId, status, score: status === 'GRADED' ? body.score : null };
+  }
+
+  /** Các buổi học của lớp theo ngày, kèm số học sinh đã điểm danh. Số thứ tự buổi tính trên cả khoá */
+  async listSessions(user: AuthUser, classId: string) {
+    await this.access.assertClass(user, classId);
+    const sessions = await this.prisma.classSession.findMany({
+      where: { classId },
+      orderBy: { date: 'asc' },
+      include: {
+        _count: { select: { attendances: true } },
+        exams: { where: { status: 'OPEN' }, select: { id: true, title: true }, orderBy: { createdAt: 'asc' } },
+      },
+    });
+    return sessions.map((s, i) => ({ id: s.id, date: s.date, note: s.note, number: i + 1, attendanceCount: s._count.attendances, exams: s.exams }));
+  }
+
+  /** Một buổi học và điểm danh, bài tập của từng học sinh đang học trong lớp, kèm điểm các bài kiểm tra gắn với buổi */
+  async getSession(user: AuthUser, sessionId: string) {
+    const s = await this.assertSession(user, sessionId);
+    const [cls, number, total, enrollments, attendances, exams] = await Promise.all([
+      this.prisma.class.findUniqueOrThrow({ where: { id: s.classId }, select: { id: true, name: true } }),
+      this.prisma.classSession.count({ where: { classId: s.classId, date: { lte: s.date } } }),
+      this.prisma.classSession.count({ where: { classId: s.classId } }),
+      this.prisma.enrollment.findMany({ where: { classId: s.classId, leftAt: null }, include: { student: true } }),
+      this.prisma.attendance.findMany({ where: { sessionId } }),
+      this.prisma.exam.findMany({
+        where: { sessionId, status: 'OPEN' },
+        orderBy: { createdAt: 'asc' },
+        select: {
+          id: true,
+          title: true,
+          maxScore: true,
+          gradingMode: true,
+          submissions: { select: { studentId: true, status: true, result: { select: { score: true } } } },
+        },
+      }),
+    ]);
+    const byStudent = new Map(attendances.map((a) => [a.studentId, a]));
+    // Điểm của từng học sinh theo bài: score null khi chưa chấm; absent khi bài ghi vắng
+    const scoreOf = (studentId: string) =>
+      Object.fromEntries(
+        exams.map((e) => {
+          const sub = e.submissions.find((x) => x.studentId === studentId);
+          return [e.id, { status: (sub?.status ?? 'NO_IMAGE') as SubmissionStatus, score: sub?.result ? Number(sub.result.score) : null }];
+        }),
+      );
+    const students = enrollments
+      .map((e) => ({
+        studentId: e.studentId,
+        studentCode: e.student.studentCode,
+        fullName: e.student.fullName,
+        status: byStudent.get(e.studentId)?.status ?? null,
+        homework: byStudent.get(e.studentId)?.homework ?? null,
+        scores: scoreOf(e.studentId),
+      }))
+      .sort((a, b) => compareVietnameseNames(a.fullName, b.fullName));
+    return {
+      id: s.id,
+      classId: cls.id,
+      className: cls.name,
+      date: s.date,
+      note: s.note,
+      number,
+      total,
+      exams: exams.map((e) => ({ id: e.id, title: e.title, maxScore: Number(e.maxScore), gradingMode: e.gradingMode as GradingMode })),
+      students,
+    };
+  }
+
+  /**
+   * Tạo các buổi học theo lịch cố định của lớp (thứ học trong tuần), bỏ qua ngày đã có buổi.
+   * mode "sync": trước đó xoá các buổi sắp tới chưa điểm danh mà không rơi vào thứ học mới.
+   * Không truyền ngày: từ hôm nay (hoặc ngày bắt đầu lớp nếu muộn hơn) đến ngày kết thúc lớp, hoặc 12 tuần.
+   */
+  async generateSessions(user: AuthUser, classId: string, mode: 'create' | 'sync', fromStr?: string, toStr?: string) {
+    const cls = await this.access.assertClass(user, classId);
+    if (cls.status !== 'ACTIVE') throw new BadRequestException('Lớp đã lưu trữ');
+    if (cls.scheduleDays.length === 0) throw new BadRequestException('Lớp chưa có lịch học. Chọn thứ học rồi bấm Lưu lịch');
+
+    const today = todayVietnam();
+    let from = fromStr ? toDate(fromStr) : today;
+    if (!fromStr && cls.startDate && cls.startDate > from) from = cls.startDate;
+    const to = toStr ? toDate(toStr) : (cls.endDate ?? new Date(from.getTime() + 84 * DAY_MS));
+    if (to < from) throw new BadRequestException('Ngày kết thúc phải sau ngày bắt đầu');
+    if ((to.getTime() - from.getTime()) / DAY_MS > 366) throw new BadRequestException('Mỗi lần chỉ tạo tối đa 1 năm');
+
+    const days = new Set(cls.scheduleDays);
+    const wanted: Date[] = [];
+    for (let d = from; d <= to; d = new Date(d.getTime() + DAY_MS)) {
+      if (days.has(d.getUTCDay() || 7)) wanted.push(d);
+    }
+
+    let removed = 0;
+    if (mode === 'sync') {
+      const stale = await this.prisma.classSession.findMany({
+        where: { classId, date: { gte: from > today ? from : today, lte: to }, attendances: { none: {} } },
+      });
+      const staleIds = stale.filter((s) => !days.has(s.date.getUTCDay() || 7)).map((s) => s.id);
+      if (staleIds.length > 0) {
+        await this.prisma.classSession.deleteMany({ where: { id: { in: staleIds } } });
+        removed = staleIds.length;
+      }
+    }
+    const res = await this.prisma.classSession.createMany({ data: wanted.map((date) => ({ classId, date })), skipDuplicates: true });
+    await this.audit.log({ actorId: user.id, action: 'session.generate', entity: 'class', entityId: classId, after: { mode, from: fromStr, to: toStr, created: res.count, removed } });
+    return { created: res.count, removed };
   }
 
   private async assertSession(user: AuthUser, sessionId: string) {

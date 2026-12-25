@@ -1,11 +1,16 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { del, get, patch, post, put } from './client';
 import type {
+  AiSettings,
+  AiStatus,
+  AiUsage,
   AnswerKeyGrid,
   AssessmentCategory,
   AuditLogRow,
   ClassRow,
   ExamRow,
+  FeedbackDetail,
+  FeedbackList,
   Gradebook,
   GradebookTemplate,
   GradingRunProgress,
@@ -17,6 +22,8 @@ import type {
   ReportTemplateConfig,
   RoleDetail,
   RoleRow,
+  SessionDetail,
+  SessionRow,
   StudentRow,
   SubmissionDetail,
   SubmissionRow,
@@ -28,6 +35,8 @@ export const qk = {
   classOptions: ['classes', 'options'] as const,
   class: (id: string) => ['classes', id] as const,
   students: (classId: string) => ['classes', classId, 'students'] as const,
+  sessions: (classId: string) => ['classes', classId, 'sessions'] as const,
+  session: (sessionId: string) => ['class-sessions', sessionId] as const,
   exams: (params?: object) => ['exams', params ?? {}] as const,
   exam: (id: string) => ['exams', id] as const,
   answerKeys: (examId: string) => ['exams', examId, 'answer-keys'] as const,
@@ -47,22 +56,37 @@ export const qk = {
   gradebook: (classId: string, params?: object) => ['classes', classId, 'gradebook', params ?? {}] as const,
   categories: ['assessment-categories'] as const,
   gradebookTemplate: ['gradebook-template'] as const,
+  feedback: (params?: object) => ['feedback', params ?? {}] as const,
+  feedbackItem: (id: string) => ['feedback', 'item', id] as const,
+  feedbackUnread: ['feedback', 'unread'] as const,
+  aiStatus: ['ai', 'status'] as const,
+  aiUsage: (month?: string) => ['ai', 'usage', month ?? 'current'] as const,
+  aiSettings: ['ai', 'settings'] as const,
 };
 
 // ───── Lớp, học sinh ─────
-export const useClasses = (params: { page: number; pageSize: number; keyword?: string; status?: string }) =>
-  useQuery({ queryKey: qk.classes(params), queryFn: () => get<Paged<ClassRow>>('/classes', { params }), placeholderData: keepPreviousData });
+export const useClasses = (
+  params: { page: number; pageSize: number; keyword?: string; status?: string; teacherId?: string; todayOnly?: boolean },
+  enabled = true,
+) =>
+  useQuery({ queryKey: qk.classes(params), queryFn: () => get<Paged<ClassRow>>('/classes', { params }), placeholderData: keepPreviousData, enabled });
 
 export const useClassOptions = () => useQuery({ queryKey: qk.classOptions, queryFn: () => get<Option[]>('/classes/options') });
 
 export const useClass = (id: string) => useQuery({ queryKey: qk.class(id), queryFn: () => get<ClassRow>(`/classes/${id}`) });
 
-export const useStudents = (classId: string | undefined) =>
+export const useStudents = (classId: string | undefined, includeLeft = false) =>
   useQuery({
-    queryKey: qk.students(classId ?? ''),
-    queryFn: () => get<StudentRow[]>(`/classes/${classId}/students`),
+    queryKey: [...qk.students(classId ?? ''), { includeLeft }],
+    queryFn: () => get<StudentRow[]>(`/classes/${classId}/students`, { params: includeLeft ? { includeLeft: true } : undefined }),
     enabled: !!classId,
   });
+
+export const useSessions = (classId: string | undefined) =>
+  useQuery({ queryKey: qk.sessions(classId ?? ''), queryFn: () => get<SessionRow[]>(`/classes/${classId}/sessions`), enabled: !!classId });
+
+export const useSession = (sessionId: string | undefined) =>
+  useQuery({ queryKey: qk.session(sessionId ?? ''), queryFn: () => get<SessionDetail>(`/class-sessions/${sessionId}`), enabled: !!sessionId });
 
 // ───── Bài kiểm tra ─────
 export const useExams = (params: { page: number; pageSize: number; classId?: string; keyword?: string; status?: string }, enabled = true) =>
@@ -147,6 +171,25 @@ export const useCategories = () => useQuery({ queryKey: qk.categories, queryFn: 
 
 export const useGradebookTemplate = () =>
   useQuery({ queryKey: qk.gradebookTemplate, queryFn: () => get<GradebookTemplate>('/gradebook-template') });
+
+// ───── Góp ý & báo lỗi ─────
+export const useFeedback = (params: { page: number; pageSize: number; scope: 'mine' | 'all'; keyword?: string; status?: string; type?: string }) =>
+  useQuery({ queryKey: qk.feedback(params), queryFn: () => get<FeedbackList>('/feedback', { params }), placeholderData: keepPreviousData });
+
+export const useFeedbackItem = (id: string | null) =>
+  useQuery({ queryKey: qk.feedbackItem(id ?? ''), queryFn: () => get<FeedbackDetail>(`/feedback/${id}`), enabled: !!id });
+
+/** Số góp ý của mình có phản hồi chưa xem, cho chấm đỏ trên menu */
+export const useFeedbackUnread = () =>
+  useQuery({ queryKey: qk.feedbackUnread, queryFn: () => get<{ count: number }>('/feedback/unread-count'), refetchInterval: 60_000 });
+
+// ───── Trợ lý AI ─────
+export const useAiStatus = () => useQuery({ queryKey: qk.aiStatus, queryFn: () => get<AiStatus>('/assistant/status'), staleTime: 30_000 });
+
+export const useAiUsage = (month?: string) =>
+  useQuery({ queryKey: qk.aiUsage(month), queryFn: () => get<AiUsage>('/ai/usage', { params: { month } }), placeholderData: keepPreviousData });
+
+export const useAiSettings = () => useQuery({ queryKey: qk.aiSettings, queryFn: () => get<AiSettings>('/ai/settings') });
 
 /** Mutation dùng chung: gọi API rồi làm mới các query liên quan */
 export function useApiMutation<TVars, TResult = unknown>(

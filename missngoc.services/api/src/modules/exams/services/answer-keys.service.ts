@@ -89,6 +89,26 @@ export class AnswerKeysService {
     return { saved: true, ...res, keys: await this.list(actor, examId) };
   }
 
+  /**
+   * Lưu đáp án mọi mã đề cùng thông tin bài (thang điểm, số câu, bộ lựa chọn, cách đọc phiếu, các phần của đề) trong một giao dịch.
+   * Dùng cho "Soạn đáp án bằng AI": đáp án và cấu trúc đề phải đổi cùng lúc, không để bài ở trạng thái nửa vời.
+   */
+  async replaceAll(
+    actor: AuthUser,
+    examId: string,
+    input: {
+      keys: KeyInput[];
+      exam: { maxScore: number; options: string; questionCount: number; layoutHint: string; structure: Prisma.InputJsonValue };
+    },
+  ) {
+    await this.access.assertExam(actor, examId);
+    const res = await this.prisma.$transaction(async (tx) => {
+      await tx.exam.update({ where: { id: examId }, data: input.exam });
+      return this.save(tx, actor, examId, input.keys);
+    }, { timeout: 60_000 });
+    return { ...res, keys: await this.list(actor, examId) };
+  }
+
   async remove(actor: AuthUser, examId: string, versionParam: string) {
     await this.access.assertExam(actor, examId);
     const versionCode = versionFromParam(versionParam);

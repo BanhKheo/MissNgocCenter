@@ -1,48 +1,52 @@
 package com.missngoc.mobile
 
+import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
-import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
-import androidx.navigation.NavController
-import androidx.navigation.fragment.NavHostFragment
-import androidx.navigation.navOptions
-import androidx.navigation.ui.AppBarConfiguration
-import androidx.navigation.ui.navigateUp
-import androidx.navigation.ui.setupActionBarWithNavController
-import com.missngoc.mobile.databinding.ActivityMainBinding
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
+import androidx.compose.runtime.CompositionLocalProvider
+import com.missngoc.mobile.core.designsystem.LocalWindowSizeClass
+import com.missngoc.mobile.core.navigation.parseAppLink
+import com.missngoc.mobile.core.designsystem.theme.MissNgocTheme
+import com.missngoc.mobile.feature.shell.MissNgocApp
 
-/** Single activity; every screen is a Fragment in nav_graph.xml. */
-class MainActivity : AppCompatActivity() {
-    private lateinit var binding: ActivityMainBinding
-    private lateinit var navController: NavController
-    private lateinit var appBarConfiguration: AppBarConfiguration
-
+/**
+ * The only activity: Jetpack Compose from here on. The window size class is computed once and passed down, so
+ * layouts follow the window, not the orientation (which is never locked).
+ */
+class MainActivity : ComponentActivity() {
+    @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        binding = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-        setSupportActionBar(binding.toolbar)
-
-        val navHost = supportFragmentManager.findFragmentById(R.id.nav_host) as NavHostFragment
-        navController = navHost.navController
-        appBarConfiguration = AppBarConfiguration(
-            setOf(R.id.loginFragment, R.id.changePasswordFragment, R.id.classListFragment)
+        // Light only: dark icons on the paper; Login switches them to light over its ink header
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
         )
-        setupActionBarWithNavController(navController, appBarConfiguration)
-
-        val session = appContainer.session
-        session.expired.observe(this) { expired ->
-            if (!expired) return@observe
-            session.handled()
-            if (navController.currentDestination?.id != R.id.loginFragment) {
-                Toast.makeText(this, R.string.session_expired, Toast.LENGTH_LONG).show()
-                navController.navigate(R.id.loginFragment, null, navOptions {
-                    popUpTo(R.id.nav_graph) { inclusive = true }
-                })
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) openLink(intent)
+        setContent {
+            val windowSize = calculateWindowSizeClass(this)
+            MissNgocTheme {
+                CompositionLocalProvider(LocalWindowSizeClass provides windowSize) {
+                    MissNgocApp()
+                }
             }
         }
     }
 
-    override fun onSupportNavigateUp(): Boolean =
-        navController.navigateUp(appBarConfiguration) || super.onSupportNavigateUp()
+    /** singleTop: a notification tapped while the app is open arrives here. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openLink(intent)
+    }
+
+    /** `missngoc://app/…` from a notification; the shell opens it once signed in. */
+    private fun openLink(intent: Intent?) {                                                          
+        parseAppLink(intent?.dataString)?.let(appContainer.links::open)
+    }
 }

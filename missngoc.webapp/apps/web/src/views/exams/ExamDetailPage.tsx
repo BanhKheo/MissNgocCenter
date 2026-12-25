@@ -1,78 +1,52 @@
-import { BookOutlined, CameraOutlined, CodeOutlined, DeleteOutlined, FormOutlined, TableOutlined } from '@ant-design/icons';
+import { BookOutlined, CodeOutlined, DownOutlined, EditOutlined, FileExcelOutlined, SettingOutlined } from '@ant-design/icons';
 import { useQueryClient } from '@tanstack/react-query';
-import { App, Button, Card, Col, Descriptions, Flex, Row, Statistic, Table, Tag } from 'antd';
+import { App, Button, Card, Descriptions, Dropdown, Tabs, Tag } from 'antd';
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { DEFAULT_VERSION_URL_PARAM, GRADING_MODE_LABEL, PMS, RoutePaths, SUBMISSION_STATUS_LABEL, type SubmissionStatus } from '@missngoc/core';
-import { del, errorMessage, patch } from '../../api/client';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { GRADING_MODE_LABEL, PMS, RoutePaths } from '@missngoc/core';
+import { downloadBlob, errorMessage, patch, saveBlob } from '../../api/client';
 import { qk, useAnswerKeys, useExam, useSubmissions } from '../../api/queries';
-import type { AnswerKeyGrid, SubmissionRow } from '../../api/types';
-import { ArchiveButton, EditButton, ImportExcelButton, RowAction } from '../../components/buttons';
+import type { AnswerKeyGrid } from '../../api/types';
+import { VIEW_REPORT } from '../../auth/permissions';
+import { ImportExcelButton } from '../../components/buttons';
 import { ImportModal } from '../../components/ImportModal';
+import { QueryError } from '../../components/LoadError';
 import { PageHeader } from '../../components/PageHeader';
-import { StatusTag } from '../../components/StatusTag';
-import { useIsMobile } from '../../hooks/useIsMobile';
+import { SparkIcon } from '../../components/SparkIcon';
 import { useCan } from '../../store';
 import { formatDate } from '../../utils/format';
-import { AnswerKeyEditor } from './AnswerKeyEditor';
+import { AiAnswerModal } from './AiAnswerModal';
+import { AnswerKeyPanel } from './AnswerKeyPanel';
 import { ExamFormModal } from './ExamFormModal';
-import { keyStatus } from './ExamListPage';
-import { GeneratePanel } from './GeneratePanel';
-
-const COUNT_ORDER: SubmissionStatus[] = ['NO_IMAGE', 'UPLOADED', 'QUEUED', 'PROCESSING', 'NEEDS_REVIEW', 'GRADED', 'FAILED', 'ABSENT'];
-
-/** Lưới đáp án để dò lại với đáp án giấy (bản xem trước khi import) */
-export function KeyPreview({ keys }: { keys: AnswerKeyGrid[] }) {
-  return (
-    <Card size="small" title="Dò lại với đáp án giấy trước khi lưu" style={{ marginBottom: 8 }}>
-      {keys.map((k) => (
-        <div key={k.versionCode} style={{ marginBottom: 8 }}>
-          <b>{k.versionCode ? `Mã đề ${k.versionCode}` : 'Mã đề chung'}</b>
-          <div className="key-preview">
-            {k.items.map((it) => (
-              <span key={it.q}>
-                {it.q}-{it.correct.join('/')}
-              </span>
-            ))}
-          </div>
-        </div>
-      ))}
-    </Card>
-  );
-}
+import { KeyPreview } from './KeyPreview';
+import { keyStatus } from './keyStatus';
+import { QuestionStats } from './QuestionStats';
+import { SubmissionsTab } from './SubmissionsTab';
 
 export function ExamDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const { message } = App.useApp();
   const queryClient = useQueryClient();
-  const isMobile = useIsMobile();
   const canExam = useCan(PMS.EXAM_AD);
   const canGrade = useCan(PMS.GRD_USER);
   const canAtt = useCan(PMS.ATT_USER);
-  const canReport = useCan(PMS.RPT_AD, PMS.RPT_USER);
+  const canReport = useCan(...VIEW_REPORT);
   const exam = useExam(id);
   const keys = useAnswerKeys(id, canExam || canGrade);
   const subs = useSubmissions(id);
-  const [editKeys, setEditKeys] = useState(false);
+  const [tab, setTab] = useState('subs');
   const [importKeys, setImportKeys] = useState(false);
+  const [aiAnswer, setAiAnswer] = useState(false);
   const [editExam, setEditExam] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: qk.exam(id) });
     void queryClient.invalidateQueries({ queryKey: qk.answerKeys(id) });
     void queryClient.invalidateQueries({ queryKey: qk.submissions(id) });
     void queryClient.invalidateQueries({ queryKey: qk.report(id) });
-  };
-
-  const deleteKey = async (code: string) => {
-    try {
-      await del(`/exams/${id}/answer-keys/${code || DEFAULT_VERSION_URL_PARAM}`);
-      message.success('Đã xoá đáp án');
-      refresh();
-    } catch (err) {
-      message.error(errorMessage(err));
-    }
+    void queryClient.invalidateQueries({ queryKey: qk.stats(id) });
   };
 
   const toggleArchive = async () => {
@@ -84,155 +58,134 @@ export function ExamDetailPage() {
     }
   };
 
+  const exportXlsx = async () => {
+    setExporting(true);
+    try {
+      const { blob, fileName } = await downloadBlob(`/exams/${id}/report?format=xlsx`);
+      saveBlob(blob, fileName ?? 'bang-diem.xlsx');
+    } catch (err) {
+      message.error(errorMessage(err));
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const e = exam.data;
+  if (exam.isLoadingError) return <QueryError query={[exam, subs]} what="bài kiểm tra" />;
   if (!e) return <Card loading />;
-  const needsReview = (subs.data ?? []).filter((s) => s.status === 'NEEDS_REVIEW');
   const manual = e.gradingMode === 'MANUAL';
   // Bài nhập điểm tay: giáo viên có quyền điểm danh cũng sửa được
   const canEditExam = canExam || (manual && canAtt);
+  const gradedTotal = `${e.counts.GRADED}/${e.counts.total}`;
+
+  // Bài nhập điểm tay không có đáp án: chỉ hiện thông tin bài
+  const infoTab = (
+    <Descriptions size="small" column={1}>
+      <Descriptions.Item label="Cách chấm">{GRADING_MODE_LABEL[e.gradingMode]}</Descriptions.Item>
+      <Descriptions.Item label="Thang điểm">{e.maxScore}</Descriptions.Item>
+      {!manual && <Descriptions.Item label="Đáp án">{keyStatus(e)}</Descriptions.Item>}
+    </Descriptions>
+  );
+
+  const answersTab = keys.data ? (
+    <AnswerKeyPanel
+      exam={e}
+      keys={keys.data}
+      canEdit={canExam}
+      onSaved={refresh}
+      actions={
+        <>
+          <Button icon={<SparkIcon />} onClick={() => setAiAnswer(true)}>
+            Soạn đáp án bằng AI
+          </Button>
+          <ImportExcelButton onClick={() => setImportKeys(true)} />
+          <Button icon={<CodeOutlined />} onClick={() => navigate(RoutePaths.examDsl(id))}>
+            Soạn bằng ExamDSL
+          </Button>
+        </>
+      }
+    />
+  ) : (
+    <Card loading variant="borderless" />
+  );
+
+  const submissionsTab = <SubmissionsTab exam={e} rows={subs.data ?? []} loading={subs.isLoading} onChanged={refresh} />;
+
+  const items = manual
+    ? [
+        { key: 'subs', label: 'Điểm', children: submissionsTab },
+        { key: 'info', label: 'Thông tin', children: infoTab },
+      ]
+    : [
+        { key: 'subs', label: `Bài làm (${gradedTotal})`, children: submissionsTab },
+        { key: 'keys', label: 'Đáp án', children: answersTab },
+        { key: 'stats', label: 'Thống kê câu sai', children: <QuestionStats examId={id} enabled={tab === 'stats'} /> },
+      ];
 
   return (
     <div>
+      <QueryError query={[exam, subs]} what="bài kiểm tra" />
       <PageHeader
-        back={{ label: 'Bài kiểm tra', to: RoutePaths.exams }}
-        title={e.title}
+        parents={[
+          { label: 'Quản lý lớp học', to: RoutePaths.classes },
+          { label: e.class.name, to: RoutePaths.classDetail(e.class.id) },
+        ]}
+        back={{ label: e.title, to: RoutePaths.classDetail(e.class.id) }}
+        title={manual ? 'Nhập điểm' : 'Chấm bằng ảnh'}
         tags={e.status === 'ARCHIVED' && <Tag>Đã lưu trữ</Tag>}
         subtitle={
           <>
-            <a onClick={() => navigate(RoutePaths.classDetail(e.class.id))}>{e.class.name}</a> · {formatDate(e.examDate)}
+            {[
+              e.title,
+              `Ngày kiểm tra ${formatDate(e.examDate)}`,
+              `Điểm tối đa ${e.maxScore}`,
+              `Trọng số ${e.effectiveWeight}${e.category ? ` (${e.category.name})` : ''}`,
+            ].join(' · ')}
+            {e.session && (
+              <>
+                {' · '}
+                <Link to={RoutePaths.classSession(e.class.id, e.session.id)}>Buổi học {formatDate(e.session.date)}</Link>
+              </>
+            )}
           </>
         }
         actions={
           <>
-            {canGrade && !manual && (
-              <Button icon={<CameraOutlined />} onClick={() => navigate(`${RoutePaths.capture}?examId=${id}`)}>
-                Chụp bài
+            {canReport && !manual && (
+              <Button type="text" icon={<FileExcelOutlined />} loading={exporting} onClick={exportXlsx}>
+                Xuất Excel
               </Button>
             )}
-            {canGrade && needsReview.length > 0 && (
-              <Button icon={<FormOutlined />} onClick={() => navigate(RoutePaths.examReview(id))}>
-                Duyệt ({needsReview.length})
-              </Button>
+            {canEditExam && (
+              <Dropdown
+                trigger={['click']}
+                menu={{
+                  items: [
+                    { key: 'edit', icon: <EditOutlined />, label: 'Sửa thông tin bài' },
+                    ...(canReport ? [{ key: 'report', icon: <BookOutlined />, label: 'Mở bảng điểm' }] : []),
+                    { key: 'archive', label: e.status === 'ARCHIVED' ? 'Mở lại bài' : 'Lưu trữ bài' },
+                  ],
+                  onClick: ({ key }) => {
+                    if (key === 'edit') setEditExam(true);
+                    else if (key === 'report') navigate(RoutePaths.examReport(id));
+                    else void toggleArchive();
+                  },
+                }}
+              >
+                <Button type="text" icon={<SettingOutlined />}>
+                  Cài đặt <DownOutlined style={{ fontSize: 10 }} />
+                </Button>
+              </Dropdown>
             )}
-            {canReport && (
-              <Button type="primary" ghost icon={<TableOutlined />} onClick={() => navigate(RoutePaths.examReport(id))}>
-                Bảng điểm
-              </Button>
-            )}
-            <EditButton isRender={canEditExam} onClick={() => setEditExam(true)} />
-            <ArchiveButton
-              isRender={canEditExam}
-              archived={e.status === 'ARCHIVED'}
-              confirmTitle={{ archive: 'Lưu trữ bài này? Bài sẽ ẩn khỏi danh sách, điểm vẫn giữ.', restore: 'Mở lại bài này?' }}
-              onConfirm={toggleArchive}
-            />
           </>
         }
       />
 
-      <Row gutter={[12, 12]}>
-        <Col xs={24} lg={10}>
-          <Card title={manual ? 'Thông tin' : 'Thông tin và đáp án'} size="small">
-            <Descriptions size="small" column={1}>
-              {manual && <Descriptions.Item label="Cách chấm">{GRADING_MODE_LABEL[e.gradingMode]}</Descriptions.Item>}
-              {!manual && (
-                <Descriptions.Item label="Số câu">
-                  {e.questionCount} câu · lựa chọn {e.options.split('').join(', ')}
-                </Descriptions.Item>
-              )}
-              <Descriptions.Item label="Thang điểm">{e.maxScore}</Descriptions.Item>
-              {!manual && <Descriptions.Item label="Đáp án">{keyStatus(e)}</Descriptions.Item>}
-            </Descriptions>
-            {(keys.data ?? []).map((k) => (
-              <Flex key={k.versionCode} className="row-divider" justify="space-between" align="center" gap={8}>
-                <div style={{ minWidth: 0 }}>
-                  <b>{k.versionCode ? `Mã đề ${k.versionCode}` : 'Mã đề chung'}</b>
-                  <div className="muted mono">
-                    {k.items.map((i) => (i.kind === 'text' ? `[${i.correct.join('/')}]` : i.correct.join('/'))).join('')}
-                  </div>
-                </div>
-                <RowAction
-                  isRender={canExam}
-                  icon={<DeleteOutlined />}
-                  label="Xoá đáp án mã đề này"
-                  danger
-                  confirm={{ title: 'Xoá đáp án mã đề này?', okText: 'Xoá' }}
-                  onClick={() => deleteKey(k.versionCode)}
-                />
-              </Flex>
-            ))}
-            {canExam && !manual && (
-              <Flex gap={8} wrap style={{ marginTop: 8 }}>
-                <EditButton text="Nhập đáp án" onClick={() => setEditKeys(true)} />
-                <ImportExcelButton onClick={() => setImportKeys(true)} />
-                <Button icon={<CodeOutlined />} onClick={() => navigate(RoutePaths.examDsl(id))}>
-                  Soạn bằng ExamDSL
-                </Button>
-              </Flex>
-            )}
-          </Card>
-        </Col>
-        <Col xs={24} lg={14}>
-          <Card title={manual ? 'Nhập điểm' : 'Chấm bài'} size="small">
-            <Flex wrap gap={16} style={{ marginBottom: 12 }}>
-              {(manual ? (['NO_IMAGE', 'GRADED', 'ABSENT'] as const) : COUNT_ORDER)
-                .filter((s) => e.counts[s] > 0 || s === 'GRADED')
-                .map((s) => (
-                  <Statistic key={s} title={manual && s === 'NO_IMAGE' ? 'Chưa có điểm' : SUBMISSION_STATUS_LABEL[s]} value={e.counts[s]} />
-                ))}
-            </Flex>
-            {manual ? (
-              <Flex gap={8} wrap align="center">
-                <Button type="primary" icon={<BookOutlined />} onClick={() => navigate(RoutePaths.classGradebook(e.class.id))}>
-                  Nhập điểm trong sổ điểm
-                </Button>
-                <span className="muted">Chạm vào ô điểm của từng học sinh để nhập, đánh vắng hoặc xoá.</span>
-              </Flex>
-            ) : (
-              (canGrade || canExam) && <GeneratePanel exam={e} canGenerate={canGrade && e.status === 'OPEN'} />
-            )}
-          </Card>
-        </Col>
-      </Row>
-
-      <Card title="Bài của từng học sinh" size="small" style={{ marginTop: 12 }} styles={{ body: { padding: 0 } }}>
-        <Table<SubmissionRow>
-          rowKey="studentId"
-          size="small"
-          loading={subs.isLoading}
-          dataSource={subs.data}
-          pagination={false}
-          scroll={{ x: true }}
-          onRow={(r) => ({
-            onClick: () => r.submissionId && ['GRADED', 'NEEDS_REVIEW'].includes(r.status) && navigate(RoutePaths.submissionReview(id, r.submissionId)),
-            style: { cursor: r.submissionId && ['GRADED', 'NEEDS_REVIEW'].includes(r.status) ? 'pointer' : undefined },
-          })}
-          columns={[
-            { title: 'STT', key: 'stt', width: 50, render: (_, __, i) => i + 1 },
-            {
-              title: 'Học sinh',
-              dataIndex: 'fullName',
-              render: (v: string, r) => (
-                <>
-                  {v} {!r.inClass && <Tag>Đã rời lớp</Tag>}
-                  {r.nameMismatch && <Tag color="orange">Tên trên bài khác</Tag>}
-                </>
-              ),
-            },
-            { title: 'Trạng thái', dataIndex: 'status', render: (v: SubmissionStatus, r) => <StatusTag status={v} error={r.lastError} /> },
-            ...(isMobile ? [] : [{ title: 'Ảnh', dataIndex: 'imageCount', width: 60 }, { title: 'Mã đề', dataIndex: 'versionCode', width: 70 }]),
-            { title: 'Điểm', dataIndex: 'score', width: 70, render: (v: number | null) => (v === null ? '' : <b>{v}</b>) },
-            {
-              title: 'Không chắc',
-              dataIndex: 'uncertainCount',
-              width: 100,
-              render: (v: number) => (v > 0 ? <Tag color="gold">{v} câu</Tag> : ''),
-            },
-          ]}
-        />
+      <Card>
+        <Tabs activeKey={tab} onChange={setTab} items={items} />
       </Card>
 
-      {keys.data && <AnswerKeyEditor open={editKeys} exam={e} keys={keys.data} onClose={() => setEditKeys(false)} onSaved={refresh} />}
+      <AiAnswerModal open={aiAnswer} exam={e} onClose={() => setAiAnswer(false)} onSaved={refresh} />
       <ImportModal<AnswerKeyGrid[]>
         open={importKeys}
         onClose={() => setImportKeys(false)}

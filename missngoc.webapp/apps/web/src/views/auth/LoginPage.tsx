@@ -1,11 +1,12 @@
 import { LockOutlined, UserOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Form, Input, Typography } from 'antd';
+import { Alert, Button, Form, Input } from 'antd';
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { RoutePaths } from '@missngoc/core';
 import { errorMessage, post } from '../../api/client';
 import type { LoginResponse } from '../../api/types';
 import { loggedIn, selectProfile, useAppDispatch, useAppSelector } from '../../store';
+import { LoginArt } from './LoginArt';
 
 // Chỉ có username và mật khẩu do Admin cấp. Không có đăng ký, không có email (FR-AUTH-01)
 export function LoginPage() {
@@ -34,30 +35,28 @@ export function LoginPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 16 }}>
-      <Card style={{ width: '100%', maxWidth: 380 }}>
-        <Typography.Title level={3} className="brand brand-login">
-          MissNgoc Grader
-        </Typography.Title>
-        <p className="muted" style={{ textAlign: 'center', marginTop: 4 }}>
-          Chấm bài trắc nghiệm
-        </p>
-        {error && <Alert type="error" showIcon title={error} style={{ marginBottom: 16 }} />}
-        <Form layout="vertical" onFinish={onFinish} requiredMark={false} size="large">
-          <Form.Item name="username" label="Tên đăng nhập" rules={[{ required: true, message: 'Nhập tên đăng nhập' }]}>
-            <Input prefix={<UserOutlined />} autoCapitalize="none" autoCorrect="off" autoComplete="username" />
-          </Form.Item>
-          <Form.Item name="password" label="Mật khẩu" rules={[{ required: true, message: 'Nhập mật khẩu' }]}>
-            <Input.Password prefix={<LockOutlined />} autoComplete="current-password" />
-          </Form.Item>
-          <Button type="primary" htmlType="submit" block loading={loading}>
-            Đăng nhập
-          </Button>
-        </Form>
-        <p className="muted" style={{ textAlign: 'center', marginTop: 16, marginBottom: 0 }}>
-          Quên mật khẩu? Liên hệ Admin
-        </p>
-      </Card>
-    </div>
+    <main className="login">
+      <LoginArt />
+      <div className="login-side">
+        <div className="login-form">
+          <img src="/logo.webp" alt="" className="login-logo" />
+          <h1 className="login-title">Ms Ngoc</h1>
+          <p className="login-tagline">Chấm bài trắc nghiệm</p>
+          {error && <Alert type="error" showIcon title={error} className="mb-16" />}
+          <Form layout="vertical" onFinish={onFinish} requiredMark={false} size="large">
+            <Form.Item name="username" label="Tên đăng nhập" rules={[{ required: true, message: 'Nhập tên đăng nhập' }]}>
+              <Input prefix={<UserOutlined />} autoCapitalize="none" autoCorrect="off" autoComplete="username" />
+            </Form.Item>
+            <Form.Item name="password" label="Mật khẩu" rules={[{ required: true, message: 'Nhập mật khẩu' }]}>
+              <Input.Password prefix={<LockOutlined />} autoComplete="current-password" />
+            </Form.Item>
+            <Button type="primary" htmlType="submit" block loading={loading}>
+              Đăng nhập
+            </Button>
+          </Form>
+          <p className="muted mt-16">Quên mật khẩu? Liên hệ Admin</p>
+        </div>
+      </div>
+    </main>
   );
 }

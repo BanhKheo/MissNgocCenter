@@ -6,6 +6,7 @@ import {
   IsArray,
   IsBoolean,
   IsDateString,
+  IsIn,
   IsInt,
   IsNumber,
   IsObject,
@@ -52,6 +53,22 @@ export class SessionCreateRequestDto {
   @IsString()
   @MaxLength(200)
   note?: string;
+}
+
+export class SessionGenerateRequestDto {
+  @ApiProperty({ enum: ['create', 'sync'], description: 'create: thêm buổi còn thiếu. sync: thêm và xoá buổi sắp tới chưa điểm danh nằm ngoài lịch mới' })
+  @IsIn(['create', 'sync'])
+  mode: 'create' | 'sync';
+
+  @ApiPropertyOptional({ example: '2026-12-01' })
+  @IsOptional()
+  @IsDateString()
+  from?: string;
+
+  @ApiPropertyOptional({ example: '2027-02-28' })
+  @IsOptional()
+  @IsDateString()
+  to?: string;
 }
 
 export class SessionUpdateRequestDto {

@@ -1,22 +1,21 @@
-import { Card, Flex, Input, Progress, Segmented, Select, Table, Tag } from 'antd';
+import { ArrowRightOutlined, SearchOutlined } from '@ant-design/icons';
+import { Card, Flex, Input, Pagination, Select, Table, Tag } from 'antd';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PMS, RoutePaths } from '@missngoc/core';
 import { useClassOptions, useExams } from '../../api/queries';
 import type { ExamRow } from '../../api/types';
-import { AddButton } from '../../components/buttons';
+import { AddButton, RowAction } from '../../components/buttons';
+import { LOAD_FAILED_TEXT, QueryError } from '../../components/LoadError';
+import { MobileCards } from '../../components/MobileCards';
 import { PageHeader } from '../../components/PageHeader';
 import { useIsMobile } from '../../hooks/useIsMobile';
+import { useSearchKeyword } from '../../hooks/useSearchKeyword';
 import { useCan } from '../../store';
 import { formatDate } from '../../utils/format';
 import { ExamFormModal } from './ExamFormModal';
-
-export function keyStatus(e: ExamRow) {
-  if (e.gradingMode === 'MANUAL') return <Tag color="purple">Nhập điểm tay</Tag>;
-  if (e.answerKeys.length === 0) return <Tag color="red">Chưa có đáp án</Tag>;
-  if (e.answerKeys.some((k) => !k.complete)) return <Tag color="orange">Đáp án thiếu câu</Tag>;
-  return <Tag color="green">{e.answerKeys.length > 1 ? `${e.answerKeys.length} mã đề` : 'Có đáp án'}</Tag>;
-}
+import { keyStatus } from './keyStatus';
+import { clickableRow } from '../../utils/rowProps';
 
 export function ExamListPage() {
   const navigate = useNavigate();
@@ -25,19 +24,33 @@ export function ExamListPage() {
   const classes = useClassOptions();
   const [page, setPage] = useState(1);
   const [classId, setClassId] = useState<string | undefined>();
-  const [keyword, setKeyword] = useState('');
+  const { text, setText, keyword } = useSearchKeyword(() => setPage(1));
   const [status, setStatus] = useState<'OPEN' | 'ARCHIVED'>('OPEN');
   const [formOpen, setFormOpen] = useState(false);
   const exams = useExams({ page, pageSize: 20, classId, keyword: keyword || undefined, status });
 
+
   return (
     <div>
       <PageHeader title="Bài kiểm tra" actions={<AddButton isRender={canCreate} text="Tạo bài kiểm tra" onClick={() => setFormOpen(true)} />} />
-      <Flex gap={8} wrap style={{ marginBottom: 12 }}>
+      <QueryError query={exams} what="danh sách bài kiểm tra" />
+      <Flex gap={12} wrap className="toolbar">
+        <Input
+          allowClear
+          size="large"
+          prefix={<SearchOutlined />}
+          aria-label="Tìm theo tên bài kiểm tra..."
+          placeholder="Tìm theo tên bài kiểm tra..."
+          style={{ flex: '1 1 320px', maxWidth: 560 }}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
         <Select
           allowClear
+          size="large"
+          aria-label="Lọc theo lớp"
           placeholder="Tất cả lớp"
-          style={{ minWidth: 200 }}
+          style={{ minWidth: 220 }}
           value={classId}
           onChange={(v) => {
             setClassId(v);
@@ -46,54 +59,104 @@ export function ExamListPage() {
           showSearch={{ optionFilterProp: 'label' }}
           options={(classes.data ?? []).map((c) => ({ value: c.id, label: c.label }))}
         />
-        <Input.Search allowClear placeholder="Tìm tên bài" style={{ maxWidth: 260 }} onSearch={(v) => { setKeyword(v); setPage(1); }} />
-        <Segmented
+        <Select
+          size="large"
+          aria-label="Lọc theo trạng thái"
           value={status}
-          onChange={(v) => { setStatus(v as 'OPEN' | 'ARCHIVED'); setPage(1); }}
-          options={[{ label: 'Đang mở', value: 'OPEN' }, { label: 'Đã lưu trữ', value: 'ARCHIVED' }]}
+          style={{ minWidth: 170 }}
+          onChange={(v) => {
+            setStatus(v);
+            setPage(1);
+          }}
+          options={[
+            { label: 'Đang mở', value: 'OPEN' },
+            { label: 'Đã lưu trữ', value: 'ARCHIVED' },
+          ]}
         />
       </Flex>
-      <Card styles={{ body: { padding: 0 } }}>
+      {isMobile ? (
+        <MobileCards<ExamRow>
+          label="Danh sách bài kiểm tra"
+          items={exams.data?.items ?? []}
+          loading={exams.isLoading}
+          rowKey={(e) => e.id}
+          onOpen={(e) => navigate(RoutePaths.examDetail(e.id))}
+          empty={exams.isLoadingError ? LOAD_FAILED_TEXT : 'Không có bài kiểm tra nào phù hợp bộ lọc'}
+          render={(e) => ({
+            title: e.title,
+            meta: `${e.class.name} · ${formatDate(e.examDate)} · ${e.questionCount} câu`,
+            tags: (
+              <>
+                <Tag>
+                  Đã chấm {e.counts.GRADED}/{e.counts.total - e.counts.ABSENT}
+                </Tag>
+                {e.counts.NEEDS_REVIEW > 0 && <Tag color="gold">{e.counts.NEEDS_REVIEW} cần duyệt</Tag>}
+                {keyStatus(e)}
+              </>
+            ),
+          })}
+          footer={<Pagination simple align="center" className="mt-12" current={page} pageSize={20} total={exams.data?.total ?? 0} onChange={setPage} hideOnSinglePage />}
+        />
+      ) : (
+      <Card styles={{ body: { padding: 8 } }}>
         <Table<ExamRow>
           rowKey="id"
           loading={exams.isLoading}
+          locale={{ emptyText: exams.isLoadingError ? LOAD_FAILED_TEXT : undefined }}
           dataSource={exams.data?.items}
-          onRow={(r) => ({ onClick: () => navigate(RoutePaths.examDetail(r.id)), style: { cursor: 'pointer' } })}
+          onRow={(r) => clickableRow(() => navigate(RoutePaths.examDetail(r.id)))}
           pagination={{ current: page, pageSize: 20, total: exams.data?.total, onChange: setPage, hideOnSinglePage: true }}
           scroll={{ x: true }}
           columns={[
-            { title: 'Ngày', dataIndex: 'examDate', width: 100, render: (v: string) => formatDate(v) },
             {
-              title: 'Bài kiểm tra',
+              title: 'Tên bài kiểm tra',
               dataIndex: 'title',
               render: (v: string, e) => (
                 <>
                   <b>{v}</b>
-                  <div className="muted">
+                  <div className="cell-sub">
                     {e.class.name} · {e.questionCount} câu
                   </div>
                 </>
               ),
             },
-            ...(isMobile ? [] : [{ title: 'Đáp án', key: 'keys', render: (_: unknown, e: ExamRow) => keyStatus(e) }]),
+            { title: 'Ngày kiểm tra', dataIndex: 'examDate', width: 140, render: (v: string) => formatDate(v) },
+            ...(isMobile
+              ? []
+              : [
+                  { title: 'Điểm tối đa', dataIndex: 'maxScore', width: 120 },
+                  { title: 'Đáp án', key: 'keys', width: 160, render: (_: unknown, e: ExamRow) => keyStatus(e) },
+                ]),
             {
-              title: 'Tiến độ',
+              title: 'Đã chấm',
               key: 'progress',
-              width: isMobile ? 110 : 220,
-              render: (_, e) => {
-                const done = e.counts.GRADED;
+              width: isMobile ? 110 : 190,
+              render: (_: unknown, e: ExamRow) => {
                 const total = e.counts.total - e.counts.ABSENT;
                 return (
                   <div>
-                    <Progress percent={total ? Math.round((done / total) * 100) : 0} size="small" />
-                    {e.counts.NEEDS_REVIEW > 0 && <Tag color="gold">{e.counts.NEEDS_REVIEW} cần duyệt</Tag>}
+                    {e.counts.GRADED} / {total}
+                    {e.counts.NEEDS_REVIEW > 0 && (
+                      <Tag color="gold" className="ml-8">
+                        {e.counts.NEEDS_REVIEW} cần duyệt
+                      </Tag>
+                    )}
                   </div>
                 );
               },
             },
+            {
+              title: <span className="sr-only">Thao tác</span>,
+              key: 'go',
+              width: 60,
+              render: (_: unknown, e: ExamRow) => (
+                <RowAction icon={<ArrowRightOutlined className="cell-link" />} label="Mở bài kiểm tra" onClick={() => navigate(RoutePaths.examDetail(e.id))} />
+              ),
+            },
           ]}
         />
       </Card>
+      )}
       <ExamFormModal open={formOpen} value={null} defaultClassId={classId} onClose={() => setFormOpen(false)} onSaved={(e) => navigate(RoutePaths.examDetail(e.id))} />
     </div>
   );

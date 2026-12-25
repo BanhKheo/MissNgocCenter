@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ant Design Icons (MIT), @ant-design/icons-svg filled/check-circle.svg. Converted, not redrawn. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="896"
+    android:viewportHeight="896">
+    <group android:translateX="-64" android:translateY="-64">
+        <path
+            android:fillColor="#FF000000"
+            android:pathData="M 512 64 C 264.6 64 64 264.6 64 512 s 200.6 448 448 448 448 -200.6 448 -448 S 759.4 64 512 64 z m 193.5 301.7 l -210.6 292 a 31.8 31.8 0 0 1 -51.7 0 L 318.5 484.9 c -3.8 -5.3 0 -12.7 6.5 -12.7 h 46.9 c 10.2 0 19.9 4.9 25.9 13.3 l 71.2 98.8 157.2 -218 c 6 -8.3 15.6 -13.3 25.9 -13.3 H 699 c 6.5 0 10.3 7.4 6.5 12.7 z" />
+    </group>
+</vector>

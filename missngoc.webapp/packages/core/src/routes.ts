@@ -6,10 +6,10 @@ export const RoutePaths = {
   classes: '/classes',
   classDetail: (id: string) => `/classes/${id}`,
   classGradebook: (id: string) => `/classes/${id}/gradebook`,
+  classSession: (classId: string, sessionId: string) => `/classes/${classId}/sessions/${sessionId}`,
   exams: '/exams',
   examDetail: (id: string) => `/exams/${id}`,
   examDsl: (id: string) => `/exams/${id}/dsl`,
-  examCreateDsl: '/exams/new/dsl',
   examReview: (id: string) => `/exams/${id}/review`,
   submissionReview: (examId: string, submissionId: string) => `/exams/${examId}/review/${submissionId}`,
   examReport: (id: string) => `/exams/${id}/report`,
@@ -18,4 +18,6 @@ export const RoutePaths = {
   auditLogs: '/admin/audit-logs',
   reportTemplate: '/admin/report-template',
   gradebookSettings: '/admin/gradebook',
+  feedback: '/feedback',
+  aiAssistant: '/admin/ai',
 } as const;

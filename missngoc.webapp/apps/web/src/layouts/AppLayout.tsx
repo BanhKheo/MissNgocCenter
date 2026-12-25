@@ -1,123 +1,120 @@
-import {
-  AuditOutlined,
-  BgColorsOutlined,
-  CameraOutlined,
-  FileDoneOutlined,
-  KeyOutlined,
-  LogoutOutlined,
-  MenuOutlined,
-  SafetyOutlined,
-  TeamOutlined,
-  UserOutlined,
-} from '@ant-design/icons';
-import { useQueryClient } from '@tanstack/react-query';
-import { Avatar, Button, Drawer, Dropdown, Layout, Menu, type MenuProps } from 'antd';
-import { useMemo, useState } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { hasAnyPermission, PMS, RoutePaths } from '@missngoc/core';
+import { LogoutOutlined } from '@ant-design/icons';
+import { App, Button, Drawer, Layout, Modal } from 'antd';
+import { useEffect, useRef, useState } from 'react';
+import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { RoutePaths } from '@missngoc/core';
+import { CAPTURE } from '../auth/permissions';
+import { AssistantFab } from '../components/AssistantFab';
+import { RouteBoundary } from '../components/RouteBoundary';
 import { useIsMobile } from '../hooks/useIsMobile';
-import { loggedOut, selectProfile, useAppDispatch, useAppSelector } from '../store';
+import { hasUnsavedChanges, UNSAVED_CONFIRM } from '../hooks/useUnsavedGuard';
+import { loggedOut, selectProfile, useAppDispatch, useAppSelector, useCan } from '../store';
+import { usePhotoUploader } from '../uploads/photoQueue';
+import { pageKindOf } from '../utils/pageKind';
+import { AppHeader } from './AppHeader';
+import { AppSider, Brand, NavMenu } from './AppSider';
 
-const { Header, Sider, Content } = Layout;
-
-type Item = { key: string; label: string; icon: React.ReactNode; perms: PMS[] };
-
-const MAIN: Item[] = [
-  { key: RoutePaths.capture, label: 'Chụp bài', icon: <CameraOutlined />, perms: [PMS.GRD_USER] },
-  {
-    key: RoutePaths.exams,
-    label: 'Bài kiểm tra',
-    icon: <FileDoneOutlined />,
-    perms: [PMS.EXAM_AD, PMS.GRD_USER, PMS.RPT_AD, PMS.RPT_USER, PMS.CLS_AD, PMS.ATT_USER],
-  },
-  {
-    key: RoutePaths.classes,
-    label: 'Lớp học',
-    icon: <TeamOutlined />,
-    perms: [PMS.CLS_AD, PMS.ATT_USER, PMS.EXAM_AD, PMS.GRD_USER, PMS.RPT_AD, PMS.RPT_USER],
-  },
+const GUIDE = [
+  'Lớp học: tạo lớp và thêm học sinh (nhập từ Excel được), tạo lịch học và điểm danh từng buổi.',
+  'Tab Bài kiểm tra của lớp: tạo bài (gắn buổi học, chọn loại bài để có trọng số), rồi nhập đáp án bằng AI hoặc ExamDSL.',
+  'Trong bài kiểm tra bấm "Chụp bài" để chụp ảnh bài làm của từng học sinh bằng điện thoại.',
+  'Trong bài kiểm tra bấm "Chấm bài mới", AI đọc ảnh và hệ thống tính điểm.',
+  'Duyệt các câu AI không chắc, rồi mở Bảng điểm để xem và xuất Excel.',
 ];
 
-const ADMIN: Item[] = [
-  { key: RoutePaths.users, label: 'Tài khoản', icon: <UserOutlined />, perms: [PMS.USER_AD] },
-  { key: RoutePaths.roles, label: 'Vai trò và quyền', icon: <SafetyOutlined />, perms: [PMS.USER_AD] },
-  { key: RoutePaths.reportTemplate, label: 'Mẫu bảng điểm', icon: <BgColorsOutlined />, perms: [PMS.SYS_AD] },
-  { key: RoutePaths.auditLogs, label: 'Nhật ký thao tác', icon: <AuditOutlined />, perms: [PMS.SYS_AD] },
-];
+// Nhớ lựa chọn thu gọn menu giữa các lần mở; lần đầu thu gọn sẵn khi màn hình hẹp (máy tính bảng)
+const COLLAPSE_KEY = 'mn.siderCollapsed';
+const initialCollapsed = () => {
+  let saved: string | null = null;
+  try {
+    saved = localStorage.getItem(COLLAPSE_KEY);
+  } catch {
+    // trình duyệt chặn lưu trữ: theo bề rộng màn hình
+  }
+  return saved === null ? window.innerWidth < 1200 : saved === '1';
+};
 
+/** Khung chung sau khi đăng nhập: menu trái (máy tính) / ngăn kéo (điện thoại), thanh đầu trang, nội dung trang */
 export function AppLayout() {
-  const profile = useAppSelector(selectProfile)!;
   const dispatch = useAppDispatch();
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const location = useLocation();
   const isMobile = useIsMobile();
+  const { pathname } = useLocation();
+  const { modal } = App.useApp();
+  // Điện thoại: mở app hay vừa đăng nhập thì vào thẳng Chụp bài (FR-CAP-01). Sau đó bấm Tổng quan vẫn mở được Dashboard
+  const canCapture = useCan(...CAPTURE);
+  const [landing, setLanding] = useState(isMobile && canCapture && pathname === RoutePaths.home);
+  useEffect(() => {
+    if (pathname !== RoutePaths.home) setLanding(false);
+  }, [pathname]);
+  usePhotoUploader(useAppSelector(selectProfile)?.id);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(initialCollapsed);
+  const [helpOpen, setHelpOpen] = useState(false);
+  useEffect(() => {
+    try {
+      localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0');
+    } catch {
+      // không lưu được thì chỉ nhớ trong lần mở này
+    }
+  }, [collapsed]);
 
-  const items = useMemo<MenuProps['items']>(() => {
-    const allowed = (list: Item[]) =>
-      list
-        .filter((i) => hasAnyPermission(profile.permissions, i.perms))
-        .map((i) => ({ key: i.key, label: i.label, icon: i.icon }));
-    const admin = allowed(ADMIN);
-    return [
-      ...allowed(MAIN),
-      ...(admin.length ? [{ type: 'group' as const, label: 'Quản trị', children: admin }] : []),
-    ];
-  }, [profile.permissions]);
+  // Sang trang khác thì đưa focus vào nội dung, để bàn phím và trình đọc màn hình không kẹt ở menu.
+  // Sang bài kế tiếp trong cùng loại trang thì giữ focus ở nút vừa bấm.
+  const pageKind = pageKindOf(pathname);
+  const lastKind = useRef(pageKind);
+  useEffect(() => {
+    if (lastKind.current === pageKind) return;
+    lastKind.current = pageKind;
+    document.getElementById('main')?.focus({ preventScroll: true });
+  }, [pageKind]);
 
-  const selected = [...MAIN, ...ADMIN].map((i) => i.key).find((k) => location.pathname.startsWith(k)) ?? '';
-
-  const onMenu: MenuProps['onClick'] = ({ key }) => {
-    navigate(key);
-    setDrawerOpen(false);
-  };
-
-  const logout = () => {
+  const leave = () => {
     dispatch(loggedOut());
-    queryClient.clear();
     navigate(RoutePaths.login, { replace: true });
   };
-
-  const userMenu: MenuProps = {
-    items: [
-      { key: 'info', label: `${profile.fullName} · ${profile.role}`, disabled: true },
-      { type: 'divider' },
-      { key: 'password', icon: <KeyOutlined />, label: 'Đổi mật khẩu', onClick: () => navigate(RoutePaths.changePassword) },
-      { key: 'logout', icon: <LogoutOutlined />, label: 'Đăng xuất', danger: true, onClick: logout },
-    ],
+  const logout = () => {
+    if (hasUnsavedChanges()) modal.confirm({ ...UNSAVED_CONFIRM, okText: 'Đăng xuất', onOk: leave });
+    else leave();
   };
 
-  const menu = <Menu mode="inline" selectedKeys={[selected]} items={items} onClick={onMenu} style={{ borderInlineEnd: 0 }} />;
   return (
-    <Layout style={{ minHeight: '100vh' }}>
-      {!isMobile && (
-        <Sider width={220} theme="light" className="app-sider">
-          <div className="brand brand-sider">MissNgoc Grader</div>
-          {menu}
-        </Sider>
-      )}
+    <Layout className="app-shell">
+      <a className="skip-link" href="#main">
+        Bỏ qua điều hướng
+      </a>
+      {!isMobile && <AppSider collapsed={collapsed} />}
       <Layout>
-        <Header className="app-header" style={{ padding: isMobile ? '0 8px' : '0 20px' }}>
-          {isMobile && <Button type="text" icon={<MenuOutlined />} onClick={() => setDrawerOpen(true)} aria-label="Mở menu" />}
-          {isMobile && <span className="brand">MissNgoc Grader</span>}
-          <div style={{ flex: 1 }} />
-          <Dropdown menu={userMenu} trigger={['click']}>
-            <Button type="text" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Avatar size="small" className="app-avatar">
-                {profile.fullName.split(' ').pop()?.charAt(0)}
-              </Avatar>
-              {!isMobile && profile.fullName}
-            </Button>
-          </Dropdown>
-        </Header>
-        <Content style={{ padding: isMobile ? 12 : 24 }}>
-          <Outlet />
-        </Content>
+        <AppHeader
+          isMobile={isMobile}
+          collapsed={collapsed}
+          drawerOpen={drawerOpen}
+          onToggleNav={() => (isMobile ? setDrawerOpen(true) : setCollapsed((c) => !c))}
+          onHelp={() => setHelpOpen(true)}
+          onLogout={logout}
+        />
+        <Layout.Content id="main" tabIndex={-1} className="app-content" style={{ padding: isMobile ? 12 : 24 }}>
+          <RouteBoundary>
+            {landing && pathname === RoutePaths.home ? <Navigate to={RoutePaths.capture} replace /> : <Outlet />}
+          </RouteBoundary>
+        </Layout.Content>
       </Layout>
-      <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)} placement="left" size={260} title="MissNgoc Grader">
-        {menu}
+      <Drawer rootClassName="nav-drawer" open={drawerOpen} onClose={() => setDrawerOpen(false)} placement="left" size={280} title={<Brand />} styles={{ body: { padding: 0 } }}>
+        <NavMenu onNavigate={() => setDrawerOpen(false)} />
+        <div className="drawer-foot">
+          <Button block icon={<LogoutOutlined />} onClick={logout}>
+            Đăng xuất
+          </Button>
+        </div>
       </Drawer>
+      <AssistantFab />
+      <Modal open={helpOpen} title="Hướng dẫn nhanh" footer={null} onCancel={() => setHelpOpen(false)}>
+        <ol className="guide-list">
+          {GUIDE.map((s) => (
+            <li key={s}>{s}</li>
+          ))}
+        </ol>
+      </Modal>
     </Layout>
   );
 }

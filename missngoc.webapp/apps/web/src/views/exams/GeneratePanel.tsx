@@ -76,7 +76,17 @@ export function GeneratePanel({ exam, canGenerate }: { exam: ExamRow; canGenerat
   return (
     <div>
       {canGenerate && (
-        <Flex gap={8} wrap>
+        <Flex gap={8} wrap justify="flex-end">
+          {gradedCount > 0 && (
+            <Button
+              icon={<RedoOutlined />}
+              loading={starting === 'regrade'}
+              disabled={running || starting !== null}
+              onClick={confirmRegrade}
+            >
+              Chấm lại tất cả
+            </Button>
+          )}
           <Tooltip title={newCount === 0 && !running ? 'Không có bài mới cần chấm' : undefined}>
             <Button
               type="primary"
@@ -88,20 +98,10 @@ export function GeneratePanel({ exam, canGenerate }: { exam: ExamRow; canGenerat
               {newCount > 0 ? `Chấm ${newCount} bài mới` : 'Chấm bài mới'}
             </Button>
           </Tooltip>
-          {gradedCount > 0 && (
-            <Button
-              icon={<RedoOutlined />}
-              loading={starting === 'regrade'}
-              disabled={running || starting !== null}
-              onClick={confirmRegrade}
-            >
-              Chấm lại tất cả
-            </Button>
-          )}
         </Flex>
       )}
       {run && (
-        <div style={{ marginTop: 12 }}>
+        <div className="mt-12">
           {running ? (
             <>
               <div>

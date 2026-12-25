@@ -27,6 +27,10 @@ export interface SubmissionRow {
   uncertainCount: number;
   nameMismatch: boolean;
   lastError: string | null;
+  /** Tên đăng nhập người đã duyệt lại câu của bài này (người duyệt gần nhất) */
+  reviewedBy: string | null;
+  /** Mã điểm danh của học sinh ở buổi học gắn với bài (O, P, K…); null nếu chưa điểm danh hoặc bài không gắn buổi */
+  attendance: string | null;
 }
 
 @Injectable()
@@ -44,9 +48,9 @@ export class SubmissionsService {
     return this.rows(exam);
   }
 
-  private async rows(exam: { id: string; classId: string }): Promise<SubmissionRow[]> {
+  private async rows(exam: { id: string; classId: string; sessionId: string | null }): Promise<SubmissionRow[]> {
     const examId = exam.id;
-    const [enrollments, subs] = await Promise.all([
+    const [enrollments, subs, reviews, attendances] = await Promise.all([
       this.prisma.enrollment.findMany({ where: { classId: exam.classId, leftAt: null }, include: { student: true } }),
       this.prisma.submission.findMany({
         where: { examId },
@@ -57,7 +61,25 @@ export class SubmissionsService {
           answers: { where: { status: { in: [...UNCERTAIN_STATUSES] }, reviewedAt: null }, select: { questionNo: true } },
         },
       }),
+      this.prisma.submissionAnswer.findMany({
+        where: { submission: { examId }, reviewedById: { not: null } },
+        select: { submissionId: true, reviewedById: true },
+        orderBy: { reviewedAt: 'desc' },
+      }),
+      exam.sessionId ? this.prisma.attendance.findMany({ where: { sessionId: exam.sessionId }, select: { studentId: true, status: true } }) : [],
     ]);
+    const attendanceOf = new Map(attendances.map((a) => [a.studentId, a.status]));
+    // Người duyệt gần nhất của từng bài (đã sắp mới nhất trước nên lấy lần gặp đầu tiên)
+    const reviewers = await this.prisma.user.findMany({
+      where: { id: { in: [...new Set(reviews.map((r) => r.reviewedById!))] } },
+      select: { id: true, username: true },
+    });
+    const usernameOf = new Map(reviewers.map((u) => [u.id, u.username]));
+    const reviewerOf = new Map<string, string>();
+    for (const r of reviews) {
+      const name = usernameOf.get(r.reviewedById!);
+      if (name && !reviewerOf.has(r.submissionId)) reviewerOf.set(r.submissionId, name);
+    }
     const bySid = new Map(subs.map((s) => [s.studentId, s]));
     const enrolledIds = new Set(enrollments.map((e) => e.studentId));
     const students = [
@@ -81,6 +103,8 @@ export class SubmissionsService {
           uncertainCount: s?.answers.length ?? 0,
           nameMismatch: s?.nameMismatch ?? false,
           lastError: s?.lastError ?? null,
+          reviewedBy: s ? (reviewerOf.get(s.id) ?? null) : null,
+          attendance: attendanceOf.get(st.id) ?? null,
         };
       })
       .sort((a, b) => compareVietnameseNames(a.fullName, b.fullName));
@@ -276,7 +300,7 @@ export class SubmissionsService {
   }
 
   private async row(examId: string, studentId: string) {
-    const exam = await this.prisma.exam.findUniqueOrThrow({ where: { id: examId }, select: { id: true, classId: true } });
+    const exam = await this.prisma.exam.findUniqueOrThrow({ where: { id: examId }, select: { id: true, classId: true, sessionId: true } });
     const rows = await this.rows(exam);
     return rows.find((r) => r.studentId === studentId)!;
   }

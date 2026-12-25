@@ -1,7 +1,7 @@
 import { ArrowLeftOutlined, CameraOutlined, DeleteOutlined, PictureOutlined, SwapOutlined } from '@ant-design/icons';
 import { Alert, App, Button, Flex, Modal, Progress, Select, Space, Spin } from 'antd';
 import { useRef, useState, type ChangeEvent } from 'react';
-import { del, errorMessage, isNetworkError, post, put, upload } from '../../api/client';
+import { del, errorMessage, isRetryable, post, put, upload } from '../../api/client';
 import { useSubmission } from '../../api/queries';
 import type { ExamRow, SubmissionRow } from '../../api/types';
 import { AuthImage } from '../../components/AuthImage';
@@ -74,7 +74,7 @@ export function StudentCapture({ exam, row, rows, pending, lastSaved, onBack, on
       discard();
       onUploaded();
     } catch (err) {
-      if (isNetworkError(err)) {
+      if (isRetryable(err)) {
         discard();
         onQueued(blob);
       } else {
@@ -138,7 +138,7 @@ export function StudentCapture({ exam, row, rows, pending, lastSaved, onBack, on
         <Alert
           type="success"
           showIcon
-          style={{ marginTop: 12 }}
+          className="mt-12"
           title={`Vừa lưu ảnh cho ${lastSaved.name}`}
           action={
             <Button size="small" onClick={() => onAddPage(lastSaved.studentId)}>
@@ -148,7 +148,7 @@ export function StudentCapture({ exam, row, rows, pending, lastSaved, onBack, on
         />
       )}
 
-      <div className="capture-name">{row.fullName}</div>
+      <h1 className="capture-name">{row.fullName}</h1>
       <div style={{ textAlign: 'center', marginBottom: 12 }}>
         <span className="muted">{row.studentCode}</span> <StatusTag status={row.status} error={row.lastError} />
         {pending && <span className="muted"> · có ảnh đang chờ tải</span>}
@@ -163,10 +163,10 @@ export function StudentCapture({ exam, row, rows, pending, lastSaved, onBack, on
             Kéo 4 góc để chỉ giữ phần phiếu trả lời
           </p>
           {prepared.warnings.map((w) => (
-            <Alert key={w} type="warning" showIcon title={w} style={{ marginTop: 8 }} />
+            <Alert key={w} type="warning" showIcon title={w} className="mt-8" />
           ))}
-          {uploading && <Progress percent={progress} style={{ marginTop: 8 }} />}
-          <Flex gap={8} style={{ marginTop: 12 }}>
+          {uploading && <Progress aria-label="Đang tải ảnh" percent={progress} className="mt-8" />}
+          <Flex gap={8} className="mt-12">
             <Button size="large" block onClick={discard} disabled={uploading}>
               Chụp lại
             </Button>
@@ -180,7 +180,7 @@ export function StudentCapture({ exam, row, rows, pending, lastSaved, onBack, on
         </div>
       ) : (
         !preparing && (
-          <Space orientation="vertical" style={{ width: '100%' }} size={10}>
+          <Space orientation="vertical" className="w-full" size={10}>
             <Button
               type="primary"
               size="large"
@@ -211,7 +211,7 @@ export function StudentCapture({ exam, row, rows, pending, lastSaved, onBack, on
       {images.length > 0 && !prepared && (
         <div style={{ marginTop: 20 }}>
           <b>Ảnh đã tải ({images.length} trang)</b>
-          <Flex gap={12} wrap style={{ marginTop: 8 }}>
+          <Flex gap={12} wrap className="mt-8">
             {images.map((img) => (
               <div key={img.id} style={{ textAlign: 'center' }}>
                 <AuthImage imageId={img.id} height={160} />
@@ -243,8 +243,9 @@ export function StudentCapture({ exam, row, rows, pending, lastSaved, onBack, on
         onCancel={() => setMoveImageId(null)}
       >
         <Select
-          style={{ width: '100%' }}
+          className="w-full"
           size="large"
+          aria-label="Chọn học sinh đúng"
           placeholder="Chọn học sinh đúng"
           value={moveTo}
           onChange={setMoveTo}

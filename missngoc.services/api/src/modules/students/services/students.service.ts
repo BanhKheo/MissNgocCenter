@@ -23,10 +23,11 @@ export class StudentsService {
   ) {}
 
   /** Học sinh đang học trong lớp, xếp theo tên */
-  async listInClass(user: AuthUser, classId: string) {
+  /** Học sinh đang học; includeLeft: cộng cả học sinh đã nghỉ hoặc chuyển lớp (có leftAt) */
+  async listInClass(user: AuthUser, classId: string, includeLeft = false) {
     await this.access.assertClass(user, classId);
     const enrollments = await this.prisma.enrollment.findMany({
-      where: { classId, leftAt: null },
+      where: { classId, ...(includeLeft ? {} : { leftAt: null }) },
       include: { student: true },
     });
     return enrollments
@@ -37,6 +38,7 @@ export class StudentsService {
         dob: e.student.dob,
         parentPhone: e.student.parentPhone,
         joinedAt: e.joinedAt,
+        leftAt: e.leftAt,
       }))
       .sort((a, b) => compareVietnameseNames(a.fullName, b.fullName));
   }
